@@ -171,30 +171,37 @@
             @php $no = 1; @endphp
             @forelse ($laporan as $keg)
             {{-- LEVEL 1: KEGIATAN --}}
+            @if ($keg->total_kegiatan != 0)
             <tr class="row-kegiatan">
                 <td class="text-center">{{ $no++ }}</td>
                 <td colspan="4">{{ $keg->nama_kegiatan }}</td>
                 <td class="text-right font-bold">{{ number_format($keg->total_kegiatan, 0, ',', '.') }}</td>
             </tr>
+            @endif
 
             @foreach ($keg->keterangan_list as $ket)
             {{-- LEVEL 2: KETERANGAN (Tabel RKAS) --}}
+            @if ($ket->total_keterangan != 0)
             <tr class="row-keterangan">
                 <td></td>
                 <td class="indent-1" colspan="4">{{ $ket->nama_keterangan }}</td>
                 <td class="text-right">{{ number_format($ket->total_keterangan, 0, ',', '.') }}</td>
             </tr>
+            @endif
 
             @foreach ($ket->rekening as $rek)
             {{-- LEVEL 3: KODE REKENING --}}
+            @if ($rek->total_rekening != 0)
             <tr class="row-rekening">
                 <td></td>
                 <td class="indent-2" colspan="4">Belanja: {{ $rek->nama_rekening }}</td>
                 <td class="text-right">{{ number_format($rek->total_rekening, 0, ',', '.') }}</td>
             </tr>
+            @endif
 
             {{-- LEVEL 4: KOMPONEN (Rincian) --}}
             @foreach ($rek->komponen as $komp)
+            @if ($komp->totalharga != 0)
             <tr class="row-komponen">
                 <td></td>
                 <td class="indent-3">
@@ -206,6 +213,7 @@
                 <td class="text-right">{{ number_format($komp->hargasatuan, 0, ',', '.') }}</td>
                 <td class="text-right">{{ number_format($komp->totalharga, 0, ',', '.') }}</td>
             </tr>
+            @endif
             @endforeach
             @endforeach
             @endforeach
@@ -216,10 +224,12 @@
             @endforelse
 
             {{-- TOTAL KESELURUHAN dipindah ke dalam tbody agar hanya dirender di halaman terakhir --}}
+            @if ($grandTotal != 0)
             <tr class="row-total" style="background-color: #f0f0f0; font-weight: bold;">
                 <td colspan="5" class="text-right" style="padding-right: 15px;">TOTAL KESELURUHAN</td>
                 <td class="text-right">{{ number_format($grandTotal, 0, ',', '.') }}</td>
             </tr>
+            @endif
         </tbody>
     </table>
 

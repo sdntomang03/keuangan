@@ -221,6 +221,7 @@ class RkasController extends Controller
         // Logika query ASLI milik Anda (Tetap Dipertahankan)
         $dataRkas = Rkas::with(['kegiatan', 'korek'])
             ->where('anggaran_id', $anggaran->id)
+            ->where('totalharga', '<>', 0)
             ->orderBy('idbl')
             ->orderBy('keterangan')
             ->orderBy('kodeakun')
