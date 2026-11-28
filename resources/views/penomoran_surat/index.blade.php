@@ -5,7 +5,7 @@
             {{-- Header --}}
             <div class="mb-6">
                 <h2 class="text-2xl font-black text-gray-800 tracking-tight uppercase">Pengaturan Nomor Surat</h2>
-                <p class="text-sm text-gray-500">Atur nomor urut awal surat untuk setiap triwulan.</p>
+                <p class="text-sm text-gray-500">Pengaturan hanya dapat diubah untuk Triwulan aktif.</p>
             </div>
 
             {{-- Alerts --}}
@@ -43,8 +43,10 @@
                     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                         <h3 class="font-bold text-gray-800 mb-4 border-b pb-2">Set / Update Nomor Awal</h3>
 
+                        @if($twAktif)
                         <form action="{{ route('penomoran-surat.store') }}" method="POST" class="space-y-4">
                             @csrf
+                            <input type="hidden" name="triwulan" value="{{ $twAktif }}">
                             <div>
                                 <label class="block text-xs font-black uppercase text-gray-500 mb-1">Tahun</label>
                                 <input type="number" name="tahun" value="{{ date('Y') }}" required
@@ -52,14 +54,10 @@
                             </div>
 
                             <div>
-                                <label class="block text-xs font-black uppercase text-gray-500 mb-1">Triwulan</label>
-                                <select name="triwulan" required
-                                    class="w-full border-gray-200 rounded-xl focus:ring-blue-500">
-                                    <option value="1">Triwulan 1</option>
-                                    <option value="2">Triwulan 2</option>
-                                    <option value="3">Triwulan 3</option>
-                                    <option value="4">Triwulan 4</option>
-                                </select>
+                                <span class="block text-xs font-black uppercase text-gray-500 mb-1">Triwulan Aktif</span>
+                                <p class="rounded-xl bg-indigo-50 px-3 py-2 font-bold text-indigo-700">
+                                    Triwulan {{ $twAktif }}
+                                </p>
                             </div>
 
                             <div>
@@ -74,6 +72,11 @@
                                 Simpan Pengaturan
                             </button>
                         </form>
+                        @else
+                        <p class="rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-800">
+                            Triwulan aktif belum ditentukan. Pengaturan nomor surat tidak dapat diubah.
+                        </p>
+                        @endif
                     </div>
                 </div>
 
@@ -99,6 +102,7 @@
                                         {{ str_pad($item->nomor_awal, 3, '0', STR_PAD_LEFT) }}
                                     </td>
                                     <td class="px-6 py-4 text-center">
+                                        @if((int) $item->triwulan === (int) $twAktif)
                                         <form action="{{ route('penomoran-surat.destroy', $item->id) }}" method="POST"
                                             onsubmit="return confirm('Hapus pengaturan penomoran ini?');">
                                             @csrf
@@ -108,6 +112,9 @@
                                                 Hapus
                                             </button>
                                         </form>
+                                        @else
+                                        <span class="text-xs font-semibold text-gray-400">TW tidak aktif</span>
+                                        @endif
                                     </td>
                                 </tr>
                                 @empty

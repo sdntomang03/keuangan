@@ -50,6 +50,10 @@
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-200">
                             @forelse($listSurat as $surat)
+                            @php
+                            $suratBisaDiubah = (int) $surat->triwulan === (int) $triwulanAktif
+                                && ($surat->belanja === null || (int) $surat->belanja->tw === (int) $triwulanAktif);
+                            @endphp
                             <tr class="hover:bg-indigo-50/50 transition duration-150 group">
                                 <td class="px-6 py-4 whitespace-nowrap border-r border-gray-100">
                                     <div class="font-black text-indigo-900">{{ $surat->nomor_surat }}</div>
@@ -72,6 +76,7 @@
                                 </td>
                                 <td class="px-6 py-4 text-center flex justify-center gap-2">
 
+                                    @if($suratBisaDiubah)
                                     {{-- Tombol Edit (Membuka Modal) --}}
                                     <button type="button" @click="openEditModal = true;
             editId = '{{ $surat->id }}';
@@ -92,6 +97,7 @@
                                             Hapus
                                         </button>
                                     </form>
+                                    @endif
 
                                 </td>
                             </tr>

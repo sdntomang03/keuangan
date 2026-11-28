@@ -1,0 +1,111 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Anggaran;
+use App\Models\Belanja;
+use App\Models\Korek;
+use App\Models\Rekanan;
+use App\Models\Sekolah;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
+use Tests\TestCase;
+
+class BelanjaNomorBuktiTriwulanTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_only_posted_transactions_in_the_active_quarter_show_and_allow_receipt_number_editing(): void
+    {
+        $owner = User::factory()->create();
+        $sekolah = Sekolah::create([
+            'user_id' => $owner->id,
+            'nama_sekolah' => 'SDN Uji',
+            'nama_kepala_sekolah' => 'Kepala Sekolah',
+            'nip_kepala_sekolah' => '123',
+            'nama_bendahara' => 'Bendahara',
+            'nip_bendahara' => '456',
+            'nama_pengurus_barang' => 'Pengurus Barang',
+            'nip_pengurus_barang' => '789',
+            'triwulan_aktif' => 2,
+        ]);
+        $user = User::factory()->create(['sekolah_id' => $sekolah->id]);
+        $user->givePermissionTo(Permission::findOrCreate('input-belanja', 'web'));
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS 2026',
+            'nama_anggaran' => 'BOS Reguler 2026',
+            'is_aktif' => true,
+            'sekolah_id' => $sekolah->id,
+        ]);
+        $rekanan = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Toko Uji',
+        ]);
+        $korek = Korek::create([
+            'kode' => '5.1.02.01',
+            'singkat' => 'BARANG',
+        ]);
+        $belanjaNonaktif = $this->createPostedBelanja($user, $rekanan, $anggaran, $korek, 1, 'BUKTI-TW-1');
+        $belanjaAktif = $this->createPostedBelanja($user, $rekanan, $anggaran, $korek, 2, 'BUKTI-TW-2');
+
+        $this->actingAs($user)
+            ->get(route('belanja.index', ['tw' => 1]))
+            ->assertOk()
+            ->assertSee('BUKTI-TW-1')
+            ->assertDontSee('title="Ubah Nomor Bukti"', false);
+
+        $this->get(route('belanja.index'))
+            ->assertOk()
+            ->assertSee('BUKTI-TW-2')
+            ->assertSee('title="Ubah Nomor Bukti"', false);
+
+        $this->patch(route('belanja.update-no-bukti', $belanjaNonaktif), [
+            'no_bukti' => 'BUKTI-TW-1-DIUBAH',
+        ])
+            ->assertRedirect(route('belanja.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('belanjas', [
+            'id' => $belanjaNonaktif->id,
+            'no_bukti' => 'BUKTI-TW-1',
+        ]);
+
+        $this->patch(route('belanja.update-no-bukti', $belanjaAktif), [
+            'no_bukti' => 'BUKTI-TW-2-DIUBAH',
+        ])
+            ->assertRedirect(route('belanja.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('belanjas', [
+            'id' => $belanjaAktif->id,
+            'no_bukti' => 'BUKTI-TW-2-DIUBAH',
+        ]);
+    }
+
+    private function createPostedBelanja(
+        User $user,
+        Rekanan $rekanan,
+        Anggaran $anggaran,
+        Korek $korek,
+        int $tw,
+        string $noBukti,
+    ): Belanja {
+        return Belanja::create([
+            'user_id' => $user->id,
+            'rekanan_id' => $rekanan->id,
+            'tanggal' => '2026-01-15',
+            'no_bukti' => $noBukti,
+            'uraian' => 'Belanja uji',
+            'subtotal' => 100000,
+            'ppn' => 0,
+            'pph' => 0,
+            'transfer' => 100000,
+            'kodeakun' => $korek->id,
+            'anggaran_id' => $anggaran->id,
+            'tw' => $tw,
+            'status' => Belanja::STATUS_POSTED,
+        ]);
+    }
+}

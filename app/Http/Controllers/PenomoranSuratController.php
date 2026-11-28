@@ -9,14 +9,16 @@ class PenomoranSuratController extends Controller
 {
     public function index()
     {
-        $sekolahId = auth()->user()->sekolah_id;
+        $user = auth()->user();
+        $sekolahId = $user->sekolah_id;
+        $twAktif = $this->triwulanAktif();
 
         $penomorans = PenomoranSurat::where('sekolah_id', $sekolahId)
             ->orderBy('tahun', 'desc')
             ->orderBy('triwulan', 'asc')
             ->get();
 
-        return view('penomoran_surat.index', compact('penomorans'));
+        return view('penomoran_surat.index', compact('penomorans', 'twAktif'));
     }
 
     public function store(Request $request)
@@ -27,6 +29,11 @@ class PenomoranSuratController extends Controller
             'triwulan' => 'required|integer|min:1|max:4',
             'nomor_awal' => 'required|integer|min:1',
         ]);
+
+        $twAktif = $this->triwulanAktif();
+        if ($twAktif === null || (int) $request->triwulan !== $twAktif) {
+            return back()->with('error', 'Pengaturan nomor surat hanya dapat diubah pada Triwulan aktif.');
+        }
 
         try {
             // 2. Simpan Data
@@ -58,8 +65,25 @@ class PenomoranSuratController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $twAktif = $this->triwulanAktif();
+        if ($twAktif === null || (int) $penomoran->triwulan !== $twAktif) {
+            return back()->with('error', 'Pengaturan nomor surat hanya dapat dihapus pada Triwulan aktif.');
+        }
+
         $penomoran->delete();
 
         return back()->with('success', 'Pengaturan penomoran berhasil dihapus.');
+    }
+
+    private function triwulanAktif(): ?int
+    {
+        $triwulan = auth()->user()?->sekolah?->triwulan_aktif;
+        if ($triwulan === null) {
+            return null;
+        }
+
+        $triwulan = (int) filter_var($triwulan, FILTER_SANITIZE_NUMBER_INT);
+
+        return $triwulan >= 1 && $triwulan <= 4 ? $triwulan : null;
     }
 }

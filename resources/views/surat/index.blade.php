@@ -41,6 +41,12 @@
             </div>
             @endif
 
+            @if(session('error'))
+            <div class="mb-4 bg-red-50 border-l-4 border-red-500 p-4 rounded-xl shadow-sm text-sm font-bold text-red-700">
+                {{ session('error') }}
+            </div>
+            @endif
+
             {{-- HEADER UTAMA --}}
             <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 mb-6">
                 <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-8">
@@ -86,7 +92,18 @@
 
                     {{-- BAGIAN KANAN: GROUP TOMBOL AKSI --}}
                     <div class="flex flex-wrap items-center gap-3">
+                        @if($belanja->surats->where('is_parsial', true)->count() > 0)
+                        <a href="{{ route('surat.download_semua_parsial', $belanja->id) }}"
+                            class="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span>DOWNLOAD SEMUA PARSIAL</span>
+                        </a>
+                        @endif
 
+                        @if($canEdit)
                         {{-- 1. GENERATE SURAT (Primary Action) --}}
                         @if(!$belanja->surats->where('is_parsial', true)->count() > 0)
                         <form action="{{ route('surat.generate', $belanja->id) }}" method="POST">
@@ -132,7 +149,7 @@
                             </svg>
                             <span>PARSIAL</span>
                         </button>
-
+                        @endif
 
                     </div>
                 </div>
@@ -223,6 +240,7 @@
                             </button>
 
                             {{-- Tombol Hapus --}}
+                            @if($canBulkDelete)
                             <button type="button"
                                 @click="submitBulkAction('{{ route('surat.hapus_banyak') }}', 'Yakin ingin menghapus ' + selectedSurats.length + ' dokumen surat yang dipilih?')"
                                 class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-md transition-all hover:-translate-y-0.5 flex items-center gap-2">
@@ -232,6 +250,7 @@
                                 </svg>
                                 <span class="hidden md:inline">Hapus</span>
                             </button>
+                            @endif
 
                             {{-- Badge Counter --}}
                             <span class="bg-gray-800 text-white px-2 py-1 rounded-lg text-xs font-black shadow-sm ml-1"
@@ -243,6 +262,9 @@
 
                     @foreach($belanja->surats as $surat)
                     {{-- START LOOP SURAT --}}
+                    @php
+                    $suratBisaDiubah = $canEdit && (int) ($surat->triwulan ?? 0) === (int) $twAktif;
+                    @endphp
                     <div x-data="{ showModalItems: false }" class="mb-4">
 
                         {{-- KARTU SURAT --}}
@@ -330,6 +352,7 @@
                                 <div class="h-6 w-px bg-gray-200 mx-1"></div>
 
                                 {{-- 3. TOMBOL SIMPAN & HAPUS (Hidden by Default) --}}
+                                @if($suratBisaDiubah)
                                 <div
                                     class="flex items-center gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-200">
                                     <button type="button" onclick="openEditModal(
@@ -361,6 +384,7 @@
                                         </button>
                                     </form>
                                 </div>
+                                @endif
                             </div>
                         </div>
 
@@ -506,6 +530,7 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
                         <div class="col-span-1 md:col-span-2">
+                            @if($canEdit)
                             <form action="{{ route('belanja.upload_foto', $belanja->id) }}" method="POST"
                                 enctype="multipart/form-data" class="space-y-4">
                                 @csrf
@@ -598,6 +623,11 @@
                                     </button>
                                 </template>
                             </form>
+                            @else
+                            <p class="rounded-2xl bg-amber-50 p-4 text-sm font-semibold text-amber-800">
+                                Dokumentasi SPJ hanya dapat diubah pada Triwulan aktif.
+                            </p>
+                            @endif
                         </div>
 
                         <div class="col-span-1 md:col-span-2 grid grid-cols-2 gap-4">
@@ -607,6 +637,7 @@
                                 <img src="{{ asset('storage/' . $foto->path) }}" class="w-full h-full object-cover">
                                 <div
                                     class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-all flex items-start justify-end p-2">
+                                    @if($canEdit)
                                     <form action="{{ route('surat.delete_foto', $foto->id) }}" method="POST"
                                         onsubmit="return confirm('Hapus foto ini?')">
                                         @csrf @method('DELETE')
@@ -618,6 +649,7 @@
                                             </svg>
                                         </button>
                                     </form>
+                                    @endif
                                 </div>
                             </div>
                             @empty
@@ -633,7 +665,7 @@
             </div>
         </div>
 
-        {{-- MODAL PARSIAL (SETUP AWAL) --}}
+        @if($canEdit)
         {{-- MODAL PARSIAL --}}
         <div x-show="showModal" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
             <div class="flex items-center justify-center min-h-screen px-4">
@@ -817,17 +849,6 @@
                             </div>
 
                             <div class="p-6 bg-gray-50 flex justify-end gap-3">
-                                {{-- Tombol Download Semua Parsial --}}
-                                @if($belanja->surats->where('is_parsial', true)->count() > 0)
-                                <a href="{{ route('surat.download_semua_parsial', $belanja->id) }}"
-                                    class="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md transition-all hover:-translate-y-0.5">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                    </svg>
-                                    <span>DOWNLOAD SEMUA PARSIAL (ZIP)</span>
-                                </a>
-                                @endif
                                 <button @click="showModal = false" type="button"
                                     class="px-6 py-3 text-xs font-black text-gray-400 uppercase tracking-widest hover:text-gray-600 transition-colors">Batal</button>
                                 <button type="submit"
@@ -839,6 +860,7 @@
                 </div>
             </div>
         </div>
+        @endif
     </div>
 
     <div id="modalEditTanggal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title"

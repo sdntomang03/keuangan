@@ -104,6 +104,7 @@
                         </a>
 
                         {{-- Tombol Reset Nomor --}}
+                        @if((int) $selectedTw === (int) $twAktif)
                         <a href="{{ route('surat.regenerate_all') }}"
                             onclick="return confirm('Apakah Anda yakin ingin mengurutkan ulang semua nomor surat? Tindakan ini tidak dapat dibatalkan.')"
                             class="bg-orange-500 hover:bg-orange-600 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1.5">
@@ -114,6 +115,7 @@
                             </svg>
                             <span class="hidden md:inline whitespace-nowrap">Reset No.</span>
                         </a>
+                        @endif
 
                         {{-- Tombol Talangan-NPD --}}
                         <a href="{{ route('surat.daftar_talangan_npd') }}"

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\BelanjaRequest;
 use App\Models\Anggaran;
 use App\Models\Belanja;
-use App\Models\BelanjaRinci;
 use App\Models\Bku;
 use App\Models\DasarPajak;
 use App\Models\Kegiatan;
@@ -467,6 +466,14 @@ class BelanjaController extends Controller
     public function updateNoBukti(Request $request, $id)
     {
         $belanja = Belanja::where('user_id', auth()->id())->findOrFail($id);
+        $sekolah = auth()->user()->sekolah;
+        $twAktif = (int) filter_var($sekolah?->triwulan_aktif ?? '', FILTER_SANITIZE_NUMBER_INT);
+
+        if (! $sekolah || (int) $belanja->tw !== $twAktif) {
+            return redirect()->route('belanja.index')
+                ->with('error', 'Nomor bukti hanya dapat diubah pada transaksi Triwulan aktif.');
+        }
+
         if ($belanja->status !== Belanja::STATUS_POSTED) {
             return redirect()->route('belanja.index')
                 ->with('error', 'Nomor bukti melalui form ini hanya dapat diubah untuk transaksi yang sudah diposting.');
@@ -496,6 +503,13 @@ class BelanjaController extends Controller
     public function editPenawaran($id)
     {
         $belanja = $this->belanjaMilikSekolahQuery()->with('rincis')->findOrFail($id);
+        $sekolah = auth()->user()->sekolah;
+        $twAktif = (int) filter_var($sekolah?->triwulan_aktif ?? '', FILTER_SANITIZE_NUMBER_INT);
+
+        if (! $sekolah || (int) $belanja->tw !== $twAktif) {
+            return redirect()->route('surat.index', $belanja->id)
+                ->with('error', 'Harga penawaran hanya dapat diubah pada Triwulan aktif.');
+        }
 
         return view('belanja.edit_penawaran', compact('belanja'));
     }
@@ -505,13 +519,20 @@ class BelanjaController extends Controller
      */
     public function updatePenawaran(Request $request, $id)
     {
+        $belanja = $this->belanjaMilikSekolahQuery()->findOrFail($id);
+        $sekolah = auth()->user()->sekolah;
+        $twAktif = (int) filter_var($sekolah?->triwulan_aktif ?? '', FILTER_SANITIZE_NUMBER_INT);
+
+        if (! $sekolah || (int) $belanja->tw !== $twAktif) {
+            return redirect()->route('surat.index', $belanja->id)
+                ->with('error', 'Harga penawaran hanya dapat diubah pada Triwulan aktif.');
+        }
+
         $request->validate([
             'no_bast' => 'nullable|string',
             'tanggal_bast' => 'nullable|date',
             'items' => 'required|array',
         ]);
-
-        $belanja = $this->belanjaMilikSekolahQuery()->findOrFail($id);
 
         DB::transaction(function () use ($request, $belanja) {
 

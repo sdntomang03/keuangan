@@ -13,6 +13,7 @@ use App\Models\Surat;
 use App\Models\Talangan;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,7 @@ class SuratController extends Controller
      */
     public function index($belanjaId)
     {
-        $belanja = Belanja::with([
+        $belanja = $this->belanjaMilikSekolahQuery()->with([
             'surats' => function ($query) {
                 $query->orderBy('tanggal_surat', 'asc');
             },
@@ -40,7 +41,12 @@ class SuratController extends Controller
             'fotos',
         ])->findOrFail($belanjaId);
 
-        $triwulanSurat = $belanja->surats->first()->triwulan ?? 1;
+        $triwulanSurat = (int) $belanja->tw;
+        $twAktif = $this->triwulanAktif();
+        $canEdit = $twAktif !== null && $this->belanjaPadaTriwulanAktif($belanja);
+        $canBulkDelete = $canEdit && $belanja->surats->every(
+            fn (Surat $surat) => (int) $surat->triwulan === $twAktif
+        );
 
         $jenisSuratList = [
             'PH' => 'Permintaan Harga',
@@ -49,7 +55,14 @@ class SuratController extends Controller
             'BAPB' => 'Berita Acara Penerimaan Barang',
         ];
 
-        return view('surat.index', compact('belanja', 'jenisSuratList', 'triwulanSurat'));
+        return view('surat.index', compact(
+            'belanja',
+            'jenisSuratList',
+            'triwulanSurat',
+            'twAktif',
+            'canEdit',
+            'canBulkDelete'
+        ));
     }
 
     /**
@@ -57,12 +70,17 @@ class SuratController extends Controller
      */
     public function generateDefault($belanjaId)
     {
-        $belanja = Belanja::findOrFail($belanjaId);
+        $belanja = $this->belanjaMilikSekolahQuery()->findOrFail($belanjaId);
+        $triwulanAktif = $this->triwulanAktif();
+
+        if ($triwulanAktif === null || ! $this->belanjaPadaTriwulanAktif($belanja)) {
+            return back()->with('error', 'Surat hanya dapat dibuat untuk transaksi pada Triwulan aktif.');
+        }
+
         $baseDate = Carbon::parse($belanja->tanggal);
 
         $user = Auth::user();
         $sekolahId = $user->sekolah_id;
-        $triwulanAktif = $user->sekolah->triwulan_aktif ?? 1;
 
         $timeline = [
             'BAPB' => 0, // Hari H
@@ -145,7 +163,11 @@ class SuratController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $surat = Surat::findOrFail($id);
+        $surat = $this->suratMilikSekolahQuery()->with('belanja')->findOrFail($id);
+
+        if (! $this->suratPadaTriwulanAktif($surat)) {
+            return back()->with('error', 'Surat hanya dapat diubah pada Triwulan aktif.');
+        }
 
         // 1. Validasi Dinamis
         // Jika jenis surat adalah BAPB, nomor_bast wajib diisi
@@ -185,6 +207,12 @@ class SuratController extends Controller
 
     public function store(Request $request, $belanjaId)
     {
+        $belanja = $this->belanjaMilikSekolahQuery()->findOrFail($belanjaId);
+
+        if (! $this->belanjaPadaTriwulanAktif($belanja)) {
+            return back()->with('error', 'Surat hanya dapat dibuat untuk transaksi pada Triwulan aktif.');
+        }
+
         // 1. VALIDASI
         // Kita ubah validasi dari 'rinci_ids' menjadi 'items'
         $request->validate([
@@ -194,16 +222,14 @@ class SuratController extends Controller
             'items' => 'required|array', // Array pembungkus
         ]);
 
-        $belanja = Belanja::findOrFail($belanjaId);
         $user = Auth::user();
 
-        // Gunakan Transaction agar aman
-        DB::transaction(function () use ($request, $belanjaId, $user) {
+        DB::transaction(function () use ($request, $belanja, $user) {
 
             // 2. BUAT SURAT UTAMA
             $surat = Surat::create([
                 'sekolah_id' => $user->sekolah_id,
-                'belanja_id' => $belanjaId,
+                'belanja_id' => $belanja->id,
                 'triwulan' => $user->sekolah->triwulan_aktif ?? 1,
                 'jenis_surat' => $request->jenis_surat,
                 'nomor_surat' => $request->nomor_surat,
@@ -239,6 +265,12 @@ class SuratController extends Controller
      */
     public function storeParsial(Request $request, $belanjaId)
     {
+        $belanja = $this->belanjaMilikSekolahQuery()->findOrFail($belanjaId);
+
+        if (! $this->belanjaPadaTriwulanAktif($belanja)) {
+            return back()->with('error', 'Surat parsial hanya dapat dibuat untuk transaksi pada Triwulan aktif.');
+        }
+
         // 1. VALIDASI DINAMIS (Sesuai Pilihan Combo Box)
         // Kita buat aturan dasar dulu
         $rules = [
@@ -266,10 +298,9 @@ class SuratController extends Controller
             return back()->withErrors($validator)->withInput();
         }
 
-        $belanja = Belanja::findOrFail($belanjaId);
         $user = Auth::user();
 
-        DB::transaction(function () use ($request, $belanjaId, $user) {
+        DB::transaction(function () use ($request, $belanja, $user) {
 
             // 2. SIAPKAN DATA PIVOT (Rincian Barang)
             $pivotData = [];
@@ -293,7 +324,7 @@ class SuratController extends Controller
             if ($request->jenis_surat == 'SP') {
                 $sp = Surat::create([
                     'sekolah_id' => $user->sekolah_id,
-                    'belanja_id' => $belanjaId,
+                    'belanja_id' => $belanja->id,
                     'triwulan' => $user->sekolah->triwulan_aktif ?? 1,
                     'jenis_surat' => 'SP',
                     'nomor_surat' => $request->nomor_sp,
@@ -319,7 +350,7 @@ class SuratController extends Controller
 
                     $bapb = Surat::create([
                         'sekolah_id' => $user->sekolah_id,
-                        'belanja_id' => $belanjaId,
+                        'belanja_id' => $belanja->id,
                         'triwulan' => $user->sekolah->triwulan_aktif ?? 1,
                         'jenis_surat' => 'BAPB',
 
@@ -347,7 +378,11 @@ class SuratController extends Controller
 
     public function destroy($id)
     {
-        $surat = Surat::findOrFail($id);
+        $surat = $this->suratMilikSekolahQuery()->with('belanja')->findOrFail($id);
+
+        if (! $this->suratPadaTriwulanAktif($surat)) {
+            return back()->with('error', 'Surat hanya dapat dihapus pada Triwulan aktif.');
+        }
 
         // Hapus data pivot (barang rincian) dulu jika ada
         $surat->rincis()->detach();
@@ -386,10 +421,16 @@ class SuratController extends Controller
 
     public function uploadFoto(Request $request, $id)
     {
+        $belanja = $this->belanjaMilikSekolahQuery()
+            ->with('anggaran.sekolah', 'surats')
+            ->findOrFail($id);
+
+        if (! $this->belanjaPadaTriwulanAktif($belanja)) {
+            return back()->with('error', 'Dokumentasi SPJ hanya dapat diubah pada Triwulan aktif.');
+        }
+
         $request->validate(['foto' => 'required|image|max:10240']);
 
-        // 1. Ambil Data Relasi Berantai
-        $belanja = Belanja::with('anggaran.sekolah', 'surats')->findOrFail($id);
         $objSekolah = $belanja->anggaran->sekolah;
 
         // 2. Olah Data Teks
@@ -503,6 +544,12 @@ class SuratController extends Controller
     public function destroyFoto($id)
     {
         $foto = BelanjaFoto::findOrFail($id);
+        $belanja = $this->belanjaMilikSekolahQuery()->findOrFail($foto->belanja_id);
+
+        if (! $this->belanjaPadaTriwulanAktif($belanja)) {
+            return back()->with('error', 'Dokumentasi SPJ hanya dapat diubah pada Triwulan aktif.');
+        }
+
         Storage::disk('public')->delete($foto->path);
         $foto->delete();
 
@@ -546,7 +593,11 @@ class SuratController extends Controller
             return back()->with('error', 'Data sekolah tidak ditemukan.');
         }
 
-        $triwulanAktif = $sekolah->triwulan_aktif;
+        $triwulanAktif = $this->triwulanAktif();
+        if ($triwulanAktif === null) {
+            return back()->with('error', 'Triwulan aktif belum ditentukan.');
+        }
+
         $tahunAktif = $sekolah->tahun_aktif ?? date('Y');
 
         // Gunakan Transaction biar aman datanya
@@ -1221,6 +1272,11 @@ class SuratController extends Controller
             return back()->with('error', 'Data sekolah tidak ditemukan.');
         }
 
+        $triwulanAktif = $this->triwulanAktif();
+        if ($triwulanAktif === null) {
+            return back()->with('error', 'Triwulan aktif belum ditentukan.');
+        }
+
         $anggaranId = $sekolah->anggaran_id_aktif;
 
         // --- PERBAIKAN: Ambil data anggaran spesifik yang sedang aktif ---
@@ -1235,22 +1291,38 @@ class SuratController extends Controller
             'items' => 'required|array',
         ]);
 
+        $selectedBelanjaIds = collect($request->items)
+            ->filter(fn ($item) => isset($item['selected']) && $item['selected'] == 1)
+            ->keys()
+            ->map(fn ($id) => (int) $id)
+            ->unique();
+        $belanjasAktif = $this->belanjaMilikSekolahQuery()
+            ->where('anggaran_id', $anggaranId)
+            ->where('tw', $triwulanAktif)
+            ->whereIn('id', $selectedBelanjaIds)
+            ->get()
+            ->keyBy('id');
+
+        if ($belanjasAktif->count() !== $selectedBelanjaIds->count()) {
+            return back()->with('error', 'Surat Talangan hanya dapat memuat transaksi pada Triwulan aktif.');
+        }
+
         // 1. Simpan identitas ke model Surat
         $surat = Surat::create([
             'nomor_surat' => $request->nomor_surat,
             'tanggal_surat' => $request->tanggal_surat,
             'jenis_surat' => 'talangan', // Jika ada kolom pembeda tipe
             'sekolah_id' => auth()->user()->sekolah_id,
-            'triwulan' => $sekolah->triwulan_aktif,
+            'triwulan' => $triwulanAktif,
 
-            'keterangan' => 'Surat Talangan '.$namaAnggaran.' Triwulan '.$sekolah->triwulan_aktif.' Tahun '.$tahunAnggaran,
+            'keterangan' => 'Surat Talangan '.$namaAnggaran.' Triwulan '.$triwulanAktif.' Tahun '.$tahunAnggaran,
             'belanja_id' => null, // Bisa null karena kita simpan item di tabel Talangan
         ]);
 
         // 2. Simpan rincian ke model Talangan menggunakan ID surat tadi
         foreach ($request->items as $belanjaId => $item) {
             if (isset($item['selected']) && $item['selected'] == 1) {
-                $belanja = Belanja::find($belanjaId);
+                $belanja = $belanjasAktif->get((int) $belanjaId);
 
                 if ($belanja) {
                     Talangan::create([
@@ -1272,8 +1344,11 @@ class SuratController extends Controller
     public function destroyTalangan($surat_id)
     {
         try {
-            // 1. Cari data suratnya
-            $surat = Surat::findOrFail($surat_id);
+            $surat = $this->suratMilikSekolahQuery()->findOrFail($surat_id);
+
+            if ($this->triwulanAktif() === null || (int) $surat->triwulan !== $this->triwulanAktif()) {
+                return back()->with('error', 'Surat Talangan hanya dapat dihapus pada Triwulan aktif.');
+            }
 
             // 2. Hapus rincian talangan yang terkait (jika tidak pakai cascade delete di DB)
             Talangan::where('surat_id', $surat->id)->delete();
@@ -1450,12 +1525,10 @@ class SuratController extends Controller
             return back()->with('error', 'Data sekolah tidak ditemukan.');
         }
 
-        // 3. Logika Fallback Triwulan (Anggaran -> Sekolah)
-        // Jika triwulan_aktif di anggaran kosong/null, gunakan milik sekolah
-        $defaultTw = ! empty($anggaran->triwulan_aktif) ? $anggaran->triwulan_aktif : $sekolah->triwulan_aktif;
+        $twAktif = $this->triwulanAktif();
 
-        // Tangkap request 'tw', jika tidak ada, gunakan $defaultTw
-        $selectedTw = $request->input('tw', $defaultTw);
+        // Tangkap request 'tw', jika tidak ada, gunakan Triwulan aktif
+        $selectedTw = $request->input('tw', $twAktif);
 
         // 4. Query Utama Belanja
         $query = \App\Models\Belanja::with(['korek', 'surats', 'rekanan', 'fotos'])
@@ -1480,7 +1553,7 @@ class SuratController extends Controller
             ->values();
 
         // 6. Passing data ke view
-        return view('surat.daftar_surat', compact('listBelanja', 'listKorek', 'selectedTw', 'anggaran'));
+        return view('surat.daftar_surat', compact('listBelanja', 'listKorek', 'selectedTw', 'anggaran', 'twAktif'));
     }
 
     public function daftarTalanganNpd(Request $request)
@@ -1506,19 +1579,15 @@ class SuratController extends Controller
 
     public function hapusSurat($id)
     {
-        $user = Auth::user();
-
-        // Cari data surat berdasarkan ID
-        $surat = Surat::find($id);
+        $surat = $this->suratMilikSekolahQuery()->with('belanja')->find($id);
 
         // Jika data surat tidak ditemukan
         if (! $surat) {
             return back()->with('error', 'Data surat tidak ditemukan.');
         }
 
-        // KEAMANAN: Pastikan user hanya bisa menghapus surat milik sekolahnya sendiri
-        if ($surat->sekolah_id != $user->sekolah_id) {
-            return back()->with('error', 'Anda tidak memiliki otorisasi untuk menghapus surat ini.');
+        if (! $this->suratPadaTriwulanAktif($surat)) {
+            return back()->with('error', 'Surat hanya dapat dihapus pada Triwulan aktif.');
         }
 
         try {
@@ -1537,6 +1606,12 @@ class SuratController extends Controller
      */
     public function updateTw(Request $request, $belanja_id)
     {
+        $belanja = $this->belanjaMilikSekolahQuery()->findOrFail($belanja_id);
+
+        if (! $this->belanjaPadaTriwulanAktif($belanja)) {
+            return back()->with('error', 'Perubahan triwulan hanya dapat dilakukan pada transaksi Triwulan aktif.');
+        }
+
         // 1. Validasi input: pastikan 'tw' wajib diisi dan berupa angka 1 sampai 4
         $request->validate([
             'tw' => 'required|integer|min:1|max:4',
@@ -1592,15 +1667,18 @@ class SuratController extends Controller
             'surat_ids.required' => 'Pilih minimal satu surat untuk dihapus.',
         ]);
 
-        $user = Auth::user();
-
         // 2. Ambil data surat yang dipilih, pastikan hanya milik sekolah user (Keamanan)
-        $surats = Surat::whereIn('id', $request->surat_ids)
-            ->where('sekolah_id', $user->sekolah_id)
+        $surats = $this->suratMilikSekolahQuery()
+            ->with('belanja')
+            ->whereIn('id', $request->surat_ids)
             ->get();
 
-        if ($surats->isEmpty()) {
-            return back()->with('error', 'Tidak ada dokumen surat valid yang dipilih.');
+        if ($surats->isEmpty() || $surats->count() !== count(array_unique($request->surat_ids))) {
+            return back()->with('error', 'Tidak semua dokumen surat yang dipilih dapat ditemukan.');
+        }
+
+        if ($surats->contains(fn (Surat $surat) => ! $this->suratPadaTriwulanAktif($surat))) {
+            return back()->with('error', 'Surat di luar Triwulan aktif tidak dapat dihapus.');
         }
 
         try {
@@ -1866,5 +1944,52 @@ class SuratController extends Controller
 
         // 6. Download ZIP dan hapus file sampah dari server setelah terkirim
         return response()->download($zipPath)->deleteFileAfterSend(true);
+    }
+
+    private function belanjaMilikSekolahQuery(): Builder
+    {
+        $sekolahId = Auth::user()?->sekolah_id;
+        abort_unless($sekolahId, 404);
+
+        return Belanja::whereHas('user', fn (Builder $query) => $query->where('sekolah_id', $sekolahId));
+    }
+
+    private function suratMilikSekolahQuery(): Builder
+    {
+        $sekolahId = Auth::user()?->sekolah_id;
+        abort_unless($sekolahId, 404);
+
+        return Surat::where('sekolah_id', $sekolahId);
+    }
+
+    private function triwulanAktif(): ?int
+    {
+        $triwulan = Auth::user()?->sekolah?->triwulan_aktif;
+        if ($triwulan === null) {
+            return null;
+        }
+
+        $triwulan = (int) filter_var($triwulan, FILTER_SANITIZE_NUMBER_INT);
+
+        return $triwulan >= 1 && $triwulan <= 4 ? $triwulan : null;
+    }
+
+    private function belanjaPadaTriwulanAktif(Belanja $belanja): bool
+    {
+        $triwulanAktif = $this->triwulanAktif();
+
+        return $triwulanAktif !== null && (int) $belanja->tw === $triwulanAktif;
+    }
+
+    private function suratPadaTriwulanAktif(Surat $surat): bool
+    {
+        $triwulanAktif = $this->triwulanAktif();
+        $surat->loadMissing('belanja');
+
+        if ($triwulanAktif === null || (int) $surat->triwulan !== $triwulanAktif) {
+            return false;
+        }
+
+        return $surat->belanja === null || (int) $surat->belanja->tw === $triwulanAktif;
     }
 }
