@@ -215,6 +215,17 @@
                                             </form>
                                         @endforeach
                                     </div>
+                                    <form class="mt-4 border-t border-gray-200 pt-4 dark:border-gray-700"
+                                        action="{{ route('rkas.penyesuaian-pagu.komponen.destroy', $idblrinci) }}" method="POST"
+                                        onsubmit="return confirm('Hapus seluruh perubahan komponen ini pada {{ (string) $twDipilih === 'semua' ? 'semua triwulan' : ((string) $twDipilih === '0' ? 'tahunan' : 'TW '.$twDipilih) }}?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="tw" value="{{ $twDipilih }}">
+                                        <button type="submit"
+                                            class="rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700">
+                                            Hapus seluruh perubahan komponen
+                                        </button>
+                                    </form>
                                 </div>
                             @endcan
                         </div>

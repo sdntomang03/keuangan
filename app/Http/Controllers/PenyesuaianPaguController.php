@@ -214,6 +214,52 @@ class PenyesuaianPaguController extends Controller
             ->with('success', 'Rincian penyesuaian berhasil dihapus. Komponen dapat diproses kembali setelah seluruh rincian bulanannya dihapus.');
     }
 
+    public function hapusKomponen(Request $request, string $idblrinci)
+    {
+        abort_unless(auth()->user()->can('kelola-anggaran'), 403);
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return redirect()->route('sekolah.index')->with('error', 'Silakan tentukan Anggaran Aktif terlebih dahulu.');
+        }
+
+        $validated = $request->validate([
+            'tw' => ['required', Rule::in(['semua', '0', '1', '2', '3', '4'])],
+        ]);
+        $twDipilih = $validated['tw'];
+        $rincis = PenyesuaianPaguRinci::query()
+            ->where('idblrinci', $idblrinci)
+            ->whereHas('penyesuaianPagu', fn ($query) => $query
+                ->where('anggaran_id', $anggaran->id)
+                ->when($twDipilih !== 'semua', fn ($query) => $query->where('tw', $twDipilih)))
+            ->get(['id', 'penyesuaian_pagu_id']);
+
+        if ($rincis->isEmpty()) {
+            return redirect()->route('rkas.penyesuaian-pagu.daftar', ['tw' => $twDipilih])
+                ->with('info', 'Tidak ada catatan perubahan komponen pada triwulan yang dipilih.');
+        }
+
+        $headerIds = $rincis->pluck('penyesuaian_pagu_id')->unique()->all();
+        $rinciIds = $rincis->pluck('id')->all();
+        DB::transaction(function () use ($idblrinci, $headerIds, $rinciIds) {
+            PenyesuaianPaguBulanan::query()
+                ->whereIn('penyesuaian_pagu_id', $headerIds)
+                ->where('idblrinci', $idblrinci)
+                ->delete();
+
+            PenyesuaianPaguRinci::query()->whereIn('id', $rinciIds)->delete();
+
+            foreach ($headerIds as $headerId) {
+                $penyesuaian = PenyesuaianPagu::findOrFail($headerId);
+                if (! $penyesuaian->rincis()->exists()) {
+                    $penyesuaian->delete();
+                }
+            }
+        });
+
+        return redirect()->route('rkas.penyesuaian-pagu.daftar', ['tw' => $twDipilih])
+            ->with('success', 'Seluruh perubahan komponen pada triwulan yang dipilih berhasil dihapus.');
+    }
+
     public function paguTriwulan(Request $request)
     {
         $anggaran = $request->anggaran_data;

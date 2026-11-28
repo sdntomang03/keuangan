@@ -401,6 +401,8 @@ class PenyesuaianPaguTest extends TestCase
             ->assertSee('Qty akhir')
             ->assertSee('Pagu awal')
             ->assertSee('Pagu akhir')
+            ->assertSee('Hapus seluruh perubahan komponen')
+            ->assertSee(route('rkas.penyesuaian-pagu.komponen.destroy', 'KOMP-1'), false)
             ->assertSee('Komponen Uji')
             ->assertSee('Komponen Tanpa PPN')
             ->assertSee('Rekap Kode Rekening')
@@ -551,6 +553,13 @@ class PenyesuaianPaguTest extends TestCase
         ), \Maatwebsite\Excel\Excel::XLSX);
         $this->assertNotEmpty($xlsx);
 
+        $this->delete(route('rkas.penyesuaian-pagu.komponen.destroy', 'KOMP-2'), ['tw' => 3])
+            ->assertRedirect(route('rkas.penyesuaian-pagu.daftar', ['tw' => 3]))
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('penyesuaian_pagu_rincis', ['idblrinci' => 'KOMP-2']);
+        $this->assertDatabaseCount('penyesuaian_pagu_rincis', 3);
+        $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 12);
+
         $rincianKomponen = PenyesuaianPaguRinci::query()
             ->where('idblrinci', $rkas->idblrinci)
             ->get();
@@ -574,10 +583,10 @@ class PenyesuaianPaguTest extends TestCase
             ->assertViewHas('komponenSudahDisesuaikan', fn ($idblrinci) => ! in_array($rkas->idblrinci, $idblrinci, true));
         $this->get(route('rkas.penyesuaian-pagu.daftar', ['tw' => 3]))
             ->assertOk()
-            ->assertSee('Komponen Tanpa PPN')
+            ->assertSee('Belum ada catatan pergeseran/perubahan')
             ->assertDontSee('Komponen Uji');
-        $this->assertDatabaseCount('penyesuaian_pagus', 1);
-        $this->assertDatabaseCount('penyesuaian_pagu_rincis', 1);
-        $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 12);
+        $this->assertDatabaseCount('penyesuaian_pagus', 0);
+        $this->assertDatabaseCount('penyesuaian_pagu_rincis', 0);
+        $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 0);
     }
 }
