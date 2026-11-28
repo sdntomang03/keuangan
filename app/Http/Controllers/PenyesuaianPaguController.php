@@ -529,6 +529,14 @@ class PenyesuaianPaguController extends Controller
         ]);
     }
 
+    public function prosesDariGet()
+    {
+        return redirect()->route('rkas.penyesuaian-pagu')->with(
+            'info',
+            'Pratinjau hanya dapat dibuka melalui tombol Proses Penyesuaian. Untuk menyimpan, lanjutkan dari pratinjau dan tekan Simpan Catatan Penyesuaian.'
+        );
+    }
+
     public function simpan(Request $request)
     {
         $anggaran = $request->anggaran_data;

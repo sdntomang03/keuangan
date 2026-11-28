@@ -288,6 +288,10 @@ class PenyesuaianPaguTest extends TestCase
         $user->givePermissionTo('kelola-anggaran');
         $this->actingAs($user);
 
+        $this->get('/rkas/penyesuaian-pagu/proses')
+            ->assertRedirect(route('rkas.penyesuaian-pagu'))
+            ->assertSessionHas('info');
+
         $this->get(route('rkas.penyesuaian-pagu'))
             ->assertOk()
             ->assertSee('Komponen Uji')
