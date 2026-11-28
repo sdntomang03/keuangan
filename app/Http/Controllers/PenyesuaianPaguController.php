@@ -622,6 +622,8 @@ class PenyesuaianPaguController extends Controller
             $paguRealisasi = $paguRealisasiBulanan->get($item->idblrinci, collect());
             $totalVolumeAwal = 0;
             $totalVolumeSetelah = 0;
+            $totalPaguSetelahPerTw = array_fill(1, 4, 0.0);
+            $totalPaguRealisasiPerTw = array_fill(1, 4, 0.0);
             foreach (range(1, 12) as $bulan) {
                 $volumeSetelahTersedia = (float) $inputBulanan[$bulan];
                 $totalVolumeAwal += $volumeTersisa[$bulan];
@@ -637,10 +639,15 @@ class PenyesuaianPaguController extends Controller
                     $ppnPersen
                 );
                 $paguSudahDirealisasi = (float) ($paguRealisasi->get($bulan)->pagu_realisasi ?? 0);
+                $twBulan = intdiv($bulan - 1, 3) + 1;
+                $totalPaguSetelahPerTw[$twBulan] += $paguSetelah;
+                $totalPaguRealisasiPerTw[$twBulan] += $paguSudahDirealisasi;
+            }
 
-                if ($paguSetelah < round($paguSudahDirealisasi, 2)) {
+            foreach (range(1, 4) as $tw) {
+                if (round($totalPaguSetelahPerTw[$tw], 2) < round($totalPaguRealisasiPerTw[$tw], 2)) {
                     throw ValidationException::withMessages([
-                        "volume.{$item->id}" => "Pagu bulan {$bulan} untuk {$item->namakomponen} tidak boleh kurang dari pagu yang sudah direalisasi (Rp".number_format($paguSudahDirealisasi, 0, ',', '.').').',
+                        "volume.{$item->id}" => "Total pagu setelah penyesuaian pada TW {$tw} untuk {$item->namakomponen} tidak boleh kurang dari total pagu yang sudah direalisasi (Rp".number_format($totalPaguRealisasiPerTw[$tw], 0, ',', '.').').',
                     ]);
                 }
             }

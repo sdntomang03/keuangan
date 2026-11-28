@@ -90,11 +90,12 @@ class PenyesuaianPaguTest extends TestCase
         ])
             ->assertOk()
             ->assertSee('action="'.route('rkas.penyesuaian-pagu.simpan').'" method="POST"', false)
+            ->assertSee('Batas minimum pagu direkap per triwulan, bukan per bulan.')
             ->assertSee('name="volume['.$rkas->id.'][10]"', false)
             ->assertSee('name="volume['.$rkas->id.'][11]"', false);
 
         $volume = array_fill(1, 12, 0);
-        $volume[10] = 4;
+        $volume[10] = 3;
         $volume[11] = 1;
 
         $rekanan = Rekanan::create([
@@ -124,23 +125,52 @@ class PenyesuaianPaguTest extends TestCase
             'total_bruto' => 450,
         ]);
 
-        $volumeDiBawahRealisasi = $volume;
-        $volumeDiBawahRealisasi[10] = 3;
-        $this->from(route('rkas.penyesuaian-pagu.proses'))
-            ->post(route('rkas.penyesuaian-pagu.simpan'), [
-                'jenis' => 'perubahan',
-                'tw' => [4],
-                'komponen' => [$rkas->id],
-                'volume' => [$rkas->id => $volumeDiBawahRealisasi],
-            ])->assertRedirect(route('rkas.penyesuaian-pagu.proses'))
-            ->assertSessionHasErrors("volume.{$rkas->id}");
+        $this->post(route('rkas.penyesuaian-pagu.simpan'), [
+            'jenis' => 'perubahan',
+            'tw' => [4],
+            'komponen' => [$rkas->id],
+            'volume' => [$rkas->id => $volume],
+        ])->assertSessionHas('success');
 
-        $this->get('/rkas/penyesuaian-pagu/proses')
-            ->assertOk()
-            ->assertSee('Pagu bulan 10 untuk Internet tidak boleh kurang dari pagu yang sudah direalisasi')
-            ->assertSee('value="3"', false);
+        $this->assertDatabaseCount('penyesuaian_pagu_rincis', 2);
+        $this->assertDatabaseHas('penyesuaian_pagu_rincis', [
+            'idblrinci' => $rkas->idblrinci,
+            'bulan' => 10,
+            'volume_awal' => 4,
+            'volume_setelah' => 3,
+            'volume_selisih' => 1,
+        ]);
+        $this->assertDatabaseHas('penyesuaian_pagu_rincis', [
+            'idblrinci' => $rkas->idblrinci,
+            'bulan' => 11,
+            'volume_awal' => 0,
+            'volume_setelah' => 1,
+            'volume_selisih' => -1,
+        ]);
+        $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 12);
+        $this->assertDatabaseHas('penyesuaian_pagu_bulanans', [
+            'idblrinci' => $rkas->idblrinci,
+            'bulan' => 10,
+            'qty_awal' => 5,
+            'qty_akhir' => 4,
+            'pagu_awal' => 500,
+            'pagu_akhir' => 400,
+        ]);
+        $this->assertDatabaseHas('penyesuaian_pagu_bulanans', [
+            'idblrinci' => $rkas->idblrinci,
+            'bulan' => 11,
+            'qty_awal' => 0,
+            'qty_akhir' => 1,
+            'pagu_awal' => 0,
+            'pagu_akhir' => 100,
+        ]);
+        $this->assertSame(450.0, (float) BelanjaRinci::query()
+            ->whereKey($realisasi->id)
+            ->value('total_bruto'));
+
+        PenyesuaianPagu::query()->where('anggaran_id', $anggaran->id)->delete();
         $this->assertDatabaseCount('penyesuaian_pagu_rincis', 0);
-        $realisasi->delete();
+        $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 0);
 
         $failSecondMonthlyRinci = true;
         PenyesuaianPaguRinci::creating(function (PenyesuaianPaguRinci $rinci) use (&$failSecondMonthlyRinci) {
@@ -169,48 +199,8 @@ class PenyesuaianPaguTest extends TestCase
         $this->get('/rkas/penyesuaian-pagu/proses')
             ->assertOk()
             ->assertSee('Gagal menyimpan penyesuaian. Tidak ada perubahan yang disimpan')
-            ->assertSee('value="4"', false)
+            ->assertSee('value="3"', false)
             ->assertSee('value="1"', false);
-
-        $this->post(route('rkas.penyesuaian-pagu.simpan'), [
-            'jenis' => 'perubahan',
-            'tw' => [4],
-            'komponen' => [$rkas->id],
-            'volume' => [$rkas->id => $volume],
-        ])->assertSessionHas('success');
-
-        $this->assertDatabaseCount('penyesuaian_pagu_rincis', 2);
-        $this->assertDatabaseHas('penyesuaian_pagu_rincis', [
-            'idblrinci' => $rkas->idblrinci,
-            'bulan' => 10,
-            'volume_awal' => 5,
-            'volume_setelah' => 4,
-            'volume_selisih' => 1,
-        ]);
-        $this->assertDatabaseHas('penyesuaian_pagu_rincis', [
-            'idblrinci' => $rkas->idblrinci,
-            'bulan' => 11,
-            'volume_awal' => 0,
-            'volume_setelah' => 1,
-            'volume_selisih' => -1,
-        ]);
-        $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 12);
-        $this->assertDatabaseHas('penyesuaian_pagu_bulanans', [
-            'idblrinci' => $rkas->idblrinci,
-            'bulan' => 10,
-            'qty_awal' => 5,
-            'qty_akhir' => 4,
-            'pagu_awal' => 500,
-            'pagu_akhir' => 400,
-        ]);
-        $this->assertDatabaseHas('penyesuaian_pagu_bulanans', [
-            'idblrinci' => $rkas->idblrinci,
-            'bulan' => 11,
-            'qty_awal' => 0,
-            'qty_akhir' => 1,
-            'pagu_awal' => 0,
-            'pagu_akhir' => 100,
-        ]);
     }
 
     public function test_bulk_delete_can_remove_selected_components_or_all_components_in_a_quarter(): void
@@ -605,6 +595,7 @@ class PenyesuaianPaguTest extends TestCase
         ]);
         $volumeMelebihiPaguRealisasi = $volume;
         $volumeMelebihiPaguRealisasi[$rkas->id][1] = 0;
+        $volumeMelebihiPaguRealisasi[$rkas->id][2] = 0;
         $this->post(route('rkas.penyesuaian-pagu.simpan'), [
             'jenis' => 'pergeseran',
             'komponen' => [$rkas->id, $rkasTanpaPpn->id],
