@@ -348,6 +348,25 @@ class PenyesuaianPaguTest extends TestCase
             'pagu_dapat_digeser' => 300,
         ]);
         $this->assertDatabaseCount('penyesuaian_pagu_rincis', 4);
+        $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 24);
+        $this->assertDatabaseHas('penyesuaian_pagu_bulanans', [
+            'penyesuaian_pagu_id' => $headerPenyesuaian->id,
+            'idblrinci' => $rkas->idblrinci,
+            'bulan' => 7,
+            'qty_awal' => 4,
+            'qty_akhir' => 0,
+            'pagu_awal' => 400,
+            'pagu_akhir' => 0,
+        ]);
+        $this->assertDatabaseHas('penyesuaian_pagu_bulanans', [
+            'penyesuaian_pagu_id' => $headerPenyesuaian->id,
+            'idblrinci' => $rkas->idblrinci,
+            'bulan' => 11,
+            'qty_awal' => 0,
+            'qty_akhir' => 4,
+            'pagu_awal' => 0,
+            'pagu_akhir' => 448,
+        ]);
 
         $this->post(route('rkas.penyesuaian-pagu.simpan'), [
             'jenis' => 'pergeseran',
@@ -378,8 +397,10 @@ class PenyesuaianPaguTest extends TestCase
             ->assertSee('Pergeseran · TW 3')
             ->assertSee('Daftar Komponen Terdampak')
             ->assertSee('Lihat qty bulanan')
-            ->assertSee('Qty awal (AKB Rinci)')
-            ->assertSee('Qty perubahan')
+            ->assertSee('Qty awal')
+            ->assertSee('Qty akhir')
+            ->assertSee('Pagu awal')
+            ->assertSee('Pagu akhir')
             ->assertSee('Komponen Uji')
             ->assertSee('Komponen Tanpa PPN')
             ->assertSee('Rekap Kode Rekening')
@@ -395,14 +416,20 @@ class PenyesuaianPaguTest extends TestCase
                     && $bulanKomponenUji->get(1)['qty_perubahan'] === 2.0
                     && $bulanKomponenUji->get(7)['qty_awal'] === 4.0
                     && $bulanKomponenUji->get(7)['qty_perubahan'] === 0.0
-                    && $bulanKomponenUji->get(7)['selisih_pagu'] === -448.0
+                    && $bulanKomponenUji->get(7)['pagu_awal'] === 400.0
+                    && $bulanKomponenUji->get(7)['pagu_akhir'] === 0.0
+                    && $bulanKomponenUji->get(7)['selisih_pagu'] === -400.0
                     && $bulanKomponenUji->get(11)['qty_awal'] === 0.0
                     && $bulanKomponenUji->get(11)['qty_perubahan'] === 4.0
+                    && $bulanKomponenUji->get(11)['pagu_awal'] === 0.0
+                    && $bulanKomponenUji->get(11)['pagu_akhir'] === 448.0
                     && $bulanKomponenUji->get(11)['selisih_pagu'] === 448.0;
             });
 
         $this->get(route('rkas.penyesuaian-pagu.daftar', ['tw' => 2]))
             ->assertOk()
+            ->assertSee('Rekap Kode Rekening')
+            ->assertSee('Belum ada rekap rekening untuk triwulan yang dipilih.')
             ->assertSee('Belum ada catatan pergeseran/perubahan');
 
         $this->get(route('rkas.penyesuaian-pagu.tw', ['tw' => 3]))
@@ -486,6 +513,20 @@ class PenyesuaianPaguTest extends TestCase
                 ];
         });
 
+        AkbRinci::query()
+            ->where('akb_id', $akb->id)
+            ->where('bulan', 7)
+            ->update(['volume' => 99, 'nominal' => 9900]);
+        $this->get(route('rkas.penyesuaian-pagu.daftar', ['tw' => 3]))
+            ->assertOk()
+            ->assertViewHas('komponenBerubah', function ($komponenBerubah) {
+                $bulanTujuh = $komponenBerubah->get('KOMP-1')['bulan']->keyBy('nomor')->get(7);
+
+                return $bulanTujuh['qty_awal'] === 4.0
+                    && $bulanTujuh['qty_perubahan'] === 0.0
+                    && $bulanTujuh['pagu_awal'] === 400.0;
+            });
+
         $xlsx = Excel::raw(new PaguTriwulanExport(
             [['kode' => '1.1', 'akun' => 'Uji', 'pagu_dasar' => 100, 'penyesuaian' => -20, 'pagu_hasil' => 80]],
             [[
@@ -537,5 +578,6 @@ class PenyesuaianPaguTest extends TestCase
             ->assertDontSee('Komponen Uji');
         $this->assertDatabaseCount('penyesuaian_pagus', 1);
         $this->assertDatabaseCount('penyesuaian_pagu_rincis', 1);
+        $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 12);
     }
 }

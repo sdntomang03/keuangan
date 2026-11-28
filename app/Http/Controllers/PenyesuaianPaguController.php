@@ -8,6 +8,7 @@ use App\Models\AkbRinci;
 use App\Models\Anggaran;
 use App\Models\BelanjaRinci;
 use App\Models\PenyesuaianPagu;
+use App\Models\PenyesuaianPaguBulanan;
 use App\Models\PenyesuaianPaguRinci;
 use App\Models\Rkas;
 use Illuminate\Database\Eloquent\Builder;
@@ -98,6 +99,7 @@ class PenyesuaianPaguController extends Controller
                 'rincis' => fn ($query) => $query->orderBy('bulan'),
                 'rincis.rkas.korek',
                 'rincis.rkas.kegiatan',
+                'bulanans' => fn ($query) => $query->orderBy('bulan'),
             ])
             ->where('anggaran_id', $anggaran->id)
             ->when($twDipilih !== 'semua', fn ($query) => $query->where('tw', $twDipilih))
@@ -113,40 +115,40 @@ class PenyesuaianPaguController extends Controller
             }))
             ->groupBy('idblrinci');
 
-        $volumeAkbPerKomponen = AkbRinci::query()
-            ->where('anggaran_id', $anggaran->id)
-            ->whereIn('idblrinci', $rincianPerKomponen->keys())
-            ->select('idblrinci', 'bulan')
-            ->selectRaw('SUM(volume) as qty_awal')
-            ->groupBy('idblrinci', 'bulan')
-            ->get()
-            ->groupBy('idblrinci')
-            ->map(fn ($rincis) => $rincis->keyBy('bulan'));
+        $snapshotPerKomponen = $penyesuaian
+            ->flatMap(fn (PenyesuaianPagu $catatan) => $catatan->bulanans->map(function ($snapshot) use ($catatan) {
+                $snapshot->setAttribute('jenis_penyesuaian', $catatan->jenis);
+                $snapshot->setAttribute('triwulan_penyesuaian', $catatan->tw);
 
-        $komponenBerubah = $rincianPerKomponen->map(function ($rincis, $idblrinci) use ($volumeAkbPerKomponen) {
+                return $snapshot;
+            }))
+            ->groupBy('idblrinci');
+
+        $komponenBerubah = $rincianPerKomponen->map(function ($rincis, $idblrinci) use ($snapshotPerKomponen) {
             $perubahanTerbaruPerBulan = $rincis
                 ->sortByDesc('created_at')
                 ->keyBy('bulan');
-            $volumeAkb = $volumeAkbPerKomponen->get($idblrinci, collect());
+            $snapshotBulanan = $snapshotPerKomponen
+                ->get($idblrinci, collect())
+                ->sortByDesc('created_at')
+                ->keyBy('bulan');
 
-            $bulan = collect(range(1, 12))->map(function ($nomorBulan) use ($volumeAkb, $perubahanTerbaruPerBulan) {
-                $qtyAwal = (float) ($volumeAkb->get($nomorBulan)->qty_awal ?? 0);
+            $bulan = collect(range(1, 12))->map(function ($nomorBulan) use ($snapshotBulanan, $perubahanTerbaruPerBulan) {
+                $snapshot = $snapshotBulanan->get($nomorBulan);
                 $perubahan = $perubahanTerbaruPerBulan->get($nomorBulan);
-                $qtyPerubahan = $perubahan
-                    ? (float) $perubahan->volume_setelah
-                    : $qtyAwal;
-                $selisihPagu = $perubahan
-                    ? ($qtyPerubahan - $qtyAwal)
-                        * (float) $perubahan->harga_satuan
-                        * (1 + (float) $perubahan->ppn_persen / 100)
-                    : 0;
+                $qtyAwal = (float) ($snapshot->qty_awal ?? 0);
+                $qtyPerubahan = (float) ($snapshot->qty_akhir ?? $qtyAwal);
+                $paguAwal = (float) ($snapshot->pagu_awal ?? 0);
+                $paguPerubahan = (float) ($snapshot->pagu_akhir ?? $paguAwal);
 
                 return [
                     'nomor' => $nomorBulan,
                     'qty_awal' => round($qtyAwal, 2),
                     'qty_perubahan' => round($qtyPerubahan, 2),
                     'berubah' => $perubahan !== null,
-                    'selisih_pagu' => round($selisihPagu, 2),
+                    'selisih_pagu' => round($paguPerubahan - $paguAwal, 2),
+                    'pagu_awal' => round($paguAwal, 2),
+                    'pagu_akhir' => round($paguPerubahan, 2),
                 ];
             });
 
@@ -191,7 +193,17 @@ class PenyesuaianPaguController extends Controller
         abort_unless($penyesuaian && (int) $penyesuaian->anggaran_id === (int) $anggaran->id, 404);
 
         DB::transaction(function () use ($rinci, $penyesuaian) {
+            PenyesuaianPaguBulanan::query()
+                ->where('penyesuaian_pagu_id', $penyesuaian->id)
+                ->where('idblrinci', $rinci->idblrinci)
+                ->where('bulan', $rinci->bulan)
+                ->delete();
+
             $rinci->delete();
+
+            if (! $penyesuaian->rincis()->where('idblrinci', $rinci->idblrinci)->exists()) {
+                $penyesuaian->bulanans()->where('idblrinci', $rinci->idblrinci)->delete();
+            }
 
             if (! $penyesuaian->rincis()->exists()) {
                 $penyesuaian->delete();
@@ -448,6 +460,7 @@ class PenyesuaianPaguController extends Controller
         }
 
         $volumeAkbBulanan = $this->getVolumeAkbBulanan($anggaran->id, $komponen);
+        $paguAkbBulanan = $this->getPaguAkbBulanan($anggaran->id, $komponen);
         $realisasiBulanan = $this->getVolumeRealisasiBulanan($anggaran->id, $komponen);
         $volumePerubahan = $validated['volume'];
 
@@ -478,26 +491,48 @@ class PenyesuaianPaguController extends Controller
         }
 
         $rincianBerubah = [];
+        $snapshotBerubah = [];
         foreach ($komponen as $item) {
             $volumeAkb = $this->normalisasiVolumeBulanan($volumeAkbBulanan->get($item->idblrinci, collect()));
             $volumeTersisa = $this->hitungVolumeTersisa($volumeAkb, $realisasiBulanan->get($item->idblrinci, collect()));
             $ppnPersen = (float) $item->totalpajak > 0 ? self::TARIF_PAJAK : 0;
+            $hargaSatuan = (float) $item->hargasatuan;
+            $nominalAkb = $paguAkbBulanan->get($item->idblrinci, collect());
+            $snapshotKomponen = [];
+            $rincianKomponenBerubah = [];
             foreach (range(1, 12) as $bulan) {
                 $volumeAwal = round((float) $volumeTersisa[$bulan], 2);
                 $volumeSetelah = round((float) $volumePerubahan[$item->id][$bulan], 2);
+                $qtyAwal = round((float) $volumeAkb[$bulan], 2);
+                $paguAwal = (float) ($nominalAkb->get($bulan)->nominal_awal
+                    ?? $qtyAwal * $hargaSatuan * (1 + $ppnPersen / 100));
+                $paguAkhir = round($volumeSetelah * $hargaSatuan * (1 + $ppnPersen / 100), 2);
+                $snapshotKomponen[] = [
+                    'idblrinci' => $item->idblrinci,
+                    'namakomponen' => $item->namakomponen,
+                    'satuan' => $item->satuan,
+                    'bulan' => $bulan,
+                    'qty_awal' => $qtyAwal,
+                    'qty_akhir' => $volumeSetelah,
+                    'pagu_awal' => round($paguAwal, 2),
+                    'pagu_akhir' => $paguAkhir,
+                    'harga_satuan' => $hargaSatuan,
+                    'ppn_persen' => $ppnPersen,
+                ];
+
                 $volumeSelisih = round($volumeAwal - $volumeSetelah, 2);
                 if ($volumeSelisih === 0.0) {
                     continue;
                 }
 
-                $nominalSelisih = round($volumeSelisih * (float) $item->hargasatuan, 2);
+                $nominalSelisih = round($volumeSelisih * $hargaSatuan, 2);
                 $nominalPpn = round($nominalSelisih * $ppnPersen / 100, 2);
-                $rincianBerubah[] = [
+                $rincianKomponenBerubah[] = [
                     'idblrinci' => $item->idblrinci,
                     'namakomponen' => $item->namakomponen,
                     'satuan' => $item->satuan,
                     'bulan' => $bulan,
-                    'harga_satuan' => $item->hargasatuan,
+                    'harga_satuan' => $hargaSatuan,
                     'volume_awal' => $volumeAwal,
                     'volume_setelah' => $volumeSetelah,
                     'volume_selisih' => $volumeSelisih,
@@ -507,6 +542,11 @@ class PenyesuaianPaguController extends Controller
                     'pagu_dapat_digeser' => max(0, $nominalSelisih + $nominalPpn),
                 ];
             }
+
+            if ($rincianKomponenBerubah !== []) {
+                array_push($rincianBerubah, ...$rincianKomponenBerubah);
+                array_push($snapshotBerubah, ...$snapshotKomponen);
+            }
         }
 
         if ($rincianBerubah === []) {
@@ -514,7 +554,7 @@ class PenyesuaianPaguController extends Controller
                 ->with('info', 'Tidak ada perubahan volume. Tidak ada catatan penyesuaian yang disimpan.');
         }
 
-        $berhasilDisimpan = DB::transaction(function () use ($anggaran, $validated, $rincianBerubah, $twAktif) {
+        $berhasilDisimpan = DB::transaction(function () use ($anggaran, $validated, $rincianBerubah, $snapshotBerubah, $twAktif) {
             Anggaran::query()
                 ->whereKey($anggaran->id)
                 ->lockForUpdate()
@@ -556,6 +596,16 @@ class PenyesuaianPaguController extends Controller
                         'bulan' => $rincian['bulan'],
                     ],
                     $rincian
+                );
+            }
+
+            foreach ($snapshotBerubah as $snapshot) {
+                $penyesuaian->bulanans()->updateOrCreate(
+                    [
+                        'idblrinci' => $snapshot['idblrinci'],
+                        'bulan' => $snapshot['bulan'],
+                    ],
+                    $snapshot
                 );
             }
 
@@ -624,6 +674,19 @@ class PenyesuaianPaguController extends Controller
 
             return [$item->idblrinci => $bulan];
         });
+    }
+
+    private function getPaguAkbBulanan(int $anggaranId, $komponen)
+    {
+        return AkbRinci::query()
+            ->where('anggaran_id', $anggaranId)
+            ->whereIn('idblrinci', $komponen->pluck('idblrinci')->unique())
+            ->select('idblrinci', 'bulan')
+            ->selectRaw('SUM(nominal) as nominal_awal')
+            ->groupBy('idblrinci', 'bulan')
+            ->get()
+            ->groupBy('idblrinci')
+            ->map(fn ($items) => $items->keyBy('bulan'));
     }
 
     private function normalisasiVolumeBulanan($volumeAkbKomponen)

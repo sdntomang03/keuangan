@@ -20,6 +20,11 @@ class PenyesuaianPagu extends Model
         return $this->hasMany(PenyesuaianPaguRinci::class);
     }
 
+    public function bulanans(): HasMany
+    {
+        return $this->hasMany(PenyesuaianPaguBulanan::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

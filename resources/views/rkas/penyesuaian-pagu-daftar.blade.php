@@ -48,45 +48,49 @@
                 </p>
             </section>
 
-            @if ($rekeningRekap->isNotEmpty())
-                <section class="overflow-hidden rounded-xl bg-white shadow-sm dark:bg-gray-800">
-                    <div class="border-b border-gray-200 px-5 py-4 dark:border-gray-700">
-                        <h3 class="font-bold text-gray-900 dark:text-white">Rekap Kode Rekening</h3>
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            Total pagu yang dapat digeser/diubah untuk triwulan yang ditampilkan.
-                        </p>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                            <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-700 dark:text-gray-300">
+            <section class="overflow-hidden rounded-xl bg-white shadow-sm dark:bg-gray-800">
+                <div class="border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+                    <h3 class="font-bold text-gray-900 dark:text-white">Rekap Kode Rekening</h3>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        Total pagu yang dapat digeser/diubah untuk triwulan yang ditampilkan.
+                    </p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                        <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-700 dark:text-gray-300">
+                            <tr>
+                                <th class="px-4 py-3 text-left">Kode rekening</th>
+                                <th class="px-4 py-3 text-left">Akun</th>
+                                <th class="px-4 py-3 text-right">Pagu dapat digeser/diubah</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                            @forelse ($rekeningRekap as $rekening)
                                 <tr>
-                                    <th class="px-4 py-3 text-left">Kode rekening</th>
-                                    <th class="px-4 py-3 text-left">Akun</th>
-                                    <th class="px-4 py-3 text-right">Pagu dapat digeser/diubah</th>
+                                    <td class="px-4 py-3 text-sm font-semibold text-gray-900 dark:text-white">{{ $rekening['kode'] }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{{ $rekening['singkat'] }}</td>
+                                    <td class="px-4 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">
+                                        Rp{{ number_format((float) $rekening['total'], 0, ',', '.') }}
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-                                @foreach ($rekeningRekap as $rekening)
-                                    <tr>
-                                        <td class="px-4 py-3 text-sm font-semibold text-gray-900 dark:text-white">{{ $rekening['kode'] }}</td>
-                                        <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{{ $rekening['singkat'] }}</td>
-                                        <td class="px-4 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">
-                                            Rp{{ number_format((float) $rekening['total'], 0, ',', '.') }}
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            @endif
+                            @empty
+                                <tr>
+                                    <td colspan="3" class="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                                        Belum ada rekap rekening untuk triwulan yang dipilih.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
 
             @if ($komponenBerubah->isNotEmpty())
                 <section class="overflow-hidden rounded-xl bg-white shadow-sm dark:bg-gray-800">
                     <div class="border-b border-gray-200 px-5 py-4 dark:border-gray-700">
                         <h3 class="font-bold text-gray-900 dark:text-white">Daftar Komponen Terdampak</h3>
                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            Pilih komponen untuk membandingkan qty awal dari AKB Rinci dengan qty setelah perubahan per bulan. Selisih nilai pagu mengikuti arah perubahan qty dan memperhitungkan PPN.
+                            Pilih komponen untuk membandingkan qty dan pagu awal/akhir per bulan yang tersimpan bersama catatan penyesuaian.
                         </p>
                     </div>
                     <div class="overflow-x-auto">
@@ -152,9 +156,11 @@
                                     <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-700 dark:text-gray-300">
                                         <tr>
                                             <th class="px-4 py-3 text-left">Bulan</th>
-                                            <th class="px-4 py-3 text-right">Qty awal (AKB Rinci)</th>
-                                            <th class="px-4 py-3 text-right">Qty perubahan</th>
-                                            <th class="px-4 py-3 text-right">Selisih</th>
+                                            <th class="px-4 py-3 text-right">Qty awal</th>
+                                            <th class="px-4 py-3 text-right">Qty akhir</th>
+                                            <th class="px-4 py-3 text-right">Pagu awal</th>
+                                            <th class="px-4 py-3 text-right">Pagu akhir</th>
+                                            <th class="px-4 py-3 text-right">Selisih pagu</th>
                                             <th class="px-4 py-3 text-right">Selisih nilai pagu</th>
                                             <th class="px-4 py-3 text-center">Status</th>
                                         </tr>
@@ -168,6 +174,12 @@
                                                 </td>
                                                 <td class="px-4 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">
                                                     {{ number_format($barisBulan['qty_perubahan'], 2, ',', '.') }} {{ $komponen['rkas']?->satuan ?? $komponen['rincis']->first()->satuan }}
+                                                </td>
+                                                <td class="whitespace-nowrap px-4 py-3 text-right text-sm text-gray-700 dark:text-gray-300">
+                                                    Rp{{ number_format($barisBulan['pagu_awal'], 0, ',', '.') }}
+                                                </td>
+                                                <td class="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">
+                                                    Rp{{ number_format($barisBulan['pagu_akhir'], 0, ',', '.') }}
                                                 </td>
                                                 <td class="px-4 py-3 text-right text-sm {{ $barisBulan['qty_perubahan'] < $barisBulan['qty_awal'] ? 'text-blue-700 dark:text-blue-300' : ($barisBulan['qty_perubahan'] > $barisBulan['qty_awal'] ? 'text-green-700 dark:text-green-300' : 'text-gray-500') }}">
                                                     {{ $barisBulan['qty_perubahan'] > $barisBulan['qty_awal'] ? '+' : '' }}{{ number_format($barisBulan['qty_perubahan'] - $barisBulan['qty_awal'], 2, ',', '.') }}
