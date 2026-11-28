@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PenomoranSurat;
+use App\Models\Surat;
 use Illuminate\Http\Request;
 
 class PenomoranSuratController extends Controller
@@ -16,7 +17,22 @@ class PenomoranSuratController extends Controller
         $penomorans = PenomoranSurat::where('sekolah_id', $sekolahId)
             ->orderBy('tahun', 'desc')
             ->orderBy('triwulan', 'asc')
-            ->get();
+            ->get()
+            ->map(function (PenomoranSurat $penomoran) use ($sekolahId) {
+                $penomoran->nomor_akhir = Surat::where('sekolah_id', $sekolahId)
+                    ->whereYear('tanggal_surat', $penomoran->tahun)
+                    ->where('triwulan', $penomoran->triwulan)
+                    ->pluck('nomor_surat')
+                    ->map(function (string $nomorSurat): ?int {
+                        return preg_match('/^\s*(\d+)/', $nomorSurat, $matches)
+                            ? (int) $matches[1]
+                            : null;
+                    })
+                    ->filter(fn (?int $nomor) => $nomor !== null)
+                    ->max();
+
+                return $penomoran;
+            });
 
         return view('penomoran_surat.index', compact('penomorans', 'twAktif'));
     }

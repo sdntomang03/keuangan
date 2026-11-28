@@ -98,6 +98,17 @@ class PersuratanTriwulanAktifTest extends TestCase
             'triwulan' => 2,
             'nomor_awal' => 20,
         ]);
+
+        $this->createSurat($sekolah, $belanjaAktif, 2, '024/SDN', '2026-05-01');
+        $this->createSurat($sekolah, $belanjaAktif, 2, '027/SDN', '2026-05-02');
+        $this->createSurat($sekolah, $belanjaLama, 1, '099/SDN', '2026-01-16');
+
+        $this->get(route('penomoran-surat.index'))
+            ->assertOk()
+            ->assertSee('Nomor Akhir')
+            ->assertSee('020')
+            ->assertSee('027')
+            ->assertDontSee('099');
     }
 
     private function createContext(): array

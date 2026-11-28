@@ -5,7 +5,7 @@
             {{-- Header --}}
             <div class="mb-6">
                 <h2 class="text-2xl font-black text-gray-800 tracking-tight uppercase">Pengaturan Nomor Surat</h2>
-                <p class="text-sm text-gray-500">Pengaturan hanya dapat diubah untuk Triwulan aktif.</p>
+                <p class="text-sm text-gray-500">Pengaturan hanya dapat diubah untuk Triwulan aktif. Nomor akhir dihitung otomatis dari nomor surat yang sudah digunakan.</p>
             </div>
 
             {{-- Alerts --}}
@@ -90,6 +90,7 @@
                                     <th class="px-6 py-4">Tahun</th>
                                     <th class="px-6 py-4">Triwulan</th>
                                     <th class="px-6 py-4 text-center">Nomor Awal</th>
+                                    <th class="px-6 py-4 text-center">Nomor Akhir</th>
                                     <th class="px-6 py-4 text-center">Aksi</th>
                                 </tr>
                             </thead>
@@ -100,6 +101,9 @@
                                     <td class="px-6 py-4">Triwulan {{ $item->triwulan }}</td>
                                     <td class="px-6 py-4 text-center font-mono font-bold text-blue-600">
                                         {{ str_pad($item->nomor_awal, 3, '0', STR_PAD_LEFT) }}
+                                    </td>
+                                    <td class="px-6 py-4 text-center font-mono font-bold text-emerald-700">
+                                        {{ $item->nomor_akhir !== null ? str_pad($item->nomor_akhir, 3, '0', STR_PAD_LEFT) : 'Belum ada' }}
                                     </td>
                                     <td class="px-6 py-4 text-center">
                                         @if((int) $item->triwulan === (int) $twAktif)
@@ -119,7 +123,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="4" class="px-6 py-8 text-center text-gray-400 italic">
+                                    <td colspan="5" class="px-6 py-8 text-center text-gray-400 italic">
                                         Belum ada pengaturan penomoran surat. Sistem akan menggunakan nomor default
                                         (001).
                                     </td>
