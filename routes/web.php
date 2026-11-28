@@ -144,6 +144,7 @@ Route::middleware(['permission:view-anggaran|kelola-anggaran|input-belanja'])->g
     Route::get('/realisasi/komponen', [RealisasiController::class, 'komponen'])->name('realisasi.komponen');
     Route::get('/realisasi/korek', [RealisasiController::class, 'korek'])->name('realisasi.korek');
     Route::get('/realisasi/jenis-belanja', [RealisasiController::class, 'jenisBelanja'])->name('realisasi.jenis-belanja');
+    Route::get('/realisasi/jenis-belanja/export', [RealisasiController::class, 'exportJenisBelanja'])->name('realisasi.jenis-belanja.export');
     Route::get('/realisasi/komponen/export', [RealisasiController::class, 'exportKomponen'])->name('realisasi.komponen.export');
     Route::get('/realisasi/laporan-spj', [RealisasiController::class, 'viewLaporanSpj'])->name('realisasi.spj.view');
     Route::get('/realisasi/laporan-spj/pdf', [RealisasiController::class, 'pdfLaporanSpj'])->name('realisasi.spj.pdf');
@@ -179,6 +180,7 @@ Route::middleware(['permission:view-anggaran|kelola-anggaran|input-belanja'])->g
     Route::get('/komponenrkas/import', [BarangController::class, 'createImport'])->name('komponenrkas.import');
     Route::post('/komponenrkas/import', [BarangController::class, 'storeImport'])->name('komponenrkas.storeImport');
     Route::get('/api/barang/search', [BarangController::class, 'search'])->name('api.barang.search');
+    Route::get('/persediaan/export', [PersediaanController::class, 'export'])->name('persediaan.export');
     Route::get('/persediaan', [PersediaanController::class, 'index'])->name('persediaan.index');
     Route::get('/arkas', [ArkasController::class, 'index'])->name('arkas.index');
     Route::get('/arkas/komponen', [ArkasController::class, 'komponen'])->name('arkas.komponen');

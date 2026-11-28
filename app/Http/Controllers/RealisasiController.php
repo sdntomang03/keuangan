@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\BelanjaExport;
+use App\Exports\RealisasiJenisBelanjaExport;
 use App\Exports\RealisasiKomponenExport;
 use App\Exports\RekananMultipleSheetExport;
 use App\Exports\SemuaRekananExport;
@@ -93,17 +94,7 @@ class RealisasiController extends Controller
         }
 
         $sekolah = auth()->user()->sekolah;
-        $periode = $request->input('periode', ['tahun']);
-        $periode = is_array($periode) ? $periode : [$periode];
-        $periode = array_values(array_intersect(
-            array_filter($periode, 'is_string'),
-            ['tahun', 'tw1', 'tw2', 'tw3', 'tw4']
-        ));
-        if (empty($periode)) {
-            $periode = ['tahun'];
-        } elseif (in_array('tahun', $periode, true)) {
-            $periode = ['tahun'];
-        }
+        $periode = $this->normalizeJenisBelanjaPeriode($request);
 
         // Parsing periode lewat Trait
         $parsed = $this->parsePeriodeFilter($periode);
@@ -111,6 +102,7 @@ class RealisasiController extends Controller
 
         // Ambil data lewat Service (aktifkan flag multiplier PPN)
         $rawData = $this->realisasiService->getRekapRkas($anggaran->id, $parsed['bulanArray'], true, $persenPpn);
+        $rekapJenisBelanja = $this->rekapJenisBelanja($rawData);
 
         $dataRkas = $rawData->groupBy([
             fn ($item) => strtoupper($item->korek->jenis_belanja ?? 'BELUM DIATUR'),
@@ -125,9 +117,65 @@ class RealisasiController extends Controller
         $periodeText = $parsed['periodeText'];
 
         return view('realisasi.jenis_belanja', compact(
-            'dataRkas', 'anggaran', 'sekolah', 'periode', 'periodeText',
+            'dataRkas', 'rekapJenisBelanja', 'anggaran', 'sekolah', 'periode', 'periodeText',
             'grandTotalAnggaran', 'grandTotalRealisasi', 'grandTotalSisa', 'grandPersen'
         ));
+    }
+
+    public function exportJenisBelanja(Request $request)
+    {
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return redirect()->route('sekolah.index')->with('error', 'Pilih Anggaran Aktif.');
+        }
+
+        $sekolah = auth()->user()->sekolah;
+        $periode = $this->normalizeJenisBelanjaPeriode($request);
+        $parsed = $this->parsePeriodeFilter($periode);
+        $persenPpn = DasarPajak::where('nama_pajak', 'PPN')->value('persen') ?? 11;
+        $rawData = $this->realisasiService->getRekapRkas($anggaran->id, $parsed['bulanArray'], true, $persenPpn);
+        $rekapJenisBelanja = $this->rekapJenisBelanja($rawData);
+        $namaPeriode = str_replace([' ', ','], ['_', ''], $parsed['periodeText']);
+        $namaFile = 'Realisasi_Jenis_Belanja_'.$namaPeriode.'.xlsx';
+
+        return Excel::download(
+            new RealisasiJenisBelanjaExport($rekapJenisBelanja, $rawData, $anggaran, $sekolah, $parsed['periodeText']),
+            $namaFile
+        );
+    }
+
+    private function normalizeJenisBelanjaPeriode(Request $request): array
+    {
+        $periode = $request->input('periode', ['tahun']);
+        $periode = is_array($periode) ? $periode : [$periode];
+        $periode = array_values(array_intersect(
+            array_filter($periode, 'is_string'),
+            ['tahun', 'tw1', 'tw2', 'tw3', 'tw4']
+        ));
+
+        if (empty($periode)) {
+            return ['tahun'];
+        }
+
+        return in_array('tahun', $periode, true) ? ['tahun'] : $periode;
+    }
+
+    private function rekapJenisBelanja($rawData): array
+    {
+        return $rawData->groupBy(
+            fn ($item) => strtoupper($item->korek->jenis_belanja ?? 'BELUM DIATUR')
+        )->map(function ($items, $jenisBelanja) {
+            $totalAnggaran = $items->sum('total_anggaran');
+            $totalRealisasi = $items->sum('total_realisasi');
+
+            return [
+                'jenis_belanja' => $jenisBelanja,
+                'total_anggaran' => $totalAnggaran,
+                'total_realisasi' => $totalRealisasi,
+                'total_sisa' => $totalAnggaran - $totalRealisasi,
+                'persen_realisasi' => $totalAnggaran > 0 ? ($totalRealisasi / $totalAnggaran) * 100 : 0,
+            ];
+        })->sortKeys()->values()->all();
     }
 
     public function exportKomponen(Request $request)

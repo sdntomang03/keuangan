@@ -128,6 +128,18 @@
                             class="w-full lg:w-auto bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-lg active:scale-95 transition-all">
                             Filter
                         </button>
+                        <div class="w-full lg:w-auto flex flex-col sm:flex-row gap-2">
+                            <button type="submit" formaction="{{ route('persediaan.export') }}" name="mode"
+                                value="keseluruhan"
+                                class="w-full lg:w-auto bg-slate-800 hover:bg-slate-900 text-white px-5 py-3 rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-lg transition-all">
+                                Excel Rekap Keseluruhan
+                            </button>
+                            <button type="submit" formaction="{{ route('persediaan.export') }}" name="mode"
+                                value="per_belanja"
+                                class="w-full lg:w-auto bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-3 rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-lg transition-all">
+                                Excel Per Belanja
+                            </button>
+                        </div>
                     </form>
                 </div>
             </div>

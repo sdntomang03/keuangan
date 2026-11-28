@@ -86,6 +86,61 @@
                         </div>
                     </div>
                 </form>
+                <a href="{{ route('realisasi.jenis-belanja.export', ['periode' => $periode]) }}"
+                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-emerald-700">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h10a2 2 0 012 2v12a2 2 0 01-2 2z">
+                        </path>
+                    </svg>
+                    Export Excel
+                </a>
+            </div>
+
+            <div class="mb-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                <div class="border-b border-gray-200 bg-gray-50 px-5 py-4">
+                    <h3 class="font-black uppercase tracking-wide text-gray-800">Rekap Realisasi per Jenis Belanja</h3>
+                    <p class="mt-1 text-xs text-gray-500">Ringkasan sesuai periode {{ $periodeText }}.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[700px] text-sm">
+                        <thead class="bg-gray-800 text-left text-xs font-bold uppercase tracking-wide text-white">
+                            <tr>
+                                <th class="px-5 py-3">Jenis Belanja</th>
+                                <th class="px-5 py-3 text-right">Pagu Anggaran</th>
+                                <th class="px-5 py-3 text-right">Realisasi</th>
+                                <th class="px-5 py-3 text-right">Sisa</th>
+                                <th class="px-5 py-3 text-right">Realisasi (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @forelse($rekapJenisBelanja as $rekap)
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-5 py-3 font-bold uppercase text-gray-800">{{ $rekap['jenis_belanja'] }}</td>
+                                <td class="px-5 py-3 text-right font-mono">{{ number_format($rekap['total_anggaran'], 0, ',', '.') }}</td>
+                                <td class="px-5 py-3 text-right font-mono font-bold text-indigo-700">{{ number_format($rekap['total_realisasi'], 0, ',', '.') }}</td>
+                                <td class="px-5 py-3 text-right font-mono {{ $rekap['total_sisa'] < 0 ? 'text-red-600' : 'text-emerald-700' }}">{{ number_format($rekap['total_sisa'], 0, ',', '.') }}</td>
+                                <td class="px-5 py-3 text-right font-bold">{{ number_format($rekap['persen_realisasi'], 1) }}%</td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="5" class="px-5 py-8 text-center text-sm text-gray-400">Belum ada data rekap untuk periode ini.</td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                        @if($rekapJenisBelanja)
+                        <tfoot class="bg-gray-100 font-black text-gray-900">
+                            <tr>
+                                <td class="px-5 py-4 uppercase">Grand Total</td>
+                                <td class="px-5 py-4 text-right font-mono">{{ number_format($grandTotalAnggaran, 0, ',', '.') }}</td>
+                                <td class="px-5 py-4 text-right font-mono text-indigo-700">{{ number_format($grandTotalRealisasi, 0, ',', '.') }}</td>
+                                <td class="px-5 py-4 text-right font-mono {{ $grandTotalSisa < 0 ? 'text-red-600' : 'text-emerald-700' }}">{{ number_format($grandTotalSisa, 0, ',', '.') }}</td>
+                                <td class="px-5 py-4 text-right">{{ number_format($grandPersen, 1) }}%</td>
+                            </tr>
+                        </tfoot>
+                        @endif
+                    </table>
+                </div>
             </div>
 
             {{-- TABEL DATA BAWAAN --}}
