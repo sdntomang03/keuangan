@@ -176,7 +176,7 @@ class KegiatanManualController extends Controller
 
         // 3. Ambil Kode Rekening (Korek) yang hanya memiliki komponen di sekolah tersebut
         // Menggunakan whereHas agar dropdown Korek hanya menampilkan yang ada isinya saja
-        $komponenIds = $this->komponenGlobalIds();
+        $komponenIds = $this->komponenGlobalIds($tahunPerencanaan);
         $koreks = Korek::whereHas('komponenManuals', fn ($query) => $query->whereIn('id', $komponenIds))
             ->orderBy('kode')
             ->get();
@@ -215,7 +215,7 @@ class KegiatanManualController extends Controller
             'korek_id' => 'required|integer|exists:koreks,id',
         ]);
         $komponen = KomponenManual::where('korek_id', $validated['korek_id'])
-            ->whereIn('id', $this->komponenGlobalIds())
+            ->whereIn('id', $this->komponenGlobalIds($this->tahunPerencanaanAktif()))
             ->get();
 
         return response()->json($komponen);
@@ -223,6 +223,7 @@ class KegiatanManualController extends Controller
 
     public function komponen(Request $request)
     {
+        $tahunPerencanaan = $this->tahunPerencanaanAktif();
         $validated = $request->validate([
             'kode_rekening' => 'nullable|string|max:50',
             'search' => 'nullable|string|max:100',
@@ -231,7 +232,7 @@ class KegiatanManualController extends Controller
         $kodeRekening = $validated['kode_rekening'] ?? null;
         $search = trim($validated['search'] ?? '');
         $perPage = $validated['per_page'] ?? '25';
-        $komponenIds = $this->komponenGlobalIds();
+        $komponenIds = $this->komponenGlobalIds($tahunPerencanaan);
 
         $koreks = Korek::whereHas('komponenManuals', fn ($query) => $query->whereIn('id', $komponenIds))
             ->orderBy('kode')
@@ -259,7 +260,7 @@ class KegiatanManualController extends Controller
             ? $komponenQuery->paginate((int) $perPage)->withQueryString()
             : $komponenQuery->get();
 
-        return view('kegiatan.komponen', compact('koreks', 'komponen', 'kodeRekening', 'search', 'perPage', 'isPaginated'));
+        return view('kegiatan.komponen', compact('koreks', 'komponen', 'kodeRekening', 'search', 'perPage', 'isPaginated', 'tahunPerencanaan'));
     }
 
     public function storeKomponen(\Illuminate\Http\Request $request, $id)
@@ -280,7 +281,7 @@ class KegiatanManualController extends Controller
             $komponenSesuaiRekening = KomponenManual::query()
                 ->whereKey($item['komponen_manual_id'])
                 ->where('korek_id', $item['korek_id'])
-                ->whereIn('id', $this->komponenGlobalIds())
+                ->whereIn('id', $this->komponenGlobalIds($this->tahunPerencanaanAktif()))
                 ->exists();
 
             if (! $komponenSesuaiRekening) {
@@ -306,7 +307,7 @@ class KegiatanManualController extends Controller
 
             foreach ($request->rincian as $item) {
                 $komponen = KomponenManual::query()
-                    ->whereIn('id', $this->komponenGlobalIds())
+                    ->whereIn('id', $this->komponenGlobalIds($this->tahunPerencanaanAktif()))
                     ->findOrFail($item['komponen_manual_id']);
                 $subTotal = $item['harga_satuan'] * $item['volume'];
                 $persenPpn = $request->has('pakai_ppn') ? 0.12 : 0;
@@ -404,6 +405,11 @@ class KegiatanManualController extends Controller
                     throw new \Exception('Format file JSON tidak valid pada file: '.$file->getClientOriginalName());
                 }
 
+                $tahunFile = filter_var($data['tahun'] ?? 0, FILTER_VALIDATE_INT);
+                if ($tahunFile === false || ($tahunFile !== 0 && ($tahunFile < 2000 || $tahunFile > 2100))) {
+                    throw new \Exception('Tahun komponen tidak valid pada file: '.$file->getClientOriginalName());
+                }
+
                 if (isset($data['data']) && is_array($data['data'])) {
                     $data = $data['data'];
                 }
@@ -443,6 +449,11 @@ class KegiatanManualController extends Controller
                         continue; // Lanjut ke rekening berikutnya
                     }
 
+                    $tahunKomponen = $grupRekening['tahun'] ?? $tahunFile;
+                    $tahunKomponen = filter_var($tahunKomponen, FILTER_VALIDATE_INT);
+                    if ($tahunKomponen === false || ($tahunKomponen !== 0 && ($tahunKomponen < 2000 || $tahunKomponen > 2100))) {
+                        throw new \Exception('Tahun komponen tidak valid pada rekening: '.$kodeRekening);
+                    }
                     $daftarKomponen = $grupRekening['daftar_komponen'] ?? $grupRekening['komponen'] ?? [];
                     if (is_array($daftarKomponen)) {
                         foreach ($daftarKomponen as $komp) {
@@ -458,6 +469,7 @@ class KegiatanManualController extends Controller
                             $komponen = KomponenManual::query()
                                 ->where('korek_id', $korek->id)
                                 ->where('id_komponen', $idKomponen)
+                                ->where('tahun', $tahunKomponen)
                                 ->orderByRaw('CASE WHEN school_id = 0 THEN 1 ELSE 0 END DESC')
                                 ->orderByDesc('id')
                                 ->first() ?? new KomponenManual;
@@ -466,6 +478,7 @@ class KegiatanManualController extends Controller
                                 'school_id' => 0,
                                 'korek_id' => $korek->id,
                                 'id_komponen' => $idKomponen,
+                                'tahun' => $tahunKomponen,
                                 'nama' => trim((string) ($komp['nama'] ?? $komp['namakomponen'] ?? '-')),
                                 'spesifikasi' => trim((string) ($komp['spesifikasi'] ?? $komp['spek'] ?? '')),
                                 'satuan' => trim((string) ($komp['satuan'] ?? '')),
@@ -869,11 +882,12 @@ class KegiatanManualController extends Controller
         return $tahun ? (int) $tahun : null;
     }
 
-    private function komponenGlobalIds()
+    private function komponenGlobalIds(?int $tahun = null)
     {
         return KomponenManual::query()
+            ->when($tahun, fn ($query) => $query->whereIn('tahun', [$tahun, 0]))
             ->selectRaw('COALESCE(MAX(CASE WHEN school_id = 0 THEN id END), MAX(id))')
-            ->groupBy('korek_id', 'id_komponen');
+            ->groupBy('korek_id', 'id_komponen', 'tahun');
     }
 
     public function rekonsiliasi(\Illuminate\Http\Request $request, $id)

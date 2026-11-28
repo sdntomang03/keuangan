@@ -355,6 +355,48 @@ class RencanaKomponenTest extends TestCase
         $this->assertDatabaseCount('rkas_manuals', 0);
     }
 
+    public function test_component_catalog_is_filtered_by_active_year_with_legacy_items_available(): void
+    {
+        $user = User::factory()->create([
+            'sekolah_id' => 101,
+            'tahun_perencanaan_aktif' => 2027,
+        ]);
+        $user->givePermissionTo(Permission::findOrCreate('view-anggaran', 'web'));
+        $rekening = Korek::create([
+            'kode' => '5.1.01',
+            'uraian_singkat' => 'Belanja Pegawai',
+            'singkat' => 'B. Pegawai',
+        ]);
+
+        foreach ([
+            [2026, 'Komponen Tahun 2026'],
+            [2027, 'Komponen Tahun 2027'],
+            [0, 'Komponen Semua Tahun'],
+        ] as [$tahun, $nama]) {
+            KomponenManual::create([
+                'school_id' => 0,
+                'korek_id' => $rekening->id,
+                'id_komponen' => 'KOMP-'.$tahun,
+                'tahun' => $tahun,
+                'nama' => $nama,
+                'harga' => 10000,
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->get(route('rencana.komponen', ['per_page' => 'all']))
+            ->assertOk()
+            ->assertSee('pada tahun 2027')
+            ->assertSee('Komponen Tahun 2027')
+            ->assertSee('Komponen Semua Tahun')
+            ->assertDontSee('Komponen Tahun 2026');
+
+        $this->getJson(route('rencana.api.komponen_by_korek', ['korek_id' => $rekening->id]))
+            ->assertOk()
+            ->assertJsonCount(2)
+            ->assertJsonMissing(['nama' => 'Komponen Tahun 2026']);
+    }
+
     public function test_only_admin_can_import_shared_components(): void
     {
         $permission = Permission::findOrCreate('kelola-anggaran', 'web');
@@ -440,6 +482,7 @@ class RencanaKomponenTest extends TestCase
             'school_id' => 0,
             'korek_id' => $rekeningExport->id,
             'id_komponen' => 'EXPORT-1',
+            'tahun' => 2027,
             'nama' => 'Pasir',
             'spesifikasi' => 'Abu Batu',
             'satuan' => 'M3',
@@ -448,6 +491,7 @@ class RencanaKomponenTest extends TestCase
             'school_id' => 0,
             'korek_id' => $rekeningLegacy->id,
             'id_komponen' => 'LEGACY-1',
+            'tahun' => 0,
             'nama' => 'Paku',
             'spesifikasi' => 'Ukuran 5 cm',
             'satuan' => 'KG',

@@ -3,7 +3,14 @@
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Komponen Perencanaan</h1>
-                <p class="text-sm text-slate-500 mt-1">Daftar komponen bersama untuk seluruh sekolah berdasarkan kode rekening.</p>
+                <p class="text-sm text-slate-500 mt-1">
+                    Daftar komponen bersama untuk seluruh sekolah berdasarkan kode rekening
+                    @if($tahunPerencanaan)
+                        pada tahun {{ $tahunPerencanaan }}.
+                    @else
+                        untuk semua tahun.
+                    @endif
+                </p>
             </div>
             @role('admin')
                 <a href="{{ route('rencana.komponen.import') }}"
@@ -70,6 +77,7 @@
                         <tr class="text-left text-xs font-bold uppercase tracking-wider text-slate-500">
                             <th class="px-5 py-3">Singkatan Rekening</th>
                             <th class="px-5 py-3">Nama Komponen</th>
+                            <th class="px-5 py-3">Tahun</th>
                             <th class="px-5 py-3">Spesifikasi</th>
                             <th class="px-5 py-3">Satuan</th>
                             <th class="px-5 py-3 text-right">Harga</th>
@@ -82,6 +90,7 @@
                                 <div class="font-semibold">{{ $item->korek->singkat ?? '-' }}</div>
                             </td>
                             <td class="px-5 py-4">{{ $item->nama }}</td>
+                            <td class="whitespace-nowrap px-5 py-4">{{ $item->tahun ?: 'Semua Tahun' }}</td>
                             <td class="px-5 py-4">{{ $item->spesifikasi ?: '-' }}</td>
                             <td class="whitespace-nowrap px-5 py-4">{{ $item->satuan ?: '-' }}</td>
                             <td class="whitespace-nowrap px-5 py-4 text-right font-semibold">
@@ -90,7 +99,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-10 text-center text-sm text-slate-500">
+                            <td colspan="6" class="px-5 py-10 text-center text-sm text-slate-500">
                                 Tidak ada komponen yang cocok dengan pencarian atau filter.
                             </td>
                         </tr>
