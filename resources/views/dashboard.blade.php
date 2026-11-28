@@ -160,7 +160,7 @@
                         </div>
                     </div>
                     <div class="mt-5 relative z-10">
-                        <a href="{{ route('akb.indexrincian', ['jenis_anggaran' => 'bos']) }}"
+                        <a href="#"
                             class="inline-flex items-center text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 group-hover:translate-x-2 transition-transform duration-300">
                             Lihat Rincian <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor"
                                 viewBox="0 0 24 24">
@@ -211,7 +211,7 @@
                         </div>
                     </div>
                     <div class="mt-5 relative z-10">
-                        <a href="{{ route('akb.indexrincian', ['jenis_anggaran' => 'bop']) }}"
+                        <a href="#"
                             class="inline-flex items-center text-sm font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-800 dark:hover:text-orange-300 group-hover:translate-x-2 transition-transform duration-300">
                             Lihat Rincian <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor"
                                 viewBox="0 0 24 24">
