@@ -99,6 +99,7 @@ Route::middleware(['permission:view-anggaran|kelola-anggaran|input-belanja'])->g
     Route::get('/rkas/rekap', [RkasController::class, 'rekap'])->name('rkas.rekap');
     Route::get('/rkas/cetak-laporan', [RkasController::class, 'cetakLaporan'])->name('rkas.cetak_laporan');
     Route::get('/rkas/penyesuaian-pagu', [PenyesuaianPaguController::class, 'index'])->name('rkas.penyesuaian-pagu');
+    Route::get('/rkas/penyesuaian-pagu/daftar/export', [PenyesuaianPaguController::class, 'exportDaftar'])->name('rkas.penyesuaian-pagu.daftar.export');
     Route::get('/rkas/penyesuaian-pagu/daftar', [PenyesuaianPaguController::class, 'daftar'])->name('rkas.penyesuaian-pagu.daftar');
     Route::get('/rkas/penyesuaian-pagu/pagu-triwulan', [PenyesuaianPaguController::class, 'paguTriwulan'])->name('rkas.penyesuaian-pagu.tw');
     Route::get('/rkas/penyesuaian-pagu/pagu-triwulan/export', [PenyesuaianPaguController::class, 'exportPaguTriwulan'])->name('rkas.penyesuaian-pagu.tw.export');

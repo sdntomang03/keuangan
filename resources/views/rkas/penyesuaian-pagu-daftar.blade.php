@@ -36,6 +36,10 @@
                     <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
                         Tampilkan
                     </button>
+                    <a href="{{ route('rkas.penyesuaian-pagu.daftar.export', ['tw' => $twDipilih]) }}"
+                        class="rounded-lg border border-green-300 px-5 py-2.5 text-sm font-bold text-green-700 hover:bg-green-50 dark:border-green-700 dark:text-green-300 dark:hover:bg-gray-700">
+                        Export Excel
+                    </a>
                     <a href="{{ route('rkas.penyesuaian-pagu') }}" class="rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">
                         Buat Penyesuaian
                     </a>

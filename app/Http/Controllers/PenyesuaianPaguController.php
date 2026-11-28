@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\PaguTriwulanExport;
+use App\Exports\PergeseranPaguDaftarExport;
 use App\Models\Akb;
 use App\Models\AkbRinci;
 use App\Models\Anggaran;
@@ -95,6 +96,69 @@ class PenyesuaianPaguController extends Controller
         $twDipilih = $request->input('tw', $twAktif ?? 1);
         $request->validate(['tw' => ['nullable', Rule::in(['semua', '0', '1', '2', '3', '4'])]]);
 
+        $data = $this->dataDaftarPenyesuaian($anggaran->id, $twDipilih);
+
+        return view('rkas.penyesuaian-pagu-daftar', [
+            'anggaran' => $anggaran,
+            'komponenBerubah' => $data['komponenBerubah'],
+            'rekeningRekap' => $data['rekeningRekap'],
+            'twDipilih' => $twDipilih,
+            'twAktif' => $twAktif,
+        ]);
+    }
+
+    public function exportDaftar(Request $request)
+    {
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return redirect()->route('sekolah.index')->with('error', 'Silakan tentukan Anggaran Aktif terlebih dahulu.');
+        }
+
+        $request->validate(['tw' => ['nullable', Rule::in(['semua', '0', '1', '2', '3', '4'])]]);
+        $twDipilih = $request->input('tw', auth()->user()->sekolah?->triwulan_aktif ?? 1);
+        $data = $this->dataDaftarPenyesuaian($anggaran->id, $twDipilih);
+        $twNamaFile = match ((string) $twDipilih) {
+            'semua' => 'semua-triwulan',
+            '0' => 'tahunan',
+            default => 'tw-'.$twDipilih,
+        };
+        $namaFile = sprintf('daftar-pergeseran-perubahan-pagu-%s-%s.xlsx', $twNamaFile, $anggaran->tahun);
+        $komponenExport = [];
+        foreach ($data['komponenBerubah'] as $idblrinci => $komponen) {
+            $rkas = $komponen['rkas'];
+            $rinci = $komponen['rincis']->first();
+            foreach ($komponen['bulan'] as $bulan) {
+                $komponenExport[] = [
+                    'kode_kegiatan' => $rkas?->kegiatan?->kodegiat ?? '-',
+                    'kegiatan' => $rkas?->kegiatan?->namagiat ?? '-',
+                    'kode_rekening' => $rkas?->korek?->kode ?? '-',
+                    'akun' => $rkas?->korek?->singkat ?? '-',
+                    'idblrinci' => $idblrinci,
+                    'komponen' => $rkas?->namakomponen ?? $rinci?->namakomponen ?? 'Komponen tanpa nama',
+                    'spek' => $rkas?->spek ?? '-',
+                    'keterangan' => $rkas?->keterangan ?? '-',
+                    'satuan' => $rkas?->satuan ?? $rinci?->satuan ?? '-',
+                    'jenis' => $komponen['jenis'],
+                    'bulan' => $bulan['nomor'],
+                    'qty_awal' => $bulan['qty_awal'],
+                    'qty_akhir' => $bulan['qty_perubahan'],
+                    'qty_selisih' => round($bulan['qty_perubahan'] - $bulan['qty_awal'], 2),
+                    'pagu_awal' => $bulan['pagu_awal'],
+                    'pagu_akhir' => $bulan['pagu_akhir'],
+                    'pagu_selisih' => $bulan['selisih_pagu'],
+                    'status' => $bulan['berubah'] ? 'Berubah' : 'Tetap',
+                ];
+            }
+        }
+
+        return Excel::download(
+            new PergeseranPaguDaftarExport($data['rekeningRekap']->all(), $komponenExport),
+            $namaFile
+        );
+    }
+
+    private function dataDaftarPenyesuaian(int $anggaranId, $twDipilih): array
+    {
         $penyesuaian = PenyesuaianPagu::query()
             ->with([
                 'rincis' => fn ($query) => $query->orderBy('bulan'),
@@ -102,7 +166,7 @@ class PenyesuaianPaguController extends Controller
                 'rincis.rkas.kegiatan',
                 'bulanans' => fn ($query) => $query->orderBy('bulan'),
             ])
-            ->where('anggaran_id', $anggaran->id)
+            ->where('anggaran_id', $anggaranId)
             ->when($twDipilih !== 'semua', fn ($query) => $query->where('tw', $twDipilih))
             ->latest()
             ->get();
@@ -179,7 +243,7 @@ class PenyesuaianPaguController extends Controller
             ->sortBy('kode')
             ->values();
 
-        return view('rkas.penyesuaian-pagu-daftar', compact('anggaran', 'penyesuaian', 'komponenBerubah', 'rekeningRekap', 'twDipilih', 'twAktif'));
+        return compact('komponenBerubah', 'rekeningRekap');
     }
 
     public function hapusRinci(Request $request, PenyesuaianPaguRinci $rinci)

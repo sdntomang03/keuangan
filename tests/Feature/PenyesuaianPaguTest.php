@@ -734,6 +734,8 @@ class PenyesuaianPaguTest extends TestCase
             ->assertSee('Pagu awal')
             ->assertSee('Pagu akhir')
             ->assertSee('Hapus seluruh perubahan komponen')
+            ->assertSee('Export Excel')
+            ->assertSee(route('rkas.penyesuaian-pagu.daftar.export', ['tw' => 3]), false)
             ->assertSee(route('rkas.penyesuaian-pagu.komponen.destroy', 'KOMP-1'), false)
             ->assertSee('Komponen Uji')
             ->assertSee('Komponen Tanpa PPN')
@@ -847,6 +849,48 @@ class PenyesuaianPaguTest extends TestCase
                     '=ROUND((N2-M2)*K2*(1+L2/100),2)',
                     '=O2+P2',
                 ];
+        });
+        $this->get(route('rkas.penyesuaian-pagu.daftar.export', ['tw' => 3]))->assertOk();
+        Excel::assertDownloaded('daftar-pergeseran-perubahan-pagu-tw-3-2026.xlsx', function ($export) {
+            $sheets = $export->sheets();
+            $rekapRows = collect($sheets[0]->array());
+            $komponenRows = collect($sheets[1]->array());
+            $bulanTujuhKomponenUji = $komponenRows->first(
+                fn ($row) => $row[5] === 'KOMP-1' && $row[11] === 7
+            );
+
+            return count($sheets) === 2
+                && $sheets[0]->title() === 'Rekap Kode Rekening'
+                && $sheets[0]->headings() === ['No', 'Kode Rekening', 'Akun', 'Pagu Dapat Digeser/Diubah']
+                && $rekapRows->contains(fn ($row) => $row[1] === '5.1.1' && (float) $row[3] === 112.0)
+                && $sheets[1]->title() === 'Daftar Komponen'
+                && $sheets[1]->headings() === [
+                    'No',
+                    'Kode Kegiatan',
+                    'Kegiatan',
+                    'Kode Rekening',
+                    'Akun',
+                    'ID Komponen',
+                    'Nama Komponen',
+                    'Spesifikasi',
+                    'Keterangan',
+                    'Satuan',
+                    'Jenis Penyesuaian',
+                    'Bulan',
+                    'Qty Awal',
+                    'Qty Akhir',
+                    'Selisih Qty',
+                    'Pagu Awal',
+                    'Pagu Akhir',
+                    'Selisih Pagu',
+                    'Status',
+                ]
+                && $komponenRows->count() === 24
+                && $bulanTujuhKomponenUji[12] === 4.0
+                && $bulanTujuhKomponenUji[13] === 0.0
+                && $bulanTujuhKomponenUji[15] === 400.0
+                && $bulanTujuhKomponenUji[16] === 0.0
+                && $bulanTujuhKomponenUji[18] === 'Berubah';
         });
 
         AkbRinci::query()
