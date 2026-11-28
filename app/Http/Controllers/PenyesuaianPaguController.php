@@ -128,6 +128,10 @@ class PenyesuaianPaguController extends Controller
             $rkas = $komponen['rkas'];
             $rinci = $komponen['rincis']->first();
             foreach ($komponen['bulan'] as $bulan) {
+                if (! $bulan['berubah']) {
+                    continue;
+                }
+
                 $komponenExport[] = [
                     'kode_kegiatan' => $rkas?->kegiatan?->kodegiat ?? '-',
                     'kegiatan' => $rkas?->kegiatan?->namagiat ?? '-',

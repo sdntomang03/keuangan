@@ -885,7 +885,8 @@ class PenyesuaianPaguTest extends TestCase
                     'Selisih Pagu',
                     'Status',
                 ]
-                && $komponenRows->count() === 24
+                && $komponenRows->count() === 4
+                && $komponenRows->every(fn ($row) => $row[18] === 'Berubah')
                 && $bulanTujuhKomponenUji[12] === 4.0
                 && $bulanTujuhKomponenUji[13] === 0.0
                 && $bulanTujuhKomponenUji[15] === 400.0
