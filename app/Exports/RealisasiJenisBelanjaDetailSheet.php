@@ -13,7 +13,9 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
+use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class RealisasiJenisBelanjaDetailSheet implements FromCollection, WithColumnFormatting, WithColumnWidths, WithHeadings, WithMapping, WithStyles, WithTitle
@@ -45,12 +47,12 @@ class RealisasiJenisBelanjaDetailSheet implements FromCollection, WithColumnForm
                 'Uraian Rekening',
                 'Nama Komponen',
                 'Spesifikasi',
-                'Harga Satuan',
+                'Harga Satuan (Rp)',
                 'Volume Anggaran',
                 'Volume Realisasi',
-                'Pagu',
-                'Realisasi',
-                'Sisa',
+                'Pagu (Rp)',
+                'Realisasi (Rp)',
+                'Sisa (Rp)',
                 'Realisasi (%)',
             ],
         ];
@@ -125,14 +127,68 @@ class RealisasiJenisBelanjaDetailSheet implements FromCollection, WithColumnForm
 
     public function styles(Worksheet $sheet): array
     {
+        $lastRow = $sheet->getHighestRow();
+        $sheet->mergeCells('A1:N1');
+        $sheet->mergeCells('A2:N2');
+        $sheet->freezePane('A4');
+        $sheet->setAutoFilter("A3:N{$lastRow}");
+        $sheet->getPageSetup()
+            ->setPaperSize(PageSetup::PAPERSIZE_A4)
+            ->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)
+            ->setRowsToRepeatAtTopByStartAndEnd(1, 3)
+            ->setFitToWidth(1)
+            ->setFitToHeight(0);
+        $sheet->getPageSetup()->setFitToPage(true);
+        $sheet->getPageMargins()->setTop(0.5)->setRight(0.3)->setBottom(0.5)->setLeft(0.3);
+        $sheet->getHeaderFooter()->setOddFooter('&RHalaman &P dari &N');
+        $sheet->getRowDimension(1)->setRowHeight(30);
+        $sheet->getRowDimension(2)->setRowHeight(24);
+        $sheet->getRowDimension(3)->setRowHeight(40);
+
         return [
-            1 => ['font' => ['bold' => true, 'size' => 14]],
-            3 => ['font' => ['bold' => true]],
-            'A:N' => [
+            'A1:N1' => [
+                'font' => ['bold' => true, 'size' => 16, 'color' => ['rgb' => 'FFFFFF']],
+                'fill' => ['fillType' => 'solid', 'startColor' => ['rgb' => '17365D']],
                 'alignment' => [
-                    'wrapText' => true,
-                    'vertical' => 'top',
+                    'horizontal' => 'center',
+                    'vertical' => 'center',
                 ],
+            ],
+            'A2:N2' => [
+                'font' => ['italic' => true, 'size' => 10, 'color' => ['rgb' => '404040']],
+                'fill' => ['fillType' => 'solid', 'startColor' => ['rgb' => 'DCE6F1']],
+                'alignment' => [
+                    'horizontal' => 'center',
+                    'vertical' => 'center',
+                    'wrapText' => true,
+                ],
+            ],
+            'A3:N3' => [
+                'font' => ['bold' => true, 'size' => 10, 'color' => ['rgb' => 'FFFFFF']],
+                'fill' => ['fillType' => 'solid', 'startColor' => ['rgb' => '365F91']],
+                'alignment' => [
+                    'horizontal' => 'center',
+                    'vertical' => 'center',
+                    'wrapText' => true,
+                ],
+                'borders' => [
+                    'bottom' => ['borderStyle' => Border::BORDER_MEDIUM, 'color' => ['rgb' => '17365D']],
+                ],
+            ],
+            "A4:N{$lastRow}" => [
+                'alignment' => ['vertical' => 'top', 'wrapText' => true],
+                'borders' => [
+                    'bottom' => ['borderStyle' => Border::BORDER_HAIR, 'color' => ['rgb' => 'D9E1F2']],
+                ],
+            ],
+            "A4:A{$lastRow}" => [
+                'alignment' => ['horizontal' => 'center', 'vertical' => 'top', 'wrapText' => true],
+            ],
+            "D4:D{$lastRow}" => [
+                'alignment' => ['horizontal' => 'center', 'vertical' => 'top', 'wrapText' => true],
+            ],
+            "H4:N{$lastRow}" => [
+                'alignment' => ['horizontal' => 'right', 'vertical' => 'top', 'wrapText' => true],
             ],
         ];
     }
