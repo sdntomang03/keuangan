@@ -337,6 +337,7 @@ class PenyesuaianPaguTest extends TestCase
         ])
             ->assertOk()
             ->assertSee('Bulan 1')
+            ->assertSee('action="'.route('rkas.penyesuaian-pagu.simpan').'" method="POST"', false)
             ->assertSee('Pagu sudah direalisasi')
             ->assertSee('Rp200')
             ->assertSee('name="kegiatan" value="'.$kegiatan->idbl.'"', false)
