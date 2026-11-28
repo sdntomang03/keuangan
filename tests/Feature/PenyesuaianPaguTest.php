@@ -27,6 +27,192 @@ class PenyesuaianPaguTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_saving_october_to_november_volume_shift_persists_successfully(): void
+    {
+        $user = User::factory()->create();
+        $sekolah = Sekolah::create([
+            'user_id' => $user->id,
+            'nama_sekolah' => 'Sekolah Uji',
+            'nama_kepala_sekolah' => 'Kepala',
+            'nip_kepala_sekolah' => '1',
+            'nama_bendahara' => 'Bendahara',
+            'nip_bendahara' => '2',
+            'nama_pengurus_barang' => 'Pengurus',
+            'nip_pengurus_barang' => '3',
+            'triwulan_aktif' => 4,
+        ]);
+        $user->update(['sekolah_id' => $sekolah->id]);
+        $anggaran = Anggaran::create([
+            'sekolah_id' => $sekolah->id,
+            'tahun' => '2026',
+            'singkatan' => 'BOS',
+            'nama_anggaran' => 'BOS 2026',
+            'is_aktif' => true,
+        ]);
+        $kegiatan = Kegiatan::create([
+            'idbl' => 'KEG-INTERNET',
+            'kodegiat' => '01',
+            'namagiat' => 'Kegiatan Internet',
+        ]);
+        $rkas = Rkas::create([
+            'idblrinci' => 'KOMP-INTERNET',
+            'idbl' => $kegiatan->idbl,
+            'namakomponen' => 'Internet',
+            'satuan' => 'Bulan',
+            'hargasatuan' => 100,
+            'totalharga' => 500,
+            'totalpajak' => 0,
+            'anggaran_id' => $anggaran->id,
+        ]);
+        $akb = Akb::create([
+            'idblrinci' => $rkas->idblrinci,
+            'anggaran_id' => $anggaran->id,
+            'bulan10' => 500,
+        ]);
+        AkbRinci::create([
+            'akb_id' => $akb->id,
+            'idblrinci' => $rkas->idblrinci,
+            'anggaran_id' => $anggaran->id,
+            'bulan' => 10,
+            'volume' => 5,
+            'nominal' => 500,
+        ]);
+
+        Permission::findOrCreate('view-anggaran', 'web');
+        Permission::findOrCreate('kelola-anggaran', 'web');
+        $user->givePermissionTo(['view-anggaran', 'kelola-anggaran']);
+        $this->actingAs($user);
+
+        $this->post(route('rkas.penyesuaian-pagu.proses'), [
+            'jenis' => 'perubahan',
+            'tw' => [4],
+            'komponen' => [$rkas->id],
+        ])
+            ->assertOk()
+            ->assertSee('action="'.route('rkas.penyesuaian-pagu.simpan').'" method="POST"', false)
+            ->assertSee('name="volume['.$rkas->id.'][10]"', false)
+            ->assertSee('name="volume['.$rkas->id.'][11]"', false);
+
+        $volume = array_fill(1, 12, 0);
+        $volume[10] = 4;
+        $volume[11] = 1;
+
+        $rekanan = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Toko Internet Uji',
+        ]);
+        $belanja = Belanja::create([
+            'user_id' => $user->id,
+            'rekanan_id' => $rekanan->id,
+            'tanggal' => '2026-10-10',
+            'no_bukti' => 'INTERNET-1',
+            'uraian' => 'Realisasi internet',
+            'subtotal' => 450,
+            'ppn' => 0,
+            'pph' => 0,
+            'transfer' => 450,
+            'status' => Belanja::STATUS_POSTED,
+            'anggaran_id' => $anggaran->id,
+        ]);
+        $realisasi = BelanjaRinci::create([
+            'belanja_id' => $belanja->id,
+            'idblrinci' => $rkas->idblrinci,
+            'namakomponen' => $rkas->namakomponen,
+            'harga_satuan' => 450,
+            'volume' => 1,
+            'bulan' => 10,
+            'total_bruto' => 450,
+        ]);
+
+        $volumeDiBawahRealisasi = $volume;
+        $volumeDiBawahRealisasi[10] = 3;
+        $this->from(route('rkas.penyesuaian-pagu.proses'))
+            ->post(route('rkas.penyesuaian-pagu.simpan'), [
+                'jenis' => 'perubahan',
+                'tw' => [4],
+                'komponen' => [$rkas->id],
+                'volume' => [$rkas->id => $volumeDiBawahRealisasi],
+            ])->assertRedirect(route('rkas.penyesuaian-pagu.proses'))
+            ->assertSessionHasErrors("volume.{$rkas->id}");
+
+        $this->get('/rkas/penyesuaian-pagu/proses')
+            ->assertOk()
+            ->assertSee('Pagu bulan 10 untuk Internet tidak boleh kurang dari pagu yang sudah direalisasi')
+            ->assertSee('value="3"', false);
+        $this->assertDatabaseCount('penyesuaian_pagu_rincis', 0);
+        $realisasi->delete();
+
+        $failSecondMonthlyRinci = true;
+        PenyesuaianPaguRinci::creating(function (PenyesuaianPaguRinci $rinci) use (&$failSecondMonthlyRinci) {
+            if ($failSecondMonthlyRinci && $rinci->bulan === 11) {
+                $failSecondMonthlyRinci = false;
+                throw new \Illuminate\Database\QueryException(
+                    'sqlite',
+                    'insert into penyesuaian_pagu_rincis',
+                    [],
+                    new \PDOException('Simulated monthly detail write failure')
+                );
+            }
+        });
+        $this->from(route('rkas.penyesuaian-pagu.proses'))
+            ->post(route('rkas.penyesuaian-pagu.simpan'), [
+                'jenis' => 'perubahan',
+                'tw' => [4],
+                'komponen' => [$rkas->id],
+                'volume' => [$rkas->id => $volume],
+            ])->assertRedirect(route('rkas.penyesuaian-pagu.proses'))
+            ->assertSessionHasErrors('save')
+            ->assertSessionHas('error');
+        $this->assertDatabaseCount('penyesuaian_pagus', 0);
+        $this->assertDatabaseCount('penyesuaian_pagu_rincis', 0);
+        $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 0);
+        $this->get('/rkas/penyesuaian-pagu/proses')
+            ->assertOk()
+            ->assertSee('Gagal menyimpan penyesuaian. Tidak ada perubahan yang disimpan')
+            ->assertSee('value="4"', false)
+            ->assertSee('value="1"', false);
+
+        $this->post(route('rkas.penyesuaian-pagu.simpan'), [
+            'jenis' => 'perubahan',
+            'tw' => [4],
+            'komponen' => [$rkas->id],
+            'volume' => [$rkas->id => $volume],
+        ])->assertSessionHas('success');
+
+        $this->assertDatabaseCount('penyesuaian_pagu_rincis', 2);
+        $this->assertDatabaseHas('penyesuaian_pagu_rincis', [
+            'idblrinci' => $rkas->idblrinci,
+            'bulan' => 10,
+            'volume_awal' => 5,
+            'volume_setelah' => 4,
+            'volume_selisih' => 1,
+        ]);
+        $this->assertDatabaseHas('penyesuaian_pagu_rincis', [
+            'idblrinci' => $rkas->idblrinci,
+            'bulan' => 11,
+            'volume_awal' => 0,
+            'volume_setelah' => 1,
+            'volume_selisih' => -1,
+        ]);
+        $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 12);
+        $this->assertDatabaseHas('penyesuaian_pagu_bulanans', [
+            'idblrinci' => $rkas->idblrinci,
+            'bulan' => 10,
+            'qty_awal' => 5,
+            'qty_akhir' => 4,
+            'pagu_awal' => 500,
+            'pagu_akhir' => 400,
+        ]);
+        $this->assertDatabaseHas('penyesuaian_pagu_bulanans', [
+            'idblrinci' => $rkas->idblrinci,
+            'bulan' => 11,
+            'qty_awal' => 0,
+            'qty_akhir' => 1,
+            'pagu_awal' => 0,
+            'pagu_akhir' => 100,
+        ]);
+    }
+
     public function test_bulk_delete_can_remove_selected_components_or_all_components_in_a_quarter(): void
     {
         $user = User::factory()->create();
@@ -404,7 +590,7 @@ class PenyesuaianPaguTest extends TestCase
             'komponen' => [$rkas->id, $rkasTanpaPpn->id],
             'volume' => $volumeTidakBerubah,
         ])->assertRedirect(route('rkas.penyesuaian-pagu'))
-            ->assertSessionHas('info');
+            ->assertSessionHas('error');
         $this->assertDatabaseCount('penyesuaian_pagus', 0);
         $this->assertDatabaseCount('penyesuaian_pagu_rincis', 0);
 

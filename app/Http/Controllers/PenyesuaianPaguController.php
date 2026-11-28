@@ -12,6 +12,7 @@ use App\Models\PenyesuaianPaguBulanan;
 use App\Models\PenyesuaianPaguRinci;
 use App\Models\Rkas;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
@@ -529,8 +530,14 @@ class PenyesuaianPaguController extends Controller
         ]);
     }
 
-    public function prosesDariGet()
+    public function prosesDariGet(Request $request)
     {
+        if ($request->session()->has('errors') && $request->session()->has('_old_input')) {
+            $request->merge($request->session()->get('_old_input'));
+
+            return $this->proses($request);
+        }
+
         return redirect()->route('rkas.penyesuaian-pagu')->with(
             'info',
             'Pratinjau hanya dapat dibuka melalui tombol Proses Penyesuaian. Untuk menyimpan, lanjutkan dari pratinjau dan tekan Simpan Catatan Penyesuaian.'
@@ -713,70 +720,72 @@ class PenyesuaianPaguController extends Controller
 
         if ($rincianBerubah === []) {
             return redirect()->route('rkas.penyesuaian-pagu', array_filter(['kegiatan' => $validated['kegiatan'] ?? null, 'keterangan' => $validated['keterangan'] ?? null, 'tw' => $twDipilih]))
-                ->with('info', 'Tidak ada perubahan volume. Tidak ada catatan penyesuaian yang disimpan.');
+                ->with('error', 'Tidak ada perubahan volume. Transaksi tidak disimpan.');
         }
 
-        $berhasilDisimpan = DB::transaction(function () use ($anggaran, $validated, $rincianBerubah, $snapshotBerubah, $twAktif) {
-            Anggaran::query()
-                ->whereKey($anggaran->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+        try {
+            DB::transaction(function () use ($anggaran, $validated, $rincianBerubah, $snapshotBerubah, $twAktif) {
+                Anggaran::query()
+                    ->whereKey($anggaran->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            $idblrinciDiproses = collect($rincianBerubah)->pluck('idblrinci')->unique()->all();
-            $sudahDisesuaikan = PenyesuaianPaguRinci::query()
-                ->whereIn('idblrinci', $idblrinciDiproses)
-                ->whereHas('penyesuaianPagu', fn ($query) => $query
+                $idblrinciDiproses = collect($rincianBerubah)->pluck('idblrinci')->unique()->all();
+                $sudahDisesuaikan = PenyesuaianPaguRinci::query()
+                    ->whereIn('idblrinci', $idblrinciDiproses)
+                    ->whereHas('penyesuaianPagu', fn ($query) => $query
+                        ->where('anggaran_id', $anggaran->id)
+                        ->where('tw', $twAktif))
+                    ->exists();
+                if ($sudahDisesuaikan) {
+                    throw ValidationException::withMessages([
+                        'komponen' => 'Komponen yang sudah memiliki rincian pada TW aktif harus dihapus terlebih dahulu sebelum diproses kembali.',
+                    ]);
+                }
+
+                $penyesuaian = PenyesuaianPagu::query()
                     ->where('anggaran_id', $anggaran->id)
-                    ->where('tw', $twAktif))
-                ->exists();
-            if ($sudahDisesuaikan) {
-                throw ValidationException::withMessages([
-                    'komponen' => 'Komponen yang sudah memiliki rincian pada TW aktif harus dihapus terlebih dahulu sebelum diproses kembali.',
-                ]);
-            }
+                    ->where('jenis', $validated['jenis'])
+                    ->where('tw', $twAktif)
+                    ->lockForUpdate()
+                    ->first();
 
-            $penyesuaian = PenyesuaianPagu::query()
-                ->where('anggaran_id', $anggaran->id)
-                ->where('jenis', $validated['jenis'])
-                ->where('tw', $twAktif)
-                ->lockForUpdate()
-                ->first();
+                if (! $penyesuaian) {
+                    $penyesuaian = PenyesuaianPagu::create([
+                        'anggaran_id' => $anggaran->id,
+                        'user_id' => auth()->id(),
+                        'jenis' => $validated['jenis'],
+                        'tw' => $twAktif,
+                    ]);
+                }
 
-            if (! $penyesuaian) {
-                $penyesuaian = PenyesuaianPagu::create([
-                    'anggaran_id' => $anggaran->id,
-                    'user_id' => auth()->id(),
-                    'jenis' => $validated['jenis'],
-                    'tw' => $twAktif,
-                ]);
-            }
+                foreach ($rincianBerubah as $rincian) {
+                    $penyesuaian->rincis()->updateOrCreate(
+                        [
+                            'idblrinci' => $rincian['idblrinci'],
+                            'bulan' => $rincian['bulan'],
+                        ],
+                        $rincian
+                    );
+                }
 
-            foreach ($rincianBerubah as $rincian) {
-                $penyesuaian->rincis()->updateOrCreate(
-                    [
-                        'idblrinci' => $rincian['idblrinci'],
-                        'bulan' => $rincian['bulan'],
-                    ],
-                    $rincian
-                );
-            }
+                foreach ($snapshotBerubah as $snapshot) {
+                    $penyesuaian->bulanans()->updateOrCreate(
+                        [
+                            'idblrinci' => $snapshot['idblrinci'],
+                            'bulan' => $snapshot['bulan'],
+                        ],
+                        $snapshot
+                    );
+                }
+            });
+        } catch (QueryException $exception) {
+            report($exception);
 
-            foreach ($snapshotBerubah as $snapshot) {
-                $penyesuaian->bulanans()->updateOrCreate(
-                    [
-                        'idblrinci' => $snapshot['idblrinci'],
-                        'bulan' => $snapshot['bulan'],
-                    ],
-                    $snapshot
-                );
-            }
-
-            return true;
-        });
-
-        if (! $berhasilDisimpan) {
-            return redirect()->route('rkas.penyesuaian-pagu', array_filter(['kegiatan' => $validated['kegiatan'] ?? null, 'keterangan' => $validated['keterangan'] ?? null, 'tw' => $twDipilih]))
-                ->with('info', 'Tidak ada perubahan volume. Tidak ada catatan rincian baru yang disimpan.');
+            return redirect()->route('rkas.penyesuaian-pagu.proses')
+                ->withInput()
+                ->withErrors(['save' => 'Gagal menyimpan penyesuaian. Tidak ada perubahan yang disimpan; silakan coba lagi.'])
+                ->with('error', 'Penyimpanan penyesuaian gagal. Perubahan telah dibatalkan.');
         }
 
         return redirect()->route('rkas.penyesuaian-pagu', array_filter(['kegiatan' => $validated['kegiatan'] ?? null, 'keterangan' => $validated['keterangan'] ?? null, 'tw' => $twDipilih]))

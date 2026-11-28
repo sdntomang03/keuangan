@@ -16,7 +16,7 @@
                 </div>
             @endif
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-100">
-                <p>Jenis {{ ucfirst($jenis) }}. Untuk memindahkan volume antarbulan, kurangi volume bulan sumber dan tambahkan volume bulan tujuan. Total volume setelah penyesuaian tidak boleh melebihi total sisa volume setahun. PPN 12% hanya dihitung jika komponen RKAS memiliki pajak.</p>
+                <p>Jenis {{ ucfirst($jenis) }}. Ini hanya pratinjau; perubahan belum disimpan sampai tombol Simpan Catatan Penyesuaian ditekan. Untuk memindahkan volume antarbulan, kurangi volume bulan sumber dan tambahkan volume bulan tujuan. Total volume setelah penyesuaian tidak boleh melebihi total sisa volume setahun. PPN 12% hanya dihitung jika komponen RKAS memiliki pajak.</p>
                 <a href="{{ route('rkas.penyesuaian-pagu', array_filter(['kegiatan' => $kegiatanDipilih, 'keterangan' => $keteranganDipilih, 'tw' => $twDipilih])) }}" class="shrink-0 font-bold underline">Pilih ulang komponen</a>
             </div>
             @cannot('kelola-anggaran')
@@ -83,7 +83,7 @@
                                 </span>
                                 <span class="mt-2 block text-xs font-semibold text-indigo-700 dark:text-indigo-300">Volume setelah penyesuaian</span>
                                 <input type="number" min="0"
-                                    step="0.01" required value="{{ $item->volume_tersisa->get($bulan, 0) }}"
+                                    step="0.01" required value="{{ old('volume.'.$item->id.'.'.$bulan, $item->volume_tersisa->get($bulan, 0)) }}"
                                     name="volume[{{ $item->id }}][{{ $bulan }}]"
                                     data-volume-input data-volume-awal="{{ $item->volume_tersisa->get($bulan, 0) }}"
                                     class="mt-1 w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
