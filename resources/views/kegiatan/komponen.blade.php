@@ -3,14 +3,14 @@
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Komponen Perencanaan</h1>
-                <p class="text-sm text-slate-500 mt-1">Daftar komponen sekolah berdasarkan kode rekening.</p>
+                <p class="text-sm text-slate-500 mt-1">Daftar komponen bersama untuk seluruh sekolah berdasarkan kode rekening.</p>
             </div>
-            @can('kelola-anggaran')
+            @role('admin')
                 <a href="{{ route('rencana.komponen.import') }}"
                     class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
                     Import Komponen
                 </a>
-            @endcan
+            @endrole
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 mb-6">

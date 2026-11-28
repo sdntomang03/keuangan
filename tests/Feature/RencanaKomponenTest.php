@@ -4,17 +4,217 @@ namespace Tests\Feature;
 
 use App\Models\KomponenManual;
 use App\Models\Korek;
+use App\Models\Program;
+use App\Models\SubProgram;
+use App\Models\SumberDanaManual;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class RencanaKomponenTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_component_page_filters_by_account_code_and_school(): void
+    public function test_planning_dashboard_sets_active_year_and_new_activities_use_any_fund_in_that_year(): void
+    {
+        $user = User::factory()->create(['sekolah_id' => 101]);
+        $user->givePermissionTo([
+            Permission::findOrCreate('view-anggaran', 'web'),
+            Permission::findOrCreate('kelola-anggaran', 'web'),
+        ]);
+        $sumberDanaAktif = SumberDanaManual::create([
+            'school_id' => 101,
+            'kode' => 'BOS-2027',
+            'nama' => 'BOS Reguler',
+            'tahun' => 2027,
+        ]);
+        $sumberDanaLain = SumberDanaManual::create([
+            'school_id' => 101,
+            'kode' => 'BOP-2027',
+            'nama' => 'BOP',
+            'tahun' => 2027,
+        ]);
+        SumberDanaManual::create([
+            'school_id' => 101,
+            'kode' => 'BOS-2026',
+            'nama' => 'BOS Reguler',
+            'tahun' => 2026,
+        ]);
+        SumberDanaManual::create([
+            'school_id' => 202,
+            'kode' => 'BOS-2040',
+            'nama' => 'Anggaran Sekolah Lain',
+            'tahun' => 2040,
+        ]);
+        $program = Program::create(['nama_program' => 'Standar Isi']);
+        $subProgram = SubProgram::create([
+            'program_id' => $program->id,
+            'nama_sub_program' => 'Pengembangan Kurikulum',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('rencana.dashboard'))
+            ->assertOk()
+            ->assertSee('Tahun aktif untuk perencanaan')
+            ->assertSee('2027')
+            ->assertSee('2026')
+            ->assertDontSee('2040');
+
+        $this->post(route('rencana.tahun_aktif'), [
+            'tahun' => 2040,
+        ])->assertSessionHasErrors('tahun');
+
+        $this->post(route('rencana.tahun_aktif'), [
+            'tahun' => 2027,
+        ])->assertRedirect(route('rencana.dashboard'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'tahun_perencanaan_aktif' => 2027,
+        ]);
+        $this->get(route('rencana.dashboard'))
+            ->assertOk()
+            ->assertSee('value="2027" selected', false);
+
+        $this->post(route('rencana.kegiatan.store'), [
+            'sumber_dana_id' => $sumberDanaLain->id,
+            'program_id' => $program->id,
+            'sub_program_id' => [$subProgram->id],
+        ])->assertRedirect(route('rencana.kegiatan.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('kegiatan_manuals', [
+            'school_id' => 101,
+            'sumber_dana_id' => $sumberDanaLain->id,
+        ]);
+
+        $this->post(route('rencana.kegiatan.store'), [
+            'sumber_dana_id' => SumberDanaManual::where('tahun', 2026)->value('id'),
+            'program_id' => $program->id,
+            'sub_program_id' => [$subProgram->id],
+        ])->assertSessionHasErrors('sumber_dana_id');
+        $this->assertDatabaseCount('kegiatan_manuals', 1);
+    }
+
+    public function test_activity_list_is_scoped_to_the_active_year_and_school(): void
+    {
+        $user = User::factory()->create(['sekolah_id' => 101]);
+        $user->givePermissionTo(Permission::findOrCreate('view-anggaran', 'web'));
+        $fund2026 = SumberDanaManual::create([
+            'school_id' => 101,
+            'kode' => 'BOS-2026',
+            'nama' => 'BOS 2026',
+            'tahun' => 2026,
+        ]);
+        $fund2027 = SumberDanaManual::create([
+            'school_id' => 101,
+            'kode' => 'BOS-2027',
+            'nama' => 'BOS 2027',
+            'tahun' => 2027,
+        ]);
+        $program = Program::create(['nama_program' => 'Standar Isi']);
+        $subProgram = SubProgram::create([
+            'program_id' => $program->id,
+            'nama_sub_program' => 'Pengembangan Kurikulum',
+        ]);
+
+        foreach ([
+            [101, $fund2026->id, 'ACTIVITY-2026'],
+            [101, $fund2027->id, 'ACTIVITY-2027'],
+            [202, $fund2027->id, 'OTHER-SCHOOL'],
+        ] as [$schoolId, $fundId, $activityId]) {
+            \App\Models\KegiatanManual::create([
+                'school_id' => $schoolId,
+                'program_id' => $program->id,
+                'sub_program_id' => $subProgram->id,
+                'sumber_dana_id' => $fundId,
+                'id_kegiatan' => $activityId,
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->get(route('rencana.kegiatan.index'))
+            ->assertOk()
+            ->assertSee('ACTIVITY-2027')
+            ->assertDontSee('ACTIVITY-2026')
+            ->assertDontSee('OTHER-SCHOOL');
+
+        $this->post(route('rencana.tahun_aktif'), ['tahun' => 2026])
+            ->assertRedirect(route('rencana.dashboard'));
+
+        $this->get(route('rencana.kegiatan.index'))
+            ->assertOk()
+            ->assertSee('ACTIVITY-2026')
+            ->assertDontSee('ACTIVITY-2027')
+            ->assertDontSee('OTHER-SCHOOL');
+    }
+
+    public function test_activity_deletion_cannot_cross_the_active_year_or_school(): void
+    {
+        $user = User::factory()->create(['sekolah_id' => 101]);
+        $user->givePermissionTo([
+            Permission::findOrCreate('view-anggaran', 'web'),
+            Permission::findOrCreate('kelola-anggaran', 'web'),
+        ]);
+        $fund2026 = SumberDanaManual::create([
+            'school_id' => 101,
+            'kode' => 'BOS-2026',
+            'nama' => 'BOS 2026',
+            'tahun' => 2026,
+        ]);
+        $fund2027 = SumberDanaManual::create([
+            'school_id' => 101,
+            'kode' => 'BOS-2027',
+            'nama' => 'BOS 2027',
+            'tahun' => 2027,
+        ]);
+        $otherSchoolFund = SumberDanaManual::create([
+            'school_id' => 202,
+            'kode' => 'BOS-OTHER',
+            'nama' => 'BOS Sekolah Lain',
+            'tahun' => 2027,
+        ]);
+        $program = Program::create(['nama_program' => 'Standar Isi']);
+        $subProgram = SubProgram::create([
+            'program_id' => $program->id,
+            'nama_sub_program' => 'Pengembangan Kurikulum',
+        ]);
+        $activities = [];
+        foreach ([
+            [101, $fund2026->id, 'ACTIVITY-2026'],
+            [101, $fund2027->id, 'ACTIVITY-2027'],
+            [202, $otherSchoolFund->id, 'OTHER-SCHOOL'],
+        ] as [$schoolId, $fundId, $activityId]) {
+            $activities[$activityId] = \App\Models\KegiatanManual::create([
+                'school_id' => $schoolId,
+                'program_id' => $program->id,
+                'sub_program_id' => $subProgram->id,
+                'sumber_dana_id' => $fundId,
+                'id_kegiatan' => $activityId,
+            ]);
+        }
+
+        $user->tahun_perencanaan_aktif = 2027;
+        $user->save();
+        $this->actingAs($user);
+
+        $this->delete(route('rencana.kegiatan.destroy', $activities['ACTIVITY-2026']->id))
+            ->assertNotFound();
+        $this->delete(route('rencana.kegiatan.destroy', $activities['OTHER-SCHOOL']->id))
+            ->assertNotFound();
+        $this->assertDatabaseHas('kegiatan_manuals', ['id' => $activities['ACTIVITY-2026']->id]);
+        $this->assertDatabaseHas('kegiatan_manuals', ['id' => $activities['OTHER-SCHOOL']->id]);
+
+        $this->delete(route('rencana.kegiatan.destroy', $activities['ACTIVITY-2027']->id))
+            ->assertRedirect();
+        $this->assertDatabaseMissing('kegiatan_manuals', ['id' => $activities['ACTIVITY-2027']->id]);
+    }
+
+    public function test_component_page_shares_components_across_schools_and_filters_by_account_code(): void
     {
         $user = User::factory()->create(['sekolah_id' => 101]);
         $user->givePermissionTo(Permission::create([
@@ -64,8 +264,9 @@ class RencanaKomponenTest extends TestCase
             ->assertDontSee('Belanja Pegawai')
             ->assertSee('Komponen Terpilih 01')
             ->assertDontSee('Komponen Terpilih 26')
+            ->assertSee('Komponen Sekolah Lain')
             ->assertDontSee('Komponen Rekening Lain')
-            ->assertDontSee('Komponen Sekolah Lain');
+            ->assertDontSee('Import Komponen');
 
         $this->get(route('rencana.komponen', [
             'kode_rekening' => '5.1.01',
@@ -90,8 +291,8 @@ class RencanaKomponenTest extends TestCase
         ]))
             ->assertOk()
             ->assertSee('Komponen Terpilih 26')
-            ->assertDontSee('Komponen Rekening Lain')
-            ->assertDontSee('Komponen Sekolah Lain');
+            ->assertSee('Komponen Sekolah Lain')
+            ->assertDontSee('Komponen Rekening Lain');
 
         $this->get(route('rencana.dashboard'))
             ->assertOk()
@@ -100,13 +301,19 @@ class RencanaKomponenTest extends TestCase
             ->assertSee(route('rencana.kegiatan.index'), false);
     }
 
-    public function test_component_import_accepts_both_supported_json_shapes(): void
+    public function test_only_admin_can_import_shared_components(): void
     {
+        $permission = Permission::findOrCreate('kelola-anggaran', 'web');
+        $nonAdmin = User::factory()->create(['sekolah_id' => 101]);
+        $nonAdmin->givePermissionTo($permission);
+
+        $this->actingAs($nonAdmin)
+            ->get(route('rencana.komponen.import'))
+            ->assertForbidden();
+
         $user = User::factory()->create(['sekolah_id' => 101]);
-        $user->givePermissionTo(Permission::create([
-            'name' => 'kelola-anggaran',
-            'guard_name' => 'web',
-        ]));
+        $user->givePermissionTo($permission);
+        $user->assignRole(Role::findOrCreate('admin', 'web'));
 
         $rekeningExport = Korek::create([
             'kode' => '5.1.02.01.01.0012',
@@ -131,6 +338,17 @@ class RencanaKomponenTest extends TestCase
                     'spek' => 'Abu Batu',
                     'satuan' => 'M3',
                     'harga' => '261100',
+                ]],
+            ], [
+                'idakun' => '4785',
+                'rekening' => '5.1.02.01.01.0013 Belanja Barang Lainnya',
+                'jumlah_komponen' => 1,
+                'komponen' => [[
+                    'idkomponen' => 'EXPORT-1',
+                    'namakomponen' => 'Pasir untuk rekening berbeda',
+                    'spek' => 'Ukuran lain',
+                    'satuan' => 'M3',
+                    'harga' => '270000',
                 ]],
             ]],
         ];
@@ -157,7 +375,7 @@ class RencanaKomponenTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertDatabaseHas('komponen_manuals', [
-            'school_id' => 101,
+            'school_id' => 0,
             'korek_id' => $rekeningExport->id,
             'id_komponen' => 'EXPORT-1',
             'nama' => 'Pasir',
@@ -165,12 +383,18 @@ class RencanaKomponenTest extends TestCase
             'satuan' => 'M3',
         ]);
         $this->assertDatabaseHas('komponen_manuals', [
-            'school_id' => 101,
+            'school_id' => 0,
             'korek_id' => $rekeningLegacy->id,
             'id_komponen' => 'LEGACY-1',
             'nama' => 'Paku',
             'spesifikasi' => 'Ukuran 5 cm',
             'satuan' => 'KG',
+        ]);
+        $this->assertDatabaseHas('komponen_manuals', [
+            'school_id' => 0,
+            'korek_id' => $rekeningLegacy->id,
+            'id_komponen' => 'EXPORT-1',
+            'nama' => 'Pasir untuk rekening berbeda',
         ]);
     }
 }

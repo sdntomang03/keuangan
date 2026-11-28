@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\KomponenManual;
 use App\Models\Korek;
+use App\Models\SumberDanaManual;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class KegiatanManualController extends Controller
 {
@@ -114,15 +116,22 @@ class KegiatanManualController extends Controller
     public function daftarKegiatan()
     {
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
+        $tahunPerencanaan = $this->tahunPerencanaanAktif();
+        $sumberDanas = $this->sumberDanasUntukSekolah($schoolId)
+            ->when($tahunPerencanaan, fn ($query) => $query->where('tahun', $tahunPerencanaan))
+            ->orderByDesc('tahun')
+            ->orderBy('nama')
+            ->get();
 
         // 1. Ambil daftar kegiatan dengan Eager Loading Relasi & Sum Total Anggaran
-        $kegiatanRaw = \App\Models\KegiatanManual::with([
+        $kegiatanRaw = $this->kegiatanPerencanaanQuery($schoolId)->with([
             'program',
             'subProgram',
             'sumberDana',
         ])
-            ->where('school_id', $schoolId)
-            ->withSum('rkasManuals as total_anggaran', 'total_akhir') // <-- Ini sudah benar, akan memunculkan nilai
+            ->withSum(['rkasManuals as total_anggaran' => fn ($query) => $query
+                ->where('school_id', $schoolId)
+                ->when($tahunPerencanaan, fn ($query) => $query->where('tahun_anggaran', $tahunPerencanaan))], 'total_akhir')
             ->orderBy('id_kegiatan', 'asc')
             ->get();
 
@@ -142,6 +151,7 @@ class KegiatanManualController extends Controller
         $rekapAnggaran = \Illuminate\Support\Facades\DB::table('rkas_manuals')
             ->join('sumber_dana_manuals', 'rkas_manuals.sumber_dana_id', '=', 'sumber_dana_manuals.id')
             ->where('rkas_manuals.school_id', $schoolId)
+            ->when($tahunPerencanaan, fn ($query) => $query->where('rkas_manuals.tahun_anggaran', $tahunPerencanaan))
             ->select(
                 'rkas_manuals.tahun_anggaran',
                 'sumber_dana_manuals.nama as sumber_dana',
@@ -152,33 +162,31 @@ class KegiatanManualController extends Controller
             ->get();
 
         // 4. Lempar variabel $kegiatanGrouped ke View
-        return view('kegiatan.daftar_kegiatan', compact('kegiatanGrouped', 'rekapAnggaran'));
+        return view('kegiatan.daftar_kegiatan', compact('kegiatanGrouped', 'rekapAnggaran', 'tahunPerencanaan', 'sumberDanas'));
     }
 
     public function tambahKomponen($id)
     {
         // 1. Ambil data kegiatan dengan Eager Loading agar relasi Program, Sub, dan Uraian langsung terbaca
-        $kegiatan = \App\Models\KegiatanManual::with(['program', 'subProgram', 'sumberDana'])
+        $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
+        $tahunPerencanaan = $this->tahunPerencanaanAktif();
+        $kegiatan = $this->kegiatanPerencanaanQuery($schoolId)
+            ->with(['program', 'subProgram', 'sumberDana'])
             ->findOrFail($id);
-
-        $schoolId = auth()->user()->sekolah_id;
-
-        // 2. Keamanan: Pastikan user tidak mengintip data sekolah lain
-        if ($kegiatan->school_id != $schoolId) {
-            abort(403, 'Anda tidak memiliki akses ke data ini.');
-        }
 
         // 3. Ambil Kode Rekening (Korek) yang hanya memiliki komponen di sekolah tersebut
         // Menggunakan whereHas agar dropdown Korek hanya menampilkan yang ada isinya saja
-        $koreks = \App\Models\Korek::whereHas('komponenManuals', function ($q) use ($schoolId) {
-            $q->where('school_id', $schoolId);
-        })->get();
+        $komponenIds = $this->komponenGlobalIds();
+        $koreks = Korek::whereHas('komponenManuals', fn ($query) => $query->whereIn('id', $komponenIds))
+            ->orderBy('kode')
+            ->get();
 
         // 4. Ambil Daftar RKAS yang sudah diinput untuk kegiatan ini
         // Pastikan kolom menggunakan 'kegiatan_manual_id' sesuai migrasi terbaru
         $rincianRkas = \App\Models\RkasManual::with(['sumberDana', 'komponenManual'])
             ->where('kegiatan_manual_id', $id)
             ->where('school_id', $schoolId)
+            ->when($tahunPerencanaan, fn ($query) => $query->where('tahun_anggaran', $tahunPerencanaan))
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -188,7 +196,12 @@ class KegiatanManualController extends Controller
     public function destroyKomponen($kegiatan_id, $rkas_id)
     {
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
-        $rkas = \App\Models\RkasManual::where('id', $rkas_id)->where('school_id', $schoolId)->firstOrFail();
+        $this->kegiatanPerencanaanQuery($schoolId)->findOrFail($kegiatan_id);
+        $rkas = \App\Models\RkasManual::where('id', $rkas_id)
+            ->where('kegiatan_manual_id', $kegiatan_id)
+            ->where('school_id', $schoolId)
+            ->when($this->tahunPerencanaanAktif(), fn ($query, $tahun) => $query->where('tahun_anggaran', $tahun))
+            ->firstOrFail();
 
         $rkas->delete();
 
@@ -198,10 +211,8 @@ class KegiatanManualController extends Controller
     // Method baru untuk mengambil komponen via AJAX
     public function getKomponenByKorek(Request $request)
     {
-        $schoolId = auth()->user()->sekolah_id;
-
-        $komponen = KomponenManual::where('school_id', $schoolId)
-            ->where('korek_id', $request->korek_id)
+        $komponen = KomponenManual::where('korek_id', $request->korek_id)
+            ->whereIn('id', $this->komponenGlobalIds())
             ->get();
 
         return response()->json($komponen);
@@ -214,17 +225,17 @@ class KegiatanManualController extends Controller
             'search' => 'nullable|string|max:100',
             'per_page' => 'nullable|in:25,50,100,all',
         ]);
-        $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
         $kodeRekening = $validated['kode_rekening'] ?? null;
         $search = trim($validated['search'] ?? '');
         $perPage = $validated['per_page'] ?? '25';
+        $komponenIds = $this->komponenGlobalIds();
 
-        $koreks = Korek::whereHas('komponenManuals', function ($query) use ($schoolId) {
-            $query->where('school_id', $schoolId);
-        })->orderBy('kode')->get();
+        $koreks = Korek::whereHas('komponenManuals', fn ($query) => $query->whereIn('id', $komponenIds))
+            ->orderBy('kode')
+            ->get();
 
         $komponenQuery = KomponenManual::with('korek')
-            ->where('school_id', $schoolId)
+            ->whereIn('id', $komponenIds)
             ->when($kodeRekening, function ($query) use ($kodeRekening) {
                 $query->whereHas('korek', function ($korekQuery) use ($kodeRekening) {
                     $korekQuery->where('kode', $kodeRekening);
@@ -262,7 +273,9 @@ class KegiatanManualController extends Controller
         ]);
 
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
-        $kegiatan = \App\Models\KegiatanManual::findOrFail($id);
+        $kegiatan = $this->kegiatanPerencanaanQuery($schoolId)
+            ->with('sumberDana')
+            ->findOrFail($id);
 
         \Illuminate\Support\Facades\DB::beginTransaction();
         try {
@@ -274,7 +287,9 @@ class KegiatanManualController extends Controller
             ]);
 
             foreach ($request->rincian as $item) {
-                $komponen = \App\Models\KomponenManual::findOrFail($item['komponen_manual_id']);
+                $komponen = KomponenManual::query()
+                    ->whereIn('id', $this->komponenGlobalIds())
+                    ->findOrFail($item['komponen_manual_id']);
                 $subTotal = $item['harga_satuan'] * $item['volume'];
                 $persenPpn = $request->has('pakai_ppn') ? 0.12 : 0;
                 $nilaiPpn = $subTotal * $persenPpn;
@@ -317,11 +332,13 @@ class KegiatanManualController extends Controller
     {
         // Gunakan fallback agar lebih aman (sekolah_id atau school_id)
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
+        $this->kegiatanPerencanaanQuery($schoolId)->findOrFail($id);
         $komponenIds = $request->komponen_ids; // Menerima array ID Komponen
 
         // Cari rincian RKAS yang sudah ada untuk kegiatan ini dan komponen yang dipilih
         $existingRkas = \App\Models\RkasManual::where('kegiatan_manual_id', $id) // <-- PERBAIKAN DI SINI
             ->where('school_id', $schoolId)
+            ->when($this->tahunPerencanaanAktif(), fn ($query, $tahun) => $query->where('tahun_anggaran', $tahun))
             ->whereIn('komponen_manual_id', $komponenIds)
             ->pluck('nama_komponen')
             ->unique();
@@ -352,12 +369,6 @@ class KegiatanManualController extends Controller
             'file_json.required' => 'Anda belum memilih file JSON.',
             'file_json.*.mimetypes' => 'Pastikan semua file yang diunggah berformat JSON.',
         ]);
-
-        $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
-
-        if (! $schoolId) {
-            return back()->withErrors(['error' => 'Gagal mengidentifikasi sekolah.']);
-        }
 
         $files = $request->file('file_json');
         $countTotal = 0;
@@ -424,19 +435,22 @@ class KegiatanManualController extends Controller
                                 throw new \Exception('ID komponen tidak ditemukan pada rekening: '.$kodeRekening);
                             }
 
-                            \App\Models\KomponenManual::updateOrCreate(
-                                [
-                                    'school_id' => $schoolId,
-                                    'id_komponen' => $idKomponen,
-                                ],
-                                [
-                                    'korek_id' => $korek->id,
-                                    'nama' => trim((string) ($komp['nama'] ?? $komp['namakomponen'] ?? '-')),
-                                    'spesifikasi' => trim((string) ($komp['spesifikasi'] ?? $komp['spek'] ?? '')),
-                                    'satuan' => trim((string) ($komp['satuan'] ?? '')),
-                                    'harga' => str_replace(['.', ','], '', (string) ($komp['harga'] ?? 0)),
-                                ]
-                            );
+                            $komponen = KomponenManual::query()
+                                ->where('korek_id', $korek->id)
+                                ->where('id_komponen', $idKomponen)
+                                ->orderByRaw('CASE WHEN school_id = 0 THEN 1 ELSE 0 END DESC')
+                                ->orderByDesc('id')
+                                ->first() ?? new KomponenManual;
+                            $komponen->fill([
+                                // School 0 marks a shared master component; RKAS rows remain school-scoped.
+                                'school_id' => 0,
+                                'korek_id' => $korek->id,
+                                'id_komponen' => $idKomponen,
+                                'nama' => trim((string) ($komp['nama'] ?? $komp['namakomponen'] ?? '-')),
+                                'spesifikasi' => trim((string) ($komp['spesifikasi'] ?? $komp['spek'] ?? '')),
+                                'satuan' => trim((string) ($komp['satuan'] ?? '')),
+                                'harga' => str_replace(['.', ','], '', (string) ($komp['harga'] ?? 0)),
+                            ])->save();
                             $countTotal++;
                         }
                     }
@@ -472,11 +486,7 @@ class KegiatanManualController extends Controller
         ]);
 
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
-        $kegiatan = \App\Models\KegiatanManual::findOrFail($id);
-
-        if ($kegiatan->school_id != $schoolId) {
-            abort(403, 'Akses ditolak.');
-        }
+        $kegiatan = $this->kegiatanPerencanaanQuery($schoolId)->findOrFail($id);
 
         // Cek PPN Global untuk Edit
         $pakaiPpn = $request->has('edit_pakai_ppn');
@@ -488,6 +498,8 @@ class KegiatanManualController extends Controller
                 // Ambil data RKAS yang akan diupdate
                 $rkas = \App\Models\RkasManual::where('id', $item['id'])
                     ->where('school_id', $schoolId)
+                    ->where('kegiatan_manual_id', $kegiatan->id)
+                    ->when($this->tahunPerencanaanAktif(), fn ($query, $tahun) => $query->where('tahun_anggaran', $tahun))
                     ->firstOrFail();
 
                 // Hitung ulang berdasarkan volume baru
@@ -517,14 +529,20 @@ class KegiatanManualController extends Controller
 
     public function destroyMultiKomponen(\Illuminate\Http\Request $request, $id)
     {
+        $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
+        $kegiatan = $this->kegiatanPerencanaanQuery($schoolId)->findOrFail($id);
         // Mendekode JSON array ID yang dikirim oleh Javascript tadi
         $ids = json_decode($request->ids, true);
 
         if (is_array($ids) && count($ids) > 0) {
             // Hapus semua rincian yang ID-nya ada di dalam array tersebut
-            \App\Models\RkasManual::whereIn('id', $ids)->delete();
+            $deleted = \App\Models\RkasManual::whereIn('id', $ids)
+                ->where('kegiatan_manual_id', $kegiatan->id)
+                ->where('school_id', $schoolId)
+                ->when($this->tahunPerencanaanAktif(), fn ($query, $tahun) => $query->where('tahun_anggaran', $tahun))
+                ->delete();
 
-            return back()->with('success', count($ids).' rincian berhasil dihapus dari RKAS.');
+            return back()->with('success', $deleted.' rincian berhasil dihapus dari RKAS.');
         }
 
         return back()->withErrors(['error' => 'Tidak ada data rincian yang dipilih untuk dihapus.']);
@@ -536,15 +554,40 @@ class KegiatanManualController extends Controller
     public function create()
     {
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
+        $tahunPerencanaan = $this->tahunPerencanaanAktif();
 
         // Ambil data untuk dropdown
         $programs = \App\Models\Program::orderBy('nama_program', 'asc')->get();
-        $sumberDanas = \App\Models\SumberDanaManual::where('school_id', $schoolId)
-            ->orWhereNull('school_id')
+        $sumberDanas = $this->sumberDanasUntukSekolah($schoolId)
+            ->when($tahunPerencanaan, fn ($query) => $query->where('tahun', $tahunPerencanaan))
             ->orderBy('nama', 'asc')
             ->get();
 
-        return view('kegiatan.create', compact('programs', 'sumberDanas'));
+        return view('kegiatan.create', compact('programs', 'sumberDanas', 'tahunPerencanaan'));
+    }
+
+    public function setTahunPerencanaanAktif(Request $request)
+    {
+        $validated = $request->validate([
+            'tahun' => ['required', 'integer', 'between:2000,2100'],
+        ]);
+        $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
+        $tahunTersedia = $this->sumberDanasUntukSekolah($schoolId)
+            ->where('tahun', $validated['tahun'])
+            ->exists();
+
+        if (! $tahunTersedia) {
+            throw ValidationException::withMessages([
+                'tahun' => 'Tahun perencanaan yang dipilih belum tersedia untuk sekolah Anda.',
+            ]);
+        }
+
+        $user = auth()->user();
+        $user->tahun_perencanaan_aktif = $validated['tahun'];
+        $user->save();
+
+        return redirect()->route('rencana.dashboard')
+            ->with('success', "Tahun {$validated['tahun']} ditetapkan sebagai tahun aktif perencanaan.");
     }
 
     /**
@@ -565,8 +608,8 @@ class KegiatanManualController extends Controller
     public function store(\Illuminate\Http\Request $request)
     {
         // 1. Validasi diubah: sub_program_id sekarang adalah ARRAY
-        $request->validate([
-            'sumber_dana_id' => 'required|exists:sumber_dana_manuals,id',
+        $validated = $request->validate([
+            'sumber_dana_id' => 'nullable|integer',
             'program_id' => 'required|exists:programs,id',
             'sub_program_id' => 'required|array|min:1', // Wajib pilih minimal 1 checkbox
             'sub_program_id.*' => 'exists:sub_programs,id',
@@ -576,6 +619,16 @@ class KegiatanManualController extends Controller
         ]);
 
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
+        $tahunPerencanaan = $this->tahunPerencanaanAktif();
+        $sumberDanaId = $validated['sumber_dana_id'] ?? null;
+        $sumberDana = $this->sumberDanasUntukSekolah($schoolId)
+            ->whereKey($sumberDanaId)
+            ->first();
+        if (! $sumberDana || ($tahunPerencanaan && (int) $sumberDana->tahun !== $tahunPerencanaan)) {
+            throw ValidationException::withMessages([
+                'sumber_dana_id' => 'Pilih sumber dana yang tersedia pada tahun perencanaan aktif.',
+            ]);
+        }
 
         \Illuminate\Support\Facades\DB::beginTransaction();
         try {
@@ -601,7 +654,7 @@ class KegiatanManualController extends Controller
                     'school_id' => $schoolId,
                     'program_id' => $request->program_id,
                     'sub_program_id' => $subId, // Simpan ID Sub Program dari loop saat ini
-                    'sumber_dana_id' => $request->sumber_dana_id,
+                    'sumber_dana_id' => $sumberDanaId,
                     'id_kegiatan' => $idKegiatan,
                 ]);
 
@@ -629,7 +682,7 @@ class KegiatanManualController extends Controller
     public function destroy($id)
     {
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
-        $kegiatan = \App\Models\KegiatanManual::where('id', $id)->where('school_id', $schoolId)->firstOrFail();
+        $kegiatan = $this->kegiatanPerencanaanQuery($schoolId)->whereKey($id)->firstOrFail();
 
         $kegiatan->delete();
 
@@ -638,7 +691,13 @@ class KegiatanManualController extends Controller
 
     public function rekapAnggaran(\Illuminate\Http\Request $request)
     {
-        $listSumberDana = \App\Models\SumberDanaManual::orderBy('tahun', 'desc')->orderBy('nama', 'asc')->get();
+        $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
+        $tahunPerencanaan = $this->tahunPerencanaanAktif();
+        $listSumberDana = $this->sumberDanasUntukSekolah($schoolId)
+            ->when($tahunPerencanaan, fn ($query) => $query->where('tahun', $tahunPerencanaan))
+            ->orderBy('tahun', 'desc')
+            ->orderBy('nama', 'asc')
+            ->get();
         $sumberDanaId = $request->query('sumber_dana_id');
 
         $rekap = [];
@@ -647,13 +706,18 @@ class KegiatanManualController extends Controller
         $sumberDana = null;
 
         if ($sumberDanaId) {
-            $sumberDana = \App\Models\SumberDanaManual::findOrFail($sumberDanaId);
+            $sumberDana = $this->sumberDanasUntukSekolah($schoolId)
+                ->when($tahunPerencanaan, fn ($query) => $query->where('tahun', $tahunPerencanaan))
+                ->whereKey($sumberDanaId)
+                ->firstOrFail();
 
             $rkasData = \App\Models\RkasManual::with([
                 'kegiatanManual.program',
                 'korek',
             ])
                 ->where('sumber_dana_id', $sumberDanaId)
+                ->where('school_id', $schoolId)
+                ->when($tahunPerencanaan, fn ($query) => $query->where('tahun_anggaran', $tahunPerencanaan))
                 ->get();
 
             foreach ($rkasData as $rkas) {
@@ -696,24 +760,37 @@ class KegiatanManualController extends Controller
     public function dashboard()
     {
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
+        $tahunTersedia = $this->sumberDanasUntukSekolah($schoolId)
+            ->select('tahun')
+            ->distinct()
+            ->orderByDesc('tahun')
+            ->pluck('tahun');
+        $tahunPerencanaan = $this->tahunPerencanaanAktif();
 
         // 1. Hitung Total Anggaran Keseluruhan
         $totalAnggaran = \Illuminate\Support\Facades\DB::table('rkas_manuals')
             ->where('school_id', $schoolId)
+            ->when($tahunPerencanaan, fn ($query) => $query->where('tahun_anggaran', $tahunPerencanaan))
             ->sum('total_akhir');
 
         // 2. Hitung Jumlah Kegiatan Perencanaan
-        $totalKegiatan = \App\Models\KegiatanManual::where('school_id', $schoolId)->count();
+        $totalKegiatan = \App\Models\KegiatanManual::where('school_id', $schoolId)
+            ->when($tahunPerencanaan, fn ($query) => $query->whereHas(
+                'sumberDana',
+                fn ($query) => $query->where('tahun', $tahunPerencanaan)
+            ))
+            ->count();
 
         // 3. Hitung Jumlah Sumber Dana
-        $totalSumberDana = \App\Models\SumberDanaManual::where('school_id', $schoolId)
-            ->orWhereNull('school_id')
+        $totalSumberDana = $this->sumberDanasUntukSekolah($schoolId)
+            ->when($tahunPerencanaan, fn ($query) => $query->where('tahun', $tahunPerencanaan))
             ->count();
 
         // 4. Rekap Anggaran per Sumber Dana
         $rekapPerSumberDana = \Illuminate\Support\Facades\DB::table('rkas_manuals')
             ->join('sumber_dana_manuals', 'rkas_manuals.sumber_dana_id', '=', 'sumber_dana_manuals.id')
             ->where('rkas_manuals.school_id', $schoolId)
+            ->when($tahunPerencanaan, fn ($query) => $query->where('rkas_manuals.tahun_anggaran', $tahunPerencanaan))
             ->select(
                 'sumber_dana_manuals.nama',
                 'sumber_dana_manuals.tahun',
@@ -726,22 +803,70 @@ class KegiatanManualController extends Controller
         // 5. Ambil 5 Kegiatan Terakhir yang diedit/ditambah
         $kegiatanTerbaru = \App\Models\KegiatanManual::with(['program', 'sumberDana'])
             ->where('school_id', $schoolId)
+            ->when($tahunPerencanaan, fn ($query) => $query->whereHas(
+                'sumberDana',
+                fn ($query) => $query->where('tahun', $tahunPerencanaan)
+            ))
             ->orderBy('updated_at', 'desc')
             ->take(5)
             ->get();
 
         return view('kegiatan.dashboard', compact(
-            'totalAnggaran', 'totalKegiatan', 'totalSumberDana', 'rekapPerSumberDana', 'kegiatanTerbaru'
+            'totalAnggaran', 'totalKegiatan', 'totalSumberDana', 'rekapPerSumberDana', 'kegiatanTerbaru', 'tahunTersedia', 'tahunPerencanaan'
         ));
+    }
+
+    private function sumberDanasUntukSekolah($schoolId)
+    {
+        return SumberDanaManual::query()
+            ->where(function ($query) use ($schoolId) {
+                $query->where('school_id', $schoolId)
+                    ->orWhereNull('school_id');
+            });
+    }
+
+    private function kegiatanPerencanaanQuery($schoolId)
+    {
+        $tahun = $this->tahunPerencanaanAktif();
+
+        return \App\Models\KegiatanManual::query()
+            ->where('school_id', $schoolId)
+            ->when($tahun, fn ($query) => $query->whereHas(
+                'sumberDana',
+                fn ($sumberDanaQuery) => $sumberDanaQuery->where('tahun', $tahun)
+            ));
+    }
+
+    private function tahunPerencanaanAktif(): ?int
+    {
+        $user = auth()->user();
+        $tahun = $user->tahun_perencanaan_aktif;
+        if (! $tahun) {
+            $schoolId = $user->sekolah_id ?? $user->school_id;
+            $tahun = $this->sumberDanasUntukSekolah($schoolId)->max('tahun');
+        }
+
+        return $tahun ? (int) $tahun : null;
+    }
+
+    private function komponenGlobalIds()
+    {
+        return KomponenManual::query()
+            ->selectRaw('COALESCE(MAX(CASE WHEN school_id = 0 THEN id END), MAX(id))')
+            ->groupBy('korek_id', 'id_komponen');
     }
 
     public function rekonsiliasi(\Illuminate\Http\Request $request, $id)
     {
-        $kegiatan = \App\Models\KegiatanManual::with(['program', 'sumberDana'])->findOrFail($id);
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
+        $tahunPerencanaan = $this->tahunPerencanaanAktif();
+        $kegiatan = $this->kegiatanPerencanaanQuery($schoolId)
+            ->with(['program', 'sumberDana'])
+            ->findOrFail($id);
 
         $rincianLokal = \App\Models\RkasManual::where('kegiatan_manual_id', $id)
             ->where('school_id', $schoolId)
+            ->when($tahunPerencanaan, fn ($query) => $query->where('tahun_anggaran', $tahunPerencanaan))
             ->get();
 
         $hasil = null;

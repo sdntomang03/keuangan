@@ -27,6 +27,7 @@ class User extends Authenticatable
         'email',
         'password',
         'sekolah_id',
+        'tahun_perencanaan_aktif',
     ];
 
     /**

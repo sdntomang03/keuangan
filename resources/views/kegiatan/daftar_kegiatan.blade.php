@@ -199,12 +199,14 @@
                         <div>
                             <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Sumber Dana
                                 <span class="text-rose-500">*</span></label>
+                            @if ($tahunPerencanaan)
+                                <p class="mb-2 text-xs text-slate-500">Tahun aktif: {{ $tahunPerencanaan }}. Kegiatan dibatasi oleh tahun dan sekolah; pilih sumber dana sebagai klasifikasi.</p>
+                            @endif
                             <select name="sumber_dana_id" required
                                 class="w-full rounded-lg border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm p-2.5">
                                 <option value="">-- Pilih Sumber Dana --</option>
-                                @php $sumberDanas = \App\Models\SumberDanaManual::all(); @endphp
                                 @foreach($sumberDanas as $sd)
-                                <option value="{{ $sd->id }}">[{{ $sd->kode }}] - {{ $sd->nama }}</option>
+                                <option value="{{ $sd->id }}" @selected(old('sumber_dana_id') == $sd->id)>[{{ $sd->kode }}] - {{ $sd->nama }} ({{ $sd->tahun }})</option>
                                 @endforeach
                             </select>
                         </div>

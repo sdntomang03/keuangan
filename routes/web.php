@@ -186,6 +186,7 @@ Route::middleware(['permission:view-anggaran|kelola-anggaran|input-belanja'])->g
 
     // Perencanaan (Read Only)
     Route::prefix('rencana')->name('rencana.')->group(function () {
+        Route::post('/tahun-aktif', [KegiatanManualController::class, 'setTahunPerencanaanAktif'])->name('tahun_aktif');
         Route::get('/kegiatan', [KegiatanManualController::class, 'daftarKegiatan'])->name('kegiatan.index');
         Route::get('/sumber-dana', [KegiatanManualController::class, 'indexSumberDana'])->name('sumber_dana.index');
         Route::get('/laporan/laporan-rkas', [KegiatanManualController::class, 'rekapAnggaran'])->name('laporan.index');
@@ -302,8 +303,8 @@ Route::middleware(['permission:kelola-anggaran'])->group(function () {
         Route::match(['get', 'post'], '/kegiatan/{id}/rekonsiliasi', [KegiatanManualController::class, 'rekonsiliasi'])->name('kegiatan.rekonsiliasi');
         Route::match(['get', 'post'], '/kegiatan/cek-json', [KegiatanManualController::class, 'cekJson'])->name('kegiatan.cek_json');
 
-        Route::get('/komponen/import', [KegiatanManualController::class, 'createImportKomponen'])->name('komponen.import');
-        Route::post('/komponen/import', [KegiatanManualController::class, 'storeImportKomponen'])->name('komponen.import.store');
+        Route::get('/komponen/import', [KegiatanManualController::class, 'createImportKomponen'])->middleware('role:admin')->name('komponen.import');
+        Route::post('/komponen/import', [KegiatanManualController::class, 'storeImportKomponen'])->middleware('role:admin')->name('komponen.import.store');
     });
 });
 
