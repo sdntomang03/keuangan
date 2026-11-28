@@ -135,13 +135,18 @@ class PenyesuaianPaguController extends Controller
                 $qtyPerubahan = $perubahan
                     ? (float) $perubahan->volume_setelah
                     : $qtyAwal;
+                $selisihPagu = $perubahan
+                    ? ($qtyPerubahan - $qtyAwal)
+                        * (float) $perubahan->harga_satuan
+                        * (1 + (float) $perubahan->ppn_persen / 100)
+                    : 0;
 
                 return [
                     'nomor' => $nomorBulan,
                     'qty_awal' => round($qtyAwal, 2),
                     'qty_perubahan' => round($qtyPerubahan, 2),
                     'berubah' => $perubahan !== null,
-                    'pagu_dapat_digeser' => $perubahan ? (float) $perubahan->pagu_dapat_digeser : null,
+                    'selisih_pagu' => round($selisihPagu, 2),
                 ];
             });
 

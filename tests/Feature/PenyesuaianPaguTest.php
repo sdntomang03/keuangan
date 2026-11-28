@@ -395,8 +395,10 @@ class PenyesuaianPaguTest extends TestCase
                     && $bulanKomponenUji->get(1)['qty_perubahan'] === 2.0
                     && $bulanKomponenUji->get(7)['qty_awal'] === 4.0
                     && $bulanKomponenUji->get(7)['qty_perubahan'] === 0.0
+                    && $bulanKomponenUji->get(7)['selisih_pagu'] === -448.0
                     && $bulanKomponenUji->get(11)['qty_awal'] === 0.0
-                    && $bulanKomponenUji->get(11)['qty_perubahan'] === 4.0;
+                    && $bulanKomponenUji->get(11)['qty_perubahan'] === 4.0
+                    && $bulanKomponenUji->get(11)['selisih_pagu'] === 448.0;
             });
 
         $this->get(route('rkas.penyesuaian-pagu.daftar', ['tw' => 2]))

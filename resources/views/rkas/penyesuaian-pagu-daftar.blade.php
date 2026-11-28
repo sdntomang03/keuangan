@@ -86,7 +86,7 @@
                     <div class="border-b border-gray-200 px-5 py-4 dark:border-gray-700">
                         <h3 class="font-bold text-gray-900 dark:text-white">Daftar Komponen Terdampak</h3>
                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            Pilih komponen untuk membandingkan qty awal dari AKB Rinci dengan qty setelah perubahan per bulan.
+                            Pilih komponen untuk membandingkan qty awal dari AKB Rinci dengan qty setelah perubahan per bulan. Selisih nilai pagu mengikuti arah perubahan qty dan memperhitungkan PPN.
                         </p>
                     </div>
                     <div class="overflow-x-auto">
@@ -155,7 +155,7 @@
                                             <th class="px-4 py-3 text-right">Qty awal (AKB Rinci)</th>
                                             <th class="px-4 py-3 text-right">Qty perubahan</th>
                                             <th class="px-4 py-3 text-right">Selisih</th>
-                                            <th class="px-4 py-3 text-right">Pagu digeser/diubah</th>
+                                            <th class="px-4 py-3 text-right">Selisih nilai pagu</th>
                                             <th class="px-4 py-3 text-center">Status</th>
                                         </tr>
                                     </thead>
@@ -173,11 +173,7 @@
                                                     {{ $barisBulan['qty_perubahan'] > $barisBulan['qty_awal'] ? '+' : '' }}{{ number_format($barisBulan['qty_perubahan'] - $barisBulan['qty_awal'], 2, ',', '.') }}
                                                 </td>
                                                 <td class="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">
-                                                    @if ($barisBulan['berubah'])
-                                                        Rp{{ number_format($barisBulan['pagu_dapat_digeser'], 0, ',', '.') }}
-                                                    @else
-                                                        -
-                                                    @endif
+                                                    {{ $barisBulan['selisih_pagu'] > 0 ? '+' : ($barisBulan['selisih_pagu'] < 0 ? '-' : '') }}Rp{{ number_format(abs($barisBulan['selisih_pagu']), 0, ',', '.') }}
                                                 </td>
                                                 <td class="px-4 py-3 text-center text-xs">
                                                     @if ($barisBulan['berubah'])
