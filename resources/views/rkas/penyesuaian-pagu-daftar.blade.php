@@ -87,16 +87,49 @@
 
             @if ($komponenBerubah->isNotEmpty())
                 <section class="overflow-hidden rounded-xl bg-white shadow-sm dark:bg-gray-800">
-                    <div class="border-b border-gray-200 px-5 py-4 dark:border-gray-700">
-                        <h3 class="font-bold text-gray-900 dark:text-white">Daftar Komponen Terdampak</h3>
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            Pilih komponen untuk membandingkan qty dan pagu awal/akhir per bulan yang tersimpan bersama catatan penyesuaian.
-                        </p>
+                    <div class="flex flex-wrap items-start justify-between gap-4 border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+                        <div>
+                            <h3 class="font-bold text-gray-900 dark:text-white">Daftar Komponen Terdampak</h3>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                Pilih komponen untuk membandingkan qty dan pagu awal/akhir per bulan yang tersimpan bersama catatan penyesuaian.
+                            </p>
+                        </div>
+                        @can('kelola-anggaran')
+                            <div class="flex flex-wrap gap-2">
+                                <form id="hapus-komponen-massal" action="{{ route('rkas.penyesuaian-pagu.komponen.bulk-destroy') }}" method="POST"
+                                    onsubmit="return confirm('Hapus semua komponen yang dicentang pada triwulan yang ditampilkan?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <input type="hidden" name="tw" value="{{ $twDipilih }}">
+                                    <button type="submit"
+                                        class="rounded-lg border border-red-300 px-4 py-2 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-900/30">
+                                        Hapus yang dipilih
+                                    </button>
+                                </form>
+                                <form action="{{ route('rkas.penyesuaian-pagu.komponen.bulk-destroy') }}" method="POST"
+                                    onsubmit="return confirm('Hapus SEMUA perubahan komponen pada {{ (string) $twDipilih === 'semua' ? 'semua triwulan' : ((string) $twDipilih === '0' ? 'tahunan / belum ditentukan' : 'TW '.$twDipilih) }}? Tindakan ini tidak dapat dibatalkan.');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <input type="hidden" name="tw" value="{{ $twDipilih }}">
+                                    <input type="hidden" name="hapus_semua" value="1">
+                                    <button type="submit"
+                                        class="rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700">
+                                        Hapus semua pada triwulan
+                                    </button>
+                                </form>
+                            </div>
+                        @endcan
                     </div>
                     <div class="overflow-x-auto">
                         <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                             <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-700 dark:text-gray-300">
                                 <tr>
+                                    @can('kelola-anggaran')
+                                        <th class="px-4 py-3 text-center">
+                                            <input id="pilih-semua-komponen" type="checkbox" aria-label="Pilih semua komponen"
+                                                class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                        </th>
+                                    @endcan
                                     <th class="px-4 py-3 text-left">Komponen</th>
                                     <th class="px-4 py-3 text-left">Kegiatan</th>
                                     <th class="px-4 py-3 text-center">Jenis perubahan</th>
@@ -111,6 +144,13 @@
                                         $bulanBerubah = $komponen['bulan']->where('berubah', true)->count();
                                     @endphp
                                     <tr>
+                                        @can('kelola-anggaran')
+                                            <td class="px-4 py-3 text-center">
+                                                <input type="checkbox" name="idblrinci[]" value="{{ $idblrinci }}"
+                                                    form="hapus-komponen-massal" aria-label="Pilih komponen {{ $idblrinci }}"
+                                                    class="pilih-komponen rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                            </td>
+                                        @endcan
                                         <td class="px-4 py-3">
                                             <span class="block font-semibold text-gray-900 dark:text-white">
                                                 {{ $komponen['rkas']?->namakomponen ?? $komponen['rincis']->first()->namakomponen ?? 'Komponen tanpa nama' }}
@@ -244,4 +284,14 @@
             @endif
         </div>
     </div>
+    <script>
+        var pilihSemuaKomponen = document.getElementById('pilih-semua-komponen');
+        if (pilihSemuaKomponen) {
+            pilihSemuaKomponen.addEventListener('change', function () {
+                document.querySelectorAll('.pilih-komponen').forEach((checkbox) => {
+                    checkbox.checked = this.checked;
+                });
+            });
+        }
+    </script>
 </x-app-layout>

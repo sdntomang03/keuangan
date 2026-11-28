@@ -104,6 +104,7 @@ Route::middleware(['permission:view-anggaran|kelola-anggaran|input-belanja'])->g
     Route::get('/rkas/penyesuaian-pagu/pagu-triwulan/export', [PenyesuaianPaguController::class, 'exportPaguTriwulan'])->name('rkas.penyesuaian-pagu.tw.export');
     Route::post('/rkas/penyesuaian-pagu/proses', [PenyesuaianPaguController::class, 'proses'])->name('rkas.penyesuaian-pagu.proses');
     Route::delete('/rkas/penyesuaian-pagu/komponen/{idblrinci}', [PenyesuaianPaguController::class, 'hapusKomponen'])->name('rkas.penyesuaian-pagu.komponen.destroy');
+    Route::delete('/rkas/penyesuaian-pagu/komponen-massal', [PenyesuaianPaguController::class, 'hapusBanyakKomponen'])->name('rkas.penyesuaian-pagu.komponen.bulk-destroy');
     Route::delete('/rkas/penyesuaian-pagu/rinci/{rinci}', [PenyesuaianPaguController::class, 'hapusRinci'])->name('rkas.penyesuaian-pagu.rinci.destroy');
 
     Route::get('/akb', [AkbController::class, 'index'])->name('akb.index');

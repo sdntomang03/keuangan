@@ -11,6 +11,7 @@ use App\Models\BelanjaRinci;
 use App\Models\Kegiatan;
 use App\Models\Korek;
 use App\Models\PenyesuaianPagu;
+use App\Models\PenyesuaianPaguBulanan;
 use App\Models\PenyesuaianPaguRinci;
 use App\Models\Rekanan;
 use App\Models\Rkas;
@@ -25,6 +26,121 @@ use Tests\TestCase;
 class PenyesuaianPaguTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_bulk_delete_can_remove_selected_components_or_all_components_in_a_quarter(): void
+    {
+        $user = User::factory()->create();
+        $sekolah = Sekolah::create([
+            'user_id' => $user->id,
+            'nama_sekolah' => 'Sekolah Uji',
+            'nama_kepala_sekolah' => 'Kepala',
+            'nip_kepala_sekolah' => '1',
+            'nama_bendahara' => 'Bendahara',
+            'nip_bendahara' => '2',
+            'nama_pengurus_barang' => 'Pengurus',
+            'nip_pengurus_barang' => '3',
+            'triwulan_aktif' => 3,
+        ]);
+        $user->update(['sekolah_id' => $sekolah->id]);
+        $anggaran = Anggaran::create([
+            'sekolah_id' => $sekolah->id,
+            'tahun' => '2026',
+            'singkatan' => 'BOS',
+            'nama_anggaran' => 'BOS 2026',
+            'is_aktif' => true,
+        ]);
+
+        Permission::findOrCreate('view-anggaran', 'web');
+        Permission::findOrCreate('kelola-anggaran', 'web');
+        $user->givePermissionTo(['view-anggaran', 'kelola-anggaran']);
+        $this->actingAs($user);
+
+        $headerTw3 = PenyesuaianPagu::create([
+            'anggaran_id' => $anggaran->id,
+            'user_id' => $user->id,
+            'jenis' => 'pergeseran',
+            'tw' => 3,
+        ]);
+        $headerTw2 = PenyesuaianPagu::create([
+            'anggaran_id' => $anggaran->id,
+            'user_id' => $user->id,
+            'jenis' => 'perubahan',
+            'tw' => 2,
+        ]);
+
+        foreach ([
+            [$headerTw3, 'BULK-A'],
+            [$headerTw3, 'BULK-B'],
+            [$headerTw3, 'BULK-C'],
+            [$headerTw2, 'BULK-TW2'],
+        ] as [$header, $idblrinci]) {
+            PenyesuaianPaguRinci::create([
+                'penyesuaian_pagu_id' => $header->id,
+                'idblrinci' => $idblrinci,
+                'namakomponen' => $idblrinci,
+                'satuan' => 'Unit',
+                'bulan' => 1,
+                'harga_satuan' => 100,
+                'volume_awal' => 2,
+                'volume_setelah' => 1,
+                'volume_selisih' => 1,
+                'nominal_selisih' => 100,
+                'nominal_ppn' => 0,
+                'pagu_dapat_digeser' => 100,
+            ]);
+
+            foreach (range(1, 12) as $bulan) {
+                PenyesuaianPaguBulanan::create([
+                    'penyesuaian_pagu_id' => $header->id,
+                    'idblrinci' => $idblrinci,
+                    'namakomponen' => $idblrinci,
+                    'satuan' => 'Unit',
+                    'bulan' => $bulan,
+                    'qty_awal' => 2,
+                    'qty_akhir' => 1,
+                    'pagu_awal' => 200,
+                    'pagu_akhir' => 100,
+                    'harga_satuan' => 100,
+                ]);
+            }
+        }
+
+        $this->get(route('rkas.penyesuaian-pagu.daftar', ['tw' => 3]))
+            ->assertOk()
+            ->assertSee('Hapus yang dipilih')
+            ->assertSee('Hapus semua pada triwulan')
+            ->assertSee('name="idblrinci[]" value="BULK-A"', false);
+
+        $this->delete(route('rkas.penyesuaian-pagu.komponen.bulk-destroy'), [
+            'tw' => 3,
+            'idblrinci' => ['BULK-A', 'BULK-TW2'],
+        ])->assertRedirect(route('rkas.penyesuaian-pagu.daftar', ['tw' => 3]))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('penyesuaian_pagu_rincis', ['idblrinci' => 'BULK-A']);
+        $this->assertDatabaseHas('penyesuaian_pagu_rincis', ['idblrinci' => 'BULK-TW2']);
+
+        $this->delete(route('rkas.penyesuaian-pagu.komponen.bulk-destroy'), [
+            'tw' => 3,
+            'idblrinci' => ['BULK-A', 'BULK-B'],
+        ])->assertRedirect(route('rkas.penyesuaian-pagu.daftar', ['tw' => 3]))
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('penyesuaian_pagu_rincis', ['idblrinci' => 'BULK-A']);
+        $this->assertDatabaseMissing('penyesuaian_pagu_rincis', ['idblrinci' => 'BULK-B']);
+        $this->assertDatabaseHas('penyesuaian_pagu_rincis', ['idblrinci' => 'BULK-C']);
+        $this->assertDatabaseHas('penyesuaian_pagus', ['id' => $headerTw3->id]);
+        $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 24);
+
+        $this->delete(route('rkas.penyesuaian-pagu.komponen.bulk-destroy'), [
+            'tw' => 3,
+            'hapus_semua' => 1,
+        ])->assertRedirect(route('rkas.penyesuaian-pagu.daftar', ['tw' => 3]))
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('penyesuaian_pagu_rincis', ['idblrinci' => 'BULK-C']);
+        $this->assertDatabaseMissing('penyesuaian_pagus', ['id' => $headerTw3->id]);
+        $this->assertDatabaseHas('penyesuaian_pagu_rincis', ['idblrinci' => 'BULK-TW2']);
+        $this->assertDatabaseHas('penyesuaian_pagus', ['id' => $headerTw2->id]);
+        $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 12);
+    }
 
     public function test_selected_components_show_available_monthly_volume_and_12_percent_tax_basis(): void
     {

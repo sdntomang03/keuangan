@@ -260,6 +260,80 @@ class PenyesuaianPaguController extends Controller
             ->with('success', 'Seluruh perubahan komponen pada triwulan yang dipilih berhasil dihapus.');
     }
 
+    public function hapusBanyakKomponen(Request $request)
+    {
+        abort_unless(auth()->user()->can('kelola-anggaran'), 403);
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return redirect()->route('sekolah.index')->with('error', 'Silakan tentukan Anggaran Aktif terlebih dahulu.');
+        }
+
+        $validated = $request->validate([
+            'tw' => ['required', Rule::in(['semua', '0', '1', '2', '3', '4'])],
+            'hapus_semua' => ['nullable', 'boolean'],
+            'idblrinci' => ['nullable', 'array', 'min:1'],
+            'idblrinci.*' => ['required', 'string', 'distinct'],
+        ]);
+        $twDipilih = $validated['tw'];
+        $hapusSemua = $request->boolean('hapus_semua');
+        $idblrinciDipilih = collect($validated['idblrinci'] ?? [])->unique()->values();
+
+        if (! $hapusSemua && $idblrinciDipilih->isEmpty()) {
+            return redirect()->route('rkas.penyesuaian-pagu.daftar', ['tw' => $twDipilih])
+                ->with('error', 'Pilih minimal satu komponen yang akan dihapus.');
+        }
+
+        $queryRinci = PenyesuaianPaguRinci::query()
+            ->whereHas('penyesuaianPagu', fn ($query) => $query
+                ->where('anggaran_id', $anggaran->id)
+                ->when($twDipilih !== 'semua', fn ($query) => $query->where('tw', $twDipilih)));
+
+        if ($hapusSemua) {
+            $idblrinciDipilih = (clone $queryRinci)->distinct()->pluck('idblrinci');
+        } else {
+            $idYangTersedia = (clone $queryRinci)
+                ->whereIn('idblrinci', $idblrinciDipilih)
+                ->distinct()
+                ->pluck('idblrinci');
+
+            if ($idYangTersedia->count() !== $idblrinciDipilih->count()) {
+                return redirect()->route('rkas.penyesuaian-pagu.daftar', ['tw' => $twDipilih])
+                    ->with('error', 'Sebagian komponen yang dipilih tidak ditemukan pada triwulan tersebut.');
+            }
+        }
+
+        if ($idblrinciDipilih->isEmpty()) {
+            return redirect()->route('rkas.penyesuaian-pagu.daftar', ['tw' => $twDipilih])
+                ->with('info', 'Tidak ada catatan perubahan komponen pada triwulan yang dipilih.');
+        }
+
+        $rincis = (clone $queryRinci)
+            ->whereIn('idblrinci', $idblrinciDipilih)
+            ->get(['id', 'penyesuaian_pagu_id', 'idblrinci']);
+        $headerIds = $rincis->pluck('penyesuaian_pagu_id')->unique()->all();
+        $rinciIds = $rincis->pluck('id')->all();
+        $idblrinciTerhapus = $rincis->pluck('idblrinci')->unique()->all();
+
+        DB::transaction(function () use ($headerIds, $rinciIds, $idblrinciTerhapus) {
+            PenyesuaianPaguBulanan::query()
+                ->whereIn('penyesuaian_pagu_id', $headerIds)
+                ->whereIn('idblrinci', $idblrinciTerhapus)
+                ->delete();
+
+            PenyesuaianPaguRinci::query()->whereIn('id', $rinciIds)->delete();
+
+            foreach ($headerIds as $headerId) {
+                $penyesuaian = PenyesuaianPagu::findOrFail($headerId);
+                if (! $penyesuaian->rincis()->exists()) {
+                    $penyesuaian->delete();
+                }
+            }
+        });
+
+        return redirect()->route('rkas.penyesuaian-pagu.daftar', ['tw' => $twDipilih])
+            ->with('success', count($idblrinciTerhapus).' komponen berhasil dihapus pada triwulan yang dipilih.');
+    }
+
     public function paguTriwulan(Request $request)
     {
         $anggaran = $request->anggaran_data;
