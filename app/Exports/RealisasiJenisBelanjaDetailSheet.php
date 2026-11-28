@@ -18,6 +18,8 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 class RealisasiJenisBelanjaDetailSheet implements FromCollection, ShouldAutoSize, WithColumnFormatting, WithHeadings, WithMapping, WithStyles, WithTitle
 {
     public function __construct(
+        private readonly string $jenisBelanja,
+        private readonly string $sheetTitle,
         private readonly Collection $dataRkas,
         private readonly Anggaran $anggaran,
         private readonly Sekolah $sekolah,
@@ -32,10 +34,9 @@ class RealisasiJenisBelanjaDetailSheet implements FromCollection, ShouldAutoSize
     public function headings(): array
     {
         return [
-            ['RINCIAN REALISASI PER JENIS BELANJA'],
+            ["RINCIAN REALISASI — {$this->jenisBelanja}"],
             ["{$this->anggaran->nama_anggaran} — {$this->sekolah->nama_sekolah} — {$this->periodeText}"],
             [
-                'Jenis Belanja',
                 'Kode Rekening',
                 'Uraian Rekening',
                 'Nama Komponen',
@@ -57,7 +58,6 @@ class RealisasiJenisBelanjaDetailSheet implements FromCollection, ShouldAutoSize
         $realisasi = (float) ($item->total_realisasi ?? 0);
 
         return [
-            strtoupper($item->korek->jenis_belanja ?? 'BELUM DIATUR'),
             $item->korek->kode ?? $item->kodeakun,
             $item->korek->uraian_singkat ?? 'Tanpa Rekening',
             $item->namakomponen,
@@ -75,13 +75,13 @@ class RealisasiJenisBelanjaDetailSheet implements FromCollection, ShouldAutoSize
     public function columnFormats(): array
     {
         return [
+            'E' => NumberFormat::FORMAT_NUMBER_00,
             'F' => NumberFormat::FORMAT_NUMBER_00,
             'G' => NumberFormat::FORMAT_NUMBER_00,
             'H' => NumberFormat::FORMAT_NUMBER_00,
             'I' => NumberFormat::FORMAT_NUMBER_00,
             'J' => NumberFormat::FORMAT_NUMBER_00,
-            'K' => NumberFormat::FORMAT_NUMBER_00,
-            'L' => '0.0"%"',
+            'K' => '0.0"%"',
         ];
     }
 
@@ -95,6 +95,6 @@ class RealisasiJenisBelanjaDetailSheet implements FromCollection, ShouldAutoSize
 
     public function title(): string
     {
-        return 'Rincian Realisasi';
+        return $this->sheetTitle;
     }
 }

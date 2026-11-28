@@ -81,12 +81,15 @@ class RealisasiJenisBelanjaTest extends TestCase
             $sheets = $export->sheets();
             $rekapRows = $sheets[0]->collection();
 
+            $this->assertCount(3, $sheets);
             $this->assertSame('Rekap Jenis Belanja', $sheets[0]->title());
-            $this->assertSame('Rincian Realisasi', $sheets[1]->title());
+            $this->assertSame('MODAL PERALATAN DAN MESIN', $sheets[1]->title());
+            $this->assertSame('OPERASIONAL', $sheets[2]->title());
             $this->assertSame(['MODAL PERALATAN DAN MESIN', 3000.0, 1000.0, 2000.0, 33.33333333333333], $rekapRows[0]);
             $this->assertSame(['OPERASIONAL', 1500.0, 500.0, 1000.0, 33.33333333333333], $rekapRows[1]);
             $this->assertSame('TOTAL KESELURUHAN', $rekapRows[2][0]);
-            $this->assertCount(3, $sheets[1]->collection());
+            $this->assertCount(1, $sheets[1]->collection());
+            $this->assertCount(2, $sheets[2]->collection());
 
             return true;
         });
