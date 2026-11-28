@@ -25,10 +25,12 @@ class RencanaKomponenTest extends TestCase
         $rekeningSatu = Korek::create([
             'kode' => '5.1.01',
             'uraian_singkat' => 'Belanja Pegawai',
+            'singkat' => 'B. Pegawai',
         ]);
         $rekeningDua = Korek::create([
             'kode' => '5.1.02',
             'uraian_singkat' => 'Belanja Barang',
+            'singkat' => 'B. Barang',
         ]);
 
         foreach (range(1, 26) as $number) {
@@ -58,6 +60,8 @@ class RencanaKomponenTest extends TestCase
         $this->actingAs($user)
             ->get(route('rencana.komponen', ['kode_rekening' => '5.1.01']))
             ->assertOk()
+            ->assertSee('B. Pegawai')
+            ->assertDontSee('Belanja Pegawai')
             ->assertSee('Komponen Terpilih 01')
             ->assertDontSee('Komponen Terpilih 26')
             ->assertDontSee('Komponen Rekening Lain')

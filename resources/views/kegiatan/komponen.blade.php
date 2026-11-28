@@ -25,7 +25,7 @@
                         <option value="">Semua kode rekening</option>
                         @foreach($koreks as $korek)
                         <option value="{{ $korek->kode }}" @selected($kodeRekening === $korek->kode)>
-                            {{ $korek->kode }} - {{ $korek->uraian_singkat }}
+                            {{ $korek->singkat ?? '-' }}
                         </option>
                         @endforeach
                     </select>
@@ -60,7 +60,7 @@
                 <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
                     <thead class="bg-slate-50 dark:bg-slate-700/50">
                         <tr class="text-left text-xs font-bold uppercase tracking-wider text-slate-500">
-                            <th class="px-5 py-3">Kode Rekening</th>
+                            <th class="px-5 py-3">Singkatan Rekening</th>
                             <th class="px-5 py-3">Nama Komponen</th>
                             <th class="px-5 py-3">Spesifikasi</th>
                             <th class="px-5 py-3">Satuan</th>
@@ -71,8 +71,7 @@
                         @forelse($komponen as $item)
                         <tr class="text-sm text-slate-700 dark:text-slate-200">
                             <td class="whitespace-nowrap px-5 py-4">
-                                <div class="font-semibold">{{ $item->korek->kode ?? '-' }}</div>
-                                <div class="text-xs text-slate-500">{{ $item->korek->uraian_singkat ?? '-' }}</div>
+                                <div class="font-semibold">{{ $item->korek->singkat ?? '-' }}</div>
                             </td>
                             <td class="px-5 py-4">{{ $item->nama }}</td>
                             <td class="px-5 py-4">{{ $item->spesifikasi ?: '-' }}</td>
