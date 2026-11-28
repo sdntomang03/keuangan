@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Anggaran;
+use App\Models\Belanja;
+use App\Models\BelanjaRinci;
 use App\Models\Korek;
+use App\Models\Rekanan;
 use App\Models\Rkas;
 use App\Models\Sekolah;
 use App\Models\User;
@@ -55,6 +58,38 @@ class RealisasiJenisBelanjaTest extends TestCase
             $this->rkasItem($rekeningOperasional, 'Tinta Printer', 1000, 300, 10, 3),
             $this->rkasItem($rekeningMesin, 'Printer', 3000, 1000, 1, 1),
         ]);
+        $rekanan = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Toko Uji',
+        ]);
+        foreach ($items as $index => $item) {
+            $tanggal = '2026-01-'.str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT);
+            $belanja = Belanja::create([
+                'user_id' => $user->id,
+                'rekanan_id' => $rekanan->id,
+                'tanggal' => $tanggal,
+                'no_bukti' => 'BUKTI-'.($index + 1),
+                'uraian' => 'Belanja uji',
+                'subtotal' => $item->total_realisasi,
+                'ppn' => 0,
+                'pph' => 0,
+                'transfer' => $item->total_realisasi,
+                'kodeakun' => $item->kodeakun,
+                'anggaran_id' => $anggaran->id,
+                'status' => 'posted',
+            ]);
+            BelanjaRinci::create([
+                'belanja_id' => $belanja->id,
+                'idblrinci' => $item->idblrinci,
+                'namakomponen' => $item->namakomponen,
+                'spek' => $item->spek,
+                'harga_satuan' => $item->hargasatuan,
+                'harga_penawaran' => $item->hargasatuan,
+                'volume' => $item->volume_realisasi,
+                'bulan' => 1,
+                'total_bruto' => $item->total_realisasi,
+            ]);
+        }
         $this->mock(RealisasiService::class, function ($mock) use ($anggaran, $items) {
             $mock->shouldReceive('getRekapRkas')
                 ->times(3)
@@ -85,11 +120,18 @@ class RealisasiJenisBelanjaTest extends TestCase
             $this->assertSame('Rekap Jenis Belanja', $sheets[0]->title());
             $this->assertSame('MODAL PERALATAN DAN MESIN', $sheets[1]->title());
             $this->assertSame('OPERASIONAL', $sheets[2]->title());
+            $this->assertSame(30, $sheets[1]->columnWidths()['G']);
+            $this->assertTrue($sheets[1]->styles(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet)['A:N']['alignment']['wrapText']);
+            $this->assertSame(28, $sheets[0]->columnWidths()['A']);
             $this->assertSame(['MODAL PERALATAN DAN MESIN', 3000.0, 1000.0, 2000.0, 33.33333333333333], $rekapRows[0]);
             $this->assertSame(['OPERASIONAL', 1500.0, 500.0, 1000.0, 33.33333333333333], $rekapRows[1]);
             $this->assertSame('TOTAL KESELURUHAN', $rekapRows[2][0]);
             $this->assertCount(1, $sheets[1]->collection());
             $this->assertCount(2, $sheets[2]->collection());
+            $detailRow = $sheets[1]->map($sheets[1]->collection()->first());
+            $this->assertSame('03/01/2026', $detailRow[0]);
+            $this->assertSame('BUKTI-3', $detailRow[1]);
+            $this->assertSame('Toko Uji', $detailRow[2]);
 
             return true;
         });
@@ -100,6 +142,7 @@ class RealisasiJenisBelanjaTest extends TestCase
         $item = new Rkas;
         $item->forceFill([
             'id' => random_int(1, 100000),
+            'idblrinci' => 'RINCI-'.$korek->id.'-'.$nama,
             'kodeakun' => $korek->id,
             'namakomponen' => $nama,
             'spek' => 'Spesifikasi '.$nama,

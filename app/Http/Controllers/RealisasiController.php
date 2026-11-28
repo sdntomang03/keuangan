@@ -14,6 +14,7 @@ use App\Models\Sekolah;
 use App\Services\RealisasiService;
 use App\Traits\FinancialContextTrait;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Facades\Excel;
@@ -134,6 +135,18 @@ class RealisasiController extends Controller
         $parsed = $this->parsePeriodeFilter($periode);
         $persenPpn = DasarPajak::where('nama_pajak', 'PPN')->value('persen') ?? 11;
         $rawData = $this->realisasiService->getRekapRkas($anggaran->id, $parsed['bulanArray'], true, $persenPpn);
+        $purchaseDetails = [
+            'belanjaRincis' => function ($query) use ($anggaran, $parsed) {
+                $query->with('belanja.rekanan')
+                    ->whereHas('belanja', fn ($belanjaQuery) => $belanjaQuery->where('anggaran_id', $anggaran->id))
+                    ->when($parsed['bulanArray'], fn ($rincianQuery) => $rincianQuery->whereIn('bulan', $parsed['bulanArray']));
+            },
+        ];
+        if ($rawData instanceof EloquentCollection) {
+            $rawData->load($purchaseDetails);
+        } else {
+            $rawData->each(fn ($item) => $item->load($purchaseDetails));
+        }
         $rekapJenisBelanja = $this->rekapJenisBelanja($rawData);
         $namaPeriode = str_replace([' ', ','], ['_', ''], $parsed['periodeText']);
         $namaFile = 'Realisasi_Jenis_Belanja_'.$namaPeriode.'.xlsx';

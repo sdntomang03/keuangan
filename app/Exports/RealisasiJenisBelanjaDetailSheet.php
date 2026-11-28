@@ -4,10 +4,11 @@ namespace App\Exports;
 
 use App\Models\Anggaran;
 use App\Models\Sekolah;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -15,7 +16,7 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class RealisasiJenisBelanjaDetailSheet implements FromCollection, ShouldAutoSize, WithColumnFormatting, WithHeadings, WithMapping, WithStyles, WithTitle
+class RealisasiJenisBelanjaDetailSheet implements FromCollection, WithColumnFormatting, WithColumnWidths, WithHeadings, WithMapping, WithStyles, WithTitle
 {
     public function __construct(
         private readonly string $jenisBelanja,
@@ -37,6 +38,9 @@ class RealisasiJenisBelanjaDetailSheet implements FromCollection, ShouldAutoSize
             ["RINCIAN REALISASI — {$this->jenisBelanja}"],
             ["{$this->anggaran->nama_anggaran} — {$this->sekolah->nama_sekolah} — {$this->periodeText}"],
             [
+                'Tanggal Belanja',
+                'No. Bukti Belanja',
+                'Nama Rekanan',
                 'Kode Rekening',
                 'Uraian Rekening',
                 'Nama Komponen',
@@ -56,8 +60,22 @@ class RealisasiJenisBelanjaDetailSheet implements FromCollection, ShouldAutoSize
     {
         $anggaran = (float) ($item->total_anggaran ?? 0);
         $realisasi = (float) ($item->total_realisasi ?? 0);
+        $transaksi = $item->belanjaRincis
+            ->map(fn ($rincian) => $rincian->belanja)
+            ->filter();
+        $tanggalBelanja = $transaksi->map(
+            fn ($belanja) => $belanja->tanggal ? Carbon::parse($belanja->tanggal)->format('d/m/Y') : null
+        )->filter()->unique()->implode(', ');
+        $buktiBelanja = $transaksi->pluck('no_bukti')->filter()->unique()->implode(', ');
+        $namaRekanan = $transaksi->map(fn ($belanja) => $belanja->rekanan?->nama_rekanan)
+            ->filter()
+            ->unique()
+            ->implode(', ');
 
         return [
+            $tanggalBelanja ?: '-',
+            $buktiBelanja ?: '-',
+            $namaRekanan ?: '-',
             $item->korek->kode ?? $item->kodeakun,
             $item->korek->uraian_singkat ?? 'Tanpa Rekening',
             $item->namakomponen,
@@ -75,13 +93,33 @@ class RealisasiJenisBelanjaDetailSheet implements FromCollection, ShouldAutoSize
     public function columnFormats(): array
     {
         return [
-            'E' => NumberFormat::FORMAT_NUMBER_00,
-            'F' => NumberFormat::FORMAT_NUMBER_00,
-            'G' => NumberFormat::FORMAT_NUMBER_00,
             'H' => NumberFormat::FORMAT_NUMBER_00,
             'I' => NumberFormat::FORMAT_NUMBER_00,
             'J' => NumberFormat::FORMAT_NUMBER_00,
-            'K' => '0.0"%"',
+            'K' => NumberFormat::FORMAT_NUMBER_00,
+            'L' => NumberFormat::FORMAT_NUMBER_00,
+            'M' => NumberFormat::FORMAT_NUMBER_00,
+            'N' => '0.0"%"',
+        ];
+    }
+
+    public function columnWidths(): array
+    {
+        return [
+            'A' => 14,
+            'B' => 18,
+            'C' => 24,
+            'D' => 16,
+            'E' => 28,
+            'F' => 26,
+            'G' => 30,
+            'H' => 16,
+            'I' => 16,
+            'J' => 16,
+            'K' => 16,
+            'L' => 16,
+            'M' => 16,
+            'N' => 15,
         ];
     }
 
@@ -90,6 +128,12 @@ class RealisasiJenisBelanjaDetailSheet implements FromCollection, ShouldAutoSize
         return [
             1 => ['font' => ['bold' => true, 'size' => 14]],
             3 => ['font' => ['bold' => true]],
+            'A:N' => [
+                'alignment' => [
+                    'wrapText' => true,
+                    'vertical' => 'top',
+                ],
+            ],
         ];
     }
 

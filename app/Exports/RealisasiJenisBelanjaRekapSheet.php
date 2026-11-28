@@ -6,15 +6,15 @@ use App\Models\Anggaran;
 use App\Models\Sekolah;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class RealisasiJenisBelanjaRekapSheet implements FromCollection, ShouldAutoSize, WithColumnFormatting, WithHeadings, WithStyles, WithTitle
+class RealisasiJenisBelanjaRekapSheet implements FromCollection, WithColumnFormatting, WithColumnWidths, WithHeadings, WithStyles, WithTitle
 {
     public function __construct(
         private readonly array $rekap,
@@ -64,12 +64,29 @@ class RealisasiJenisBelanjaRekapSheet implements FromCollection, ShouldAutoSize,
         ];
     }
 
+    public function columnWidths(): array
+    {
+        return [
+            'A' => 28,
+            'B' => 18,
+            'C' => 18,
+            'D' => 18,
+            'E' => 16,
+        ];
+    }
+
     public function styles(Worksheet $sheet): array
     {
         return [
             1 => ['font' => ['bold' => true, 'size' => 14]],
             3 => ['font' => ['bold' => true]],
             $sheet->getHighestRow() => ['font' => ['bold' => true]],
+            'A:E' => [
+                'alignment' => [
+                    'wrapText' => true,
+                    'vertical' => 'top',
+                ],
+            ],
         ];
     }
 
