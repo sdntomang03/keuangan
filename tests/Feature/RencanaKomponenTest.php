@@ -299,6 +299,60 @@ class RencanaKomponenTest extends TestCase
             ->assertSee(route('rencana.komponen'), false)
             ->assertSee(route('rencana.laporan.index'), false)
             ->assertSee(route('rencana.kegiatan.index'), false);
+
+        $this->getJson(route('rencana.api.komponen_by_korek', ['korek_id' => $rekeningSatu->id]))
+            ->assertOk()
+            ->assertJsonCount(26)
+            ->assertJsonMissing(['nama' => 'Komponen Rekening Lain']);
+    }
+
+    public function test_component_submission_is_rejected_when_account_code_does_not_match(): void
+    {
+        $user = User::factory()->create(['sekolah_id' => 101]);
+        $user->givePermissionTo(Permission::findOrCreate('kelola-anggaran', 'web'));
+        $rekeningKomponen = Korek::create([
+            'kode' => '5.1.01',
+            'uraian_singkat' => 'Belanja Pegawai',
+            'singkat' => 'B. Pegawai',
+        ]);
+        $rekeningDipilih = Korek::create([
+            'kode' => '5.1.02',
+            'uraian_singkat' => 'Belanja Barang',
+            'singkat' => 'B. Barang',
+        ]);
+        $komponen = KomponenManual::create([
+            'school_id' => 0,
+            'korek_id' => $rekeningKomponen->id,
+            'id_komponen' => 'KOMP-1',
+            'nama' => 'Komponen rekening pegawai',
+            'harga' => 10000,
+        ]);
+        $program = Program::create(['nama_program' => 'Standar Isi']);
+        $subProgram = SubProgram::create([
+            'program_id' => $program->id,
+            'nama_sub_program' => 'Pengembangan Kurikulum',
+        ]);
+        $uraian = \App\Models\UraianKegiatan::create([
+            'sub_program_id' => $subProgram->id,
+            'nama_uraian' => 'Uraian',
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('rencana.kegiatan.store_komponen', 123), [
+                'uraian_id' => $uraian->id,
+                'nama_rincian' => 'Rincian',
+                'rincian' => [[
+                    'komponen_manual_id' => $komponen->id,
+                    'korek_id' => $rekeningDipilih->id,
+                    'nama_komponen' => $komponen->nama,
+                    'harga_satuan' => 10000,
+                    'volume' => 1,
+                    'keterangan' => 'Keterangan',
+                ]],
+            ])
+            ->assertSessionHasErrors('rincian.0.korek_id');
+
+        $this->assertDatabaseCount('rkas_manuals', 0);
     }
 
     public function test_only_admin_can_import_shared_components(): void
@@ -350,6 +404,14 @@ class RencanaKomponenTest extends TestCase
                     'satuan' => 'M3',
                     'harga' => '270000',
                 ]],
+            ], [
+                'kode_rekening' => '5.1.02.99',
+                'uraian_rekening' => 'Belanja Bahan-Bahan Lainnya',
+                'komponen' => [[
+                    'idkomponen' => 'WRONG-ACCOUNT',
+                    'namakomponen' => 'Komponen untuk rekening yang tidak ada',
+                    'harga' => '1000',
+                ]],
             ]],
         ];
         $legacyJson = [[
@@ -395,6 +457,9 @@ class RencanaKomponenTest extends TestCase
             'korek_id' => $rekeningLegacy->id,
             'id_komponen' => 'EXPORT-1',
             'nama' => 'Pasir untuk rekening berbeda',
+        ]);
+        $this->assertDatabaseMissing('komponen_manuals', [
+            'id_komponen' => 'WRONG-ACCOUNT',
         ]);
     }
 }

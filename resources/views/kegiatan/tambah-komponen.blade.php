@@ -570,6 +570,7 @@
                 <div class="bg-white border-2 border-indigo-100 rounded-xl p-5 shadow-sm relative pt-8">
                     <div class="absolute -top-3 left-4 bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full border border-indigo-200 truncate max-w-[90%]">Item ${index + 1}: ${k.nama}</div>
                     <input type="hidden" name="rincian[${index}][komponen_manual_id]" value="${k.id}">
+                    <input type="hidden" name="rincian[${index}][korek_id]" value="${k.korek_id}">
                     <input type="hidden" name="rincian[${index}][nama_komponen]" value="${k.nama}">
                     <input type="hidden" name="rincian[${index}][harga_satuan]" value="${k.harga}">
                     <input type="hidden" name="rincian[${index}][keterangan]" id="ket_${index}">

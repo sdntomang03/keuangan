@@ -211,7 +211,10 @@ class KegiatanManualController extends Controller
     // Method baru untuk mengambil komponen via AJAX
     public function getKomponenByKorek(Request $request)
     {
-        $komponen = KomponenManual::where('korek_id', $request->korek_id)
+        $validated = $request->validate([
+            'korek_id' => 'required|integer|exists:koreks,id',
+        ]);
+        $komponen = KomponenManual::where('korek_id', $validated['korek_id'])
             ->whereIn('id', $this->komponenGlobalIds())
             ->get();
 
@@ -265,12 +268,27 @@ class KegiatanManualController extends Controller
             'uraian_id' => 'required|exists:uraian_kegiatans,id',
             'nama_rincian' => 'required|string|max:255',
             'rincian' => 'required|array|min:1',
-            'rincian.*.komponen_manual_id' => 'required',
-            'rincian.*.nama_komponen' => 'required',
+            'rincian.*.komponen_manual_id' => 'required|integer|exists:komponen_manuals,id',
+            'rincian.*.korek_id' => 'required|integer|exists:koreks,id',
+            'rincian.*.nama_komponen' => 'required|string',
             'rincian.*.harga_satuan' => 'required|numeric|min:0',
             'rincian.*.volume' => 'required|numeric|min:1',
             'rincian.*.keterangan' => 'required|string',
         ]);
+
+        foreach ($request->input('rincian') as $index => $item) {
+            $komponenSesuaiRekening = KomponenManual::query()
+                ->whereKey($item['komponen_manual_id'])
+                ->where('korek_id', $item['korek_id'])
+                ->whereIn('id', $this->komponenGlobalIds())
+                ->exists();
+
+            if (! $komponenSesuaiRekening) {
+                throw ValidationException::withMessages([
+                    "rincian.$index.korek_id" => 'Komponen harus sesuai dengan kode rekening asalnya.',
+                ]);
+            }
+        }
 
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
         $kegiatan = $this->kegiatanPerencanaanQuery($schoolId)
@@ -415,7 +433,9 @@ class KegiatanManualController extends Controller
                     $korek = $kodeRekening !== ''
                         ? Korek::where('kode', $kodeRekening)->first()
                         : null;
-                    $korek = $korek ?: Korek::where('uraian_singkat', $uraianRekening)->first();
+                    if ($kodeRekening === '') {
+                        $korek = Korek::where('uraian_singkat', $uraianRekening)->first();
+                    }
 
                     if (! $korek) {
                         $korekNotFound[] = $kodeRekening.' - '.$uraianRekening;
