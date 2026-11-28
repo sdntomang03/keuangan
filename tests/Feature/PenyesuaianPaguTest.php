@@ -376,6 +376,10 @@ class PenyesuaianPaguTest extends TestCase
         $this->get(route('rkas.penyesuaian-pagu.daftar', ['tw' => 3]))
             ->assertOk()
             ->assertSee('Pergeseran · TW 3')
+            ->assertSee('Daftar Komponen Terdampak')
+            ->assertSee('Lihat qty bulanan')
+            ->assertSee('Qty awal (AKB Rinci)')
+            ->assertSee('Qty perubahan')
             ->assertSee('Komponen Uji')
             ->assertSee('Komponen Tanpa PPN')
             ->assertSee('Rekap Kode Rekening')
@@ -383,7 +387,17 @@ class PenyesuaianPaguTest extends TestCase
             ->assertSee('Rp112')
             ->assertDontSee('Rp560')
             ->assertSee('Hapus rincian')
-            ->assertSee(route('rkas.penyesuaian-pagu.rinci.destroy', PenyesuaianPaguRinci::first()), false);
+            ->assertSee(route('rkas.penyesuaian-pagu.rinci.destroy', PenyesuaianPaguRinci::first()), false)
+            ->assertViewHas('komponenBerubah', function ($komponenBerubah) {
+                $bulanKomponenUji = $komponenBerubah->get('KOMP-1')['bulan']->keyBy('nomor');
+
+                return $bulanKomponenUji->get(1)['qty_awal'] === 5.0
+                    && $bulanKomponenUji->get(1)['qty_perubahan'] === 2.0
+                    && $bulanKomponenUji->get(7)['qty_awal'] === 4.0
+                    && $bulanKomponenUji->get(7)['qty_perubahan'] === 0.0
+                    && $bulanKomponenUji->get(11)['qty_awal'] === 0.0
+                    && $bulanKomponenUji->get(11)['qty_perubahan'] === 4.0;
+            });
 
         $this->get(route('rkas.penyesuaian-pagu.daftar', ['tw' => 2]))
             ->assertOk()

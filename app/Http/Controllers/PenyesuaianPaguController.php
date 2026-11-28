@@ -97,11 +97,64 @@ class PenyesuaianPaguController extends Controller
             ->with([
                 'rincis' => fn ($query) => $query->orderBy('bulan'),
                 'rincis.rkas.korek',
+                'rincis.rkas.kegiatan',
             ])
             ->where('anggaran_id', $anggaran->id)
             ->when($twDipilih !== 'semua', fn ($query) => $query->where('tw', $twDipilih))
             ->latest()
             ->get();
+
+        $rincianPerKomponen = $penyesuaian
+            ->flatMap(fn (PenyesuaianPagu $catatan) => $catatan->rincis->map(function ($rinci) use ($catatan) {
+                $rinci->setAttribute('jenis_penyesuaian', $catatan->jenis);
+                $rinci->setAttribute('triwulan_penyesuaian', $catatan->tw);
+
+                return $rinci;
+            }))
+            ->groupBy('idblrinci');
+
+        $volumeAkbPerKomponen = AkbRinci::query()
+            ->where('anggaran_id', $anggaran->id)
+            ->whereIn('idblrinci', $rincianPerKomponen->keys())
+            ->select('idblrinci', 'bulan')
+            ->selectRaw('SUM(volume) as qty_awal')
+            ->groupBy('idblrinci', 'bulan')
+            ->get()
+            ->groupBy('idblrinci')
+            ->map(fn ($rincis) => $rincis->keyBy('bulan'));
+
+        $komponenBerubah = $rincianPerKomponen->map(function ($rincis, $idblrinci) use ($volumeAkbPerKomponen) {
+            $perubahanTerbaruPerBulan = $rincis
+                ->sortByDesc('created_at')
+                ->keyBy('bulan');
+            $volumeAkb = $volumeAkbPerKomponen->get($idblrinci, collect());
+
+            $bulan = collect(range(1, 12))->map(function ($nomorBulan) use ($volumeAkb, $perubahanTerbaruPerBulan) {
+                $qtyAwal = (float) ($volumeAkb->get($nomorBulan)->qty_awal ?? 0);
+                $perubahan = $perubahanTerbaruPerBulan->get($nomorBulan);
+                $qtyPerubahan = $perubahan
+                    ? (float) $perubahan->volume_setelah
+                    : $qtyAwal;
+
+                return [
+                    'nomor' => $nomorBulan,
+                    'qty_awal' => round($qtyAwal, 2),
+                    'qty_perubahan' => round($qtyPerubahan, 2),
+                    'berubah' => $perubahan !== null,
+                    'pagu_dapat_digeser' => $perubahan ? (float) $perubahan->pagu_dapat_digeser : null,
+                ];
+            });
+
+            return [
+                'idblrinci' => $idblrinci,
+                'rkas' => $rincis->first()->rkas,
+                'rincis' => $rincis->sortBy('bulan')->values(),
+                'bulan' => $bulan,
+                'jenis' => $rincis->map(fn ($rinci) => ucfirst($rinci->jenis_penyesuaian).' · '.($rinci->triwulan_penyesuaian ? 'TW '.$rinci->triwulan_penyesuaian : 'Tahunan / belum ditentukan'))
+                    ->unique()
+                    ->implode(', '),
+            ];
+        });
 
         $rekeningRekap = $penyesuaian
             ->flatMap(fn (PenyesuaianPagu $catatan) => $catatan->rincis)
@@ -118,7 +171,7 @@ class PenyesuaianPaguController extends Controller
             ->sortBy('kode')
             ->values();
 
-        return view('rkas.penyesuaian-pagu-daftar', compact('anggaran', 'penyesuaian', 'rekeningRekap', 'twDipilih', 'twAktif'));
+        return view('rkas.penyesuaian-pagu-daftar', compact('anggaran', 'penyesuaian', 'komponenBerubah', 'rekeningRekap', 'twDipilih', 'twAktif'));
     }
 
     public function hapusRinci(Request $request, PenyesuaianPaguRinci $rinci)

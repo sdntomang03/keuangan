@@ -81,82 +81,148 @@
                 </section>
             @endif
 
-            @forelse ($penyesuaian as $catatan)
+            @if ($komponenBerubah->isNotEmpty())
                 <section class="overflow-hidden rounded-xl bg-white shadow-sm dark:bg-gray-800">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-5 py-4 dark:border-gray-700 dark:bg-gray-700/50">
-                        <div>
-                            <h3 class="font-bold text-gray-900 dark:text-white">
-                                {{ ucfirst($catatan->jenis) }} · {{ $catatan->tw ? 'TW '.$catatan->tw : 'Tahunan / belum ditentukan' }}
-                            </h3>
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                Dicatat {{ $catatan->created_at?->format('d/m/Y H:i') ?? '-' }}
-                                @if ($catatan->user)
-                                    oleh {{ $catatan->user->name }}
-                                @endif
-                            </p>
-                        </div>
-                        <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200">
-                            {{ $catatan->rincis->count() }} perubahan bulanan
-                        </span>
+                    <div class="border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+                        <h3 class="font-bold text-gray-900 dark:text-white">Daftar Komponen Terdampak</h3>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            Pilih komponen untuk membandingkan qty awal dari AKB Rinci dengan qty setelah perubahan per bulan.
+                        </p>
                     </div>
-
                     <div class="overflow-x-auto">
                         <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                            <thead class="bg-white text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-800 dark:text-gray-300">
+                            <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-700 dark:text-gray-300">
                                 <tr>
                                     <th class="px-4 py-3 text-left">Komponen</th>
-                                    <th class="px-4 py-3 text-center">Bulan</th>
-                                    <th class="px-4 py-3 text-right">Volume awal</th>
-                                    <th class="px-4 py-3 text-right">Volume setelah</th>
-                                    <th class="px-4 py-3 text-right">Selisih volume</th>
-                                    <th class="px-4 py-3 text-right">Pagu dapat digeser/diubah</th>
-                                    @can('kelola-anggaran')
-                                        <th class="px-4 py-3 text-center">Aksi</th>
-                                    @endcan
+                                    <th class="px-4 py-3 text-left">Kegiatan</th>
+                                    <th class="px-4 py-3 text-center">Jenis perubahan</th>
+                                    <th class="px-4 py-3 text-center">Bulan terdampak</th>
+                                    <th class="px-4 py-3 text-center">Detail</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-                                @foreach ($catatan->rincis as $rinci)
+                                @foreach ($komponenBerubah as $idblrinci => $komponen)
+                                    @php
+                                        $modalId = 'komponen-perubahan-'.md5((string) $idblrinci);
+                                        $bulanBerubah = $komponen['bulan']->where('berubah', true)->count();
+                                    @endphp
                                     <tr>
                                         <td class="px-4 py-3">
-                                            <span class="block font-semibold text-gray-900 dark:text-white">{{ $rinci->namakomponen ?: 'Komponen tanpa nama' }}</span>
-                                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ $rinci->idblrinci }}</span>
+                                            <span class="block font-semibold text-gray-900 dark:text-white">
+                                                {{ $komponen['rkas']?->namakomponen ?? $komponen['rincis']->first()->namakomponen ?? 'Komponen tanpa nama' }}
+                                            </span>
+                                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ $idblrinci }}</span>
                                         </td>
-                                        <td class="px-4 py-3 text-center text-sm text-gray-700 dark:text-gray-300">{{ $rinci->bulan }}</td>
-                                        <td class="px-4 py-3 text-right text-sm text-gray-700 dark:text-gray-300">{{ number_format((float) $rinci->volume_awal, 2, ',', '.') }} {{ $rinci->satuan }}</td>
-                                        <td class="px-4 py-3 text-right text-sm text-gray-700 dark:text-gray-300">{{ number_format((float) $rinci->volume_setelah, 2, ',', '.') }} {{ $rinci->satuan }}</td>
-                                        <td class="px-4 py-3 text-right text-sm {{ $rinci->volume_selisih > 0 ? 'text-green-700 dark:text-green-300' : 'text-blue-700 dark:text-blue-300' }}">
-                                            {{ $rinci->volume_selisih > 0 ? '+' : '' }}{{ number_format((float) $rinci->volume_selisih, 2, ',', '.') }} {{ $rinci->satuan }}
+                                        <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                                            {{ $komponen['rkas']?->kegiatan?->namagiat ?? '-' }}
                                         </td>
-                                        <td class="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">
-                                            Rp{{ number_format((float) $rinci->pagu_dapat_digeser, 0, ',', '.') }}
-                                            @if ($rinci->ppn_persen > 0)
-                                                <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">termasuk PPN {{ $rinci->ppn_persen }}%</span>
-                                            @endif
+                                        <td class="px-4 py-3 text-center text-sm text-gray-700 dark:text-gray-300">{{ $komponen['jenis'] }}</td>
+                                        <td class="px-4 py-3 text-center text-sm text-gray-700 dark:text-gray-300">{{ $bulanBerubah }} dari 12</td>
+                                        <td class="px-4 py-3 text-center">
+                                            <button type="button" onclick="document.getElementById('{{ $modalId }}').showModal()"
+                                                class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                                                Lihat qty bulanan
+                                            </button>
                                         </td>
-                                        @can('kelola-anggaran')
-                                            <td class="px-4 py-3 text-center">
-                                                <form action="{{ route('rkas.penyesuaian-pagu.rinci.destroy', $rinci) }}" method="POST"
-                                                    onsubmit="return confirm('Hapus rincian bulan ini? Komponen baru bisa diproses kembali setelah seluruh rincian bulannya dihapus.');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/30">
-                                                        Hapus rincian
-                                                    </button>
-                                                </form>
-                                            </td>
-                                        @endcan
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
                 </section>
-            @empty
+                @foreach ($komponenBerubah as $idblrinci => $komponen)
+                    @php $modalId = 'komponen-perubahan-'.md5((string) $idblrinci); @endphp
+                    <dialog id="{{ $modalId }}" class="w-11/12 max-w-5xl rounded-xl p-0 shadow-xl backdrop:bg-gray-900/60">
+                        <div class="flex items-start justify-between gap-4 border-b border-gray-200 p-5 dark:border-gray-700">
+                            <div>
+                                <h3 class="text-lg font-bold text-gray-900 dark:text-white">
+                                    {{ $komponen['rkas']?->namakomponen ?? $komponen['rincis']->first()->namakomponen ?? 'Komponen tanpa nama' }}
+                                </h3>
+                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                    ID {{ $idblrinci }} · Satuan {{ $komponen['rkas']?->satuan ?? $komponen['rincis']->first()->satuan ?? '-' }}
+                                </p>
+                            </div>
+                            <button type="button" onclick="document.getElementById('{{ $modalId }}').close()"
+                                class="rounded-lg px-3 py-1 text-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                aria-label="Tutup modal">&times;</button>
+                        </div>
+                        <div class="max-h-[70vh] space-y-5 overflow-y-auto p-5">
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                    <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-700 dark:text-gray-300">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left">Bulan</th>
+                                            <th class="px-4 py-3 text-right">Qty awal (AKB Rinci)</th>
+                                            <th class="px-4 py-3 text-right">Qty perubahan</th>
+                                            <th class="px-4 py-3 text-right">Selisih</th>
+                                            <th class="px-4 py-3 text-right">Pagu digeser/diubah</th>
+                                            <th class="px-4 py-3 text-center">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                                        @foreach ($komponen['bulan'] as $barisBulan)
+                                            <tr class="{{ $barisBulan['berubah'] ? 'bg-indigo-50/70 dark:bg-indigo-900/20' : '' }}">
+                                                <td class="px-4 py-3 text-sm font-semibold text-gray-900 dark:text-white">Bulan {{ $barisBulan['nomor'] }}</td>
+                                                <td class="px-4 py-3 text-right text-sm text-gray-700 dark:text-gray-300">
+                                                    {{ number_format($barisBulan['qty_awal'], 2, ',', '.') }} {{ $komponen['rkas']?->satuan ?? $komponen['rincis']->first()->satuan }}
+                                                </td>
+                                                <td class="px-4 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">
+                                                    {{ number_format($barisBulan['qty_perubahan'], 2, ',', '.') }} {{ $komponen['rkas']?->satuan ?? $komponen['rincis']->first()->satuan }}
+                                                </td>
+                                                <td class="px-4 py-3 text-right text-sm {{ $barisBulan['qty_perubahan'] < $barisBulan['qty_awal'] ? 'text-blue-700 dark:text-blue-300' : ($barisBulan['qty_perubahan'] > $barisBulan['qty_awal'] ? 'text-green-700 dark:text-green-300' : 'text-gray-500') }}">
+                                                    {{ $barisBulan['qty_perubahan'] > $barisBulan['qty_awal'] ? '+' : '' }}{{ number_format($barisBulan['qty_perubahan'] - $barisBulan['qty_awal'], 2, ',', '.') }}
+                                                </td>
+                                                <td class="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">
+                                                    @if ($barisBulan['berubah'])
+                                                        Rp{{ number_format($barisBulan['pagu_dapat_digeser'], 0, ',', '.') }}
+                                                    @else
+                                                        -
+                                                    @endif
+                                                </td>
+                                                <td class="px-4 py-3 text-center text-xs">
+                                                    @if ($barisBulan['berubah'])
+                                                        <span class="rounded-full bg-indigo-100 px-2 py-1 font-bold text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200">Berubah</span>
+                                                    @else
+                                                        <span class="text-gray-400">Tetap</span>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            @can('kelola-anggaran')
+                                <div class="border-t border-gray-200 pt-4 dark:border-gray-700">
+                                    <h4 class="mb-3 text-sm font-bold text-gray-900 dark:text-white">Catatan perubahan tersimpan</h4>
+                                    <div class="flex flex-wrap gap-2">
+                                        @foreach ($komponen['rincis'] as $rinci)
+                                            <form action="{{ route('rkas.penyesuaian-pagu.rinci.destroy', $rinci) }}" method="POST"
+                                                onsubmit="return confirm('Hapus rincian bulan ini? Komponen baru bisa diproses kembali setelah seluruh rincian bulannya dihapus.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-900/30">
+                                                    Hapus rincian bulan {{ $rinci->bulan }}
+                                                </button>
+                                            </form>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endcan
+                        </div>
+                        <div class="flex justify-end border-t border-gray-200 p-4 dark:border-gray-700">
+                            <button type="button" onclick="document.getElementById('{{ $modalId }}').close()"
+                                class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">
+                                Tutup
+                            </button>
+                        </div>
+                    </dialog>
+                @endforeach
+            @else
                 <div class="rounded-xl bg-white p-8 text-center text-gray-500 shadow-sm dark:bg-gray-800 dark:text-gray-400">
                     Belum ada catatan pergeseran/perubahan untuk triwulan yang dipilih.
                 </div>
-            @endforelse
+            @endif
         </div>
     </div>
 </x-app-layout>
