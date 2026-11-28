@@ -211,10 +211,12 @@ class KegiatanManualController extends Controller
     {
         $validated = $request->validate([
             'kode_rekening' => 'nullable|string|max:50',
+            'search' => 'nullable|string|max:100',
             'per_page' => 'nullable|in:25,50,100,all',
         ]);
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
         $kodeRekening = $validated['kode_rekening'] ?? null;
+        $search = trim($validated['search'] ?? '');
         $perPage = $validated['per_page'] ?? '25';
 
         $koreks = Korek::whereHas('komponenManuals', function ($query) use ($schoolId) {
@@ -228,6 +230,14 @@ class KegiatanManualController extends Controller
                     $korekQuery->where('kode', $kodeRekening);
                 });
             })
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($searchQuery) use ($search) {
+                    $searchQuery->where('id_komponen', 'like', '%'.$search.'%')
+                        ->orWhere('nama', 'like', '%'.$search.'%')
+                        ->orWhere('spesifikasi', 'like', '%'.$search.'%')
+                        ->orWhere('satuan', 'like', '%'.$search.'%');
+                });
+            })
             ->orderBy('nama');
 
         $isPaginated = $perPage !== 'all';
@@ -235,7 +245,7 @@ class KegiatanManualController extends Controller
             ? $komponenQuery->paginate((int) $perPage)->withQueryString()
             : $komponenQuery->get();
 
-        return view('kegiatan.komponen', compact('koreks', 'komponen', 'kodeRekening', 'perPage', 'isPaginated'));
+        return view('kegiatan.komponen', compact('koreks', 'komponen', 'kodeRekening', 'search', 'perPage', 'isPaginated'));
     }
 
     public function storeKomponen(\Illuminate\Http\Request $request, $id)

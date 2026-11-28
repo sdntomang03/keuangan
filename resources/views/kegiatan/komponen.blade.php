@@ -18,7 +18,7 @@
                 class="flex flex-col gap-4 sm:flex-row sm:items-end">
                 <div class="flex-1">
                     <label for="kode_rekening" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
-                        Filter Kode Rekening
+                        Kode Rekening
                     </label>
                     <select id="kode_rekening" name="kode_rekening"
                         class="block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
@@ -29,6 +29,14 @@
                         </option>
                         @endforeach
                     </select>
+                </div>
+                <div class="flex-1">
+                    <label for="search" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
+                        Cari Komponen
+                    </label>
+                    <input id="search" name="search" type="search" value="{{ $search }}"
+                        placeholder="Nama, spesifikasi, satuan, atau ID"
+                        class="block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
                 </div>
                 <div class="sm:w-48">
                     <label for="per_page" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
@@ -83,7 +91,7 @@
                         @empty
                         <tr>
                             <td colspan="5" class="px-5 py-10 text-center text-sm text-slate-500">
-                                Tidak ada komponen untuk kode rekening yang dipilih.
+                                Tidak ada komponen yang cocok dengan pencarian atau filter.
                             </td>
                         </tr>
                         @endforelse

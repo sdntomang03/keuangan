@@ -78,6 +78,14 @@ class RencanaKomponenTest extends TestCase
 
         $this->get(route('rencana.komponen', [
             'kode_rekening' => '5.1.01',
+            'search' => 'Terpilih 26',
+        ]))
+            ->assertOk()
+            ->assertSee('Komponen Terpilih 26')
+            ->assertDontSee('Komponen Terpilih 01');
+
+        $this->get(route('rencana.komponen', [
+            'kode_rekening' => '5.1.01',
             'per_page' => 'all',
         ]))
             ->assertOk()
