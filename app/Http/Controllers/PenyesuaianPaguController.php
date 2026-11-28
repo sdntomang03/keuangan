@@ -503,8 +503,9 @@ class PenyesuaianPaguController extends Controller
 
         $volumeAkbBulanan = $this->getVolumeAkbBulanan($anggaran->id, $komponen);
         $realisasiBulanan = $this->getVolumeRealisasiBulanan($anggaran->id, $komponen);
+        $paguRealisasiBulanan = $this->getPaguRealisasiBulanan($anggaran->id, $komponen);
 
-        $komponen->each(function (Rkas $item) use ($volumeAkbBulanan, $realisasiBulanan) {
+        $komponen->each(function (Rkas $item) use ($volumeAkbBulanan, $realisasiBulanan, $paguRealisasiBulanan) {
             $item->volume_akb = $this->normalisasiVolumeBulanan(
                 $volumeAkbBulanan->get($item->idblrinci, collect())
             );
@@ -512,6 +513,9 @@ class PenyesuaianPaguController extends Controller
                 $item->volume_akb,
                 $realisasiBulanan->get($item->idblrinci, collect())
             );
+            $item->pagu_realisasi = collect(range(1, 12))->mapWithKeys(fn (int $bulan) => [
+                $bulan => (float) ($paguRealisasiBulanan->get($item->idblrinci)?->get($bulan)->pagu_realisasi ?? 0),
+            ]);
         });
 
         return view('rkas.penyesuaian-pagu-hasil', [
@@ -582,6 +586,7 @@ class PenyesuaianPaguController extends Controller
         $volumeAkbBulanan = $this->getVolumeAkbBulanan($anggaran->id, $komponen);
         $paguAkbBulanan = $this->getPaguAkbBulanan($anggaran->id, $komponen);
         $realisasiBulanan = $this->getVolumeRealisasiBulanan($anggaran->id, $komponen);
+        $paguRealisasiBulanan = $this->getPaguRealisasiBulanan($anggaran->id, $komponen);
         $volumePerubahan = $validated['volume'];
 
         foreach ($komponen as $item) {
@@ -596,11 +601,33 @@ class PenyesuaianPaguController extends Controller
 
             $volumeAkb = $this->normalisasiVolumeBulanan($volumeAkbBulanan->get($item->idblrinci, collect()));
             $volumeTersisa = $this->hitungVolumeTersisa($volumeAkb, $realisasiBulanan->get($item->idblrinci, collect()));
+            $ppnPersen = (float) $item->totalpajak > 0 ? self::TARIF_PAJAK : 0;
+            $hargaSatuan = (float) $item->hargasatuan;
+            $nominalAkb = $paguAkbBulanan->get($item->idblrinci, collect());
+            $paguRealisasi = $paguRealisasiBulanan->get($item->idblrinci, collect());
             $totalVolumeAwal = 0;
             $totalVolumeSetelah = 0;
             foreach (range(1, 12) as $bulan) {
+                $volumeSetelahTersedia = (float) $inputBulanan[$bulan];
                 $totalVolumeAwal += $volumeTersisa[$bulan];
-                $totalVolumeSetelah += (float) $inputBulanan[$bulan];
+                $totalVolumeSetelah += $volumeSetelahTersedia;
+
+                $paguAwal = (float) ($nominalAkb->get($bulan)->nominal_awal
+                    ?? $volumeAkb[$bulan] * $hargaSatuan * (1 + $ppnPersen / 100));
+                $paguSetelah = $this->hitungPaguSetelahPenyesuaian(
+                    $paguAwal,
+                    $volumeTersisa[$bulan],
+                    $volumeSetelahTersedia,
+                    $hargaSatuan,
+                    $ppnPersen
+                );
+                $paguSudahDirealisasi = (float) ($paguRealisasi->get($bulan)->pagu_realisasi ?? 0);
+
+                if ($paguSetelah < round($paguSudahDirealisasi, 2)) {
+                    throw ValidationException::withMessages([
+                        "volume.{$item->id}" => "Pagu bulan {$bulan} untuk {$item->namakomponen} tidak boleh kurang dari pagu yang sudah direalisasi (Rp".number_format($paguSudahDirealisasi, 0, ',', '.').').',
+                    ]);
+                }
             }
 
             if ($totalVolumeSetelah > $totalVolumeAwal) {
@@ -621,12 +648,19 @@ class PenyesuaianPaguController extends Controller
             $snapshotKomponen = [];
             $rincianKomponenBerubah = [];
             foreach (range(1, 12) as $bulan) {
-                $volumeAwal = round((float) $volumeTersisa[$bulan], 2);
-                $volumeSetelah = round((float) $volumePerubahan[$item->id][$bulan], 2);
+                $volumeTersediaAwal = round((float) $volumeTersisa[$bulan], 2);
+                $volumeTersediaSetelah = round((float) $volumePerubahan[$item->id][$bulan], 2);
                 $qtyAwal = round((float) $volumeAkb[$bulan], 2);
                 $paguAwal = (float) ($nominalAkb->get($bulan)->nominal_awal
                     ?? $qtyAwal * $hargaSatuan * (1 + $ppnPersen / 100));
-                $paguAkhir = round($volumeSetelah * $hargaSatuan * (1 + $ppnPersen / 100), 2);
+                $volumeSetelah = round($qtyAwal + $volumeTersediaSetelah - $volumeTersediaAwal, 2);
+                $paguAkhir = $this->hitungPaguSetelahPenyesuaian(
+                    $paguAwal,
+                    $volumeTersediaAwal,
+                    $volumeTersediaSetelah,
+                    $hargaSatuan,
+                    $ppnPersen
+                );
                 $snapshotKomponen[] = [
                     'idblrinci' => $item->idblrinci,
                     'namakomponen' => $item->namakomponen,
@@ -640,7 +674,7 @@ class PenyesuaianPaguController extends Controller
                     'ppn_persen' => $ppnPersen,
                 ];
 
-                $volumeSelisih = round($volumeAwal - $volumeSetelah, 2);
+                $volumeSelisih = round($volumeTersediaAwal - $volumeTersediaSetelah, 2);
                 if ($volumeSelisih === 0.0) {
                     continue;
                 }
@@ -653,8 +687,8 @@ class PenyesuaianPaguController extends Controller
                     'satuan' => $item->satuan,
                     'bulan' => $bulan,
                     'harga_satuan' => $hargaSatuan,
-                    'volume_awal' => $volumeAwal,
-                    'volume_setelah' => $volumeSetelah,
+                    'volume_awal' => $volumeTersediaAwal,
+                    'volume_setelah' => $volumeTersediaSetelah,
                     'volume_selisih' => $volumeSelisih,
                     'ppn_persen' => $ppnPersen,
                     'nominal_selisih' => $nominalSelisih,
@@ -756,6 +790,21 @@ class PenyesuaianPaguController extends Controller
             ->map(fn ($items) => $items->keyBy('bulan'));
     }
 
+    private function getPaguRealisasiBulanan(int $anggaranId, $komponen)
+    {
+        return BelanjaRinci::query()
+            ->select('idblrinci', 'bulan')
+            ->selectRaw('SUM(belanja_rincis.total_bruto) as pagu_realisasi')
+            ->whereIn('idblrinci', $komponen->pluck('idblrinci'))
+            ->whereHas('belanja', fn ($query) => $query
+                ->where('anggaran_id', $anggaranId)
+                ->where('status', 'posted'))
+            ->groupBy('idblrinci', 'bulan')
+            ->get()
+            ->groupBy('idblrinci')
+            ->map(fn ($items) => $items->keyBy('bulan'));
+    }
+
     private function getVolumeAkbBulanan(int $anggaranId, $komponen)
     {
         $volumeRinci = AkbRinci::query()
@@ -823,6 +872,19 @@ class PenyesuaianPaguController extends Controller
 
             return [$bulan => max(0, $volumePagu - $volumeRealisasi)];
         });
+    }
+
+    private function hitungPaguSetelahPenyesuaian(
+        float $paguAwal,
+        float $volumeTersediaAwal,
+        float $volumeTersediaSetelah,
+        float $hargaSatuan,
+        float $ppnPersen
+    ): float {
+        return round(max(
+            0,
+            $paguAwal + ($volumeTersediaSetelah - $volumeTersediaAwal) * $hargaSatuan * (1 + $ppnPersen / 100)
+        ), 2);
     }
 
     private function bulanDariTriwulan(array $triwulan): ?array

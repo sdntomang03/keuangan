@@ -77,6 +77,10 @@
                                 <span class="mt-0.5 block text-sm font-semibold text-gray-800 dark:text-gray-100">
                                     {{ number_format($item->volume_tersisa->get($bulan, 0), 2, ',', '.') }} {{ $item->satuan }}
                                 </span>
+                                <span class="mt-2 block text-xs text-gray-500 dark:text-gray-400">Pagu sudah direalisasi</span>
+                                <span class="mt-0.5 block text-sm font-semibold text-gray-800 dark:text-gray-100">
+                                    Rp{{ number_format($item->pagu_realisasi->get($bulan, 0), 0, ',', '.') }}
+                                </span>
                                 <span class="mt-2 block text-xs font-semibold text-indigo-700 dark:text-indigo-300">Volume setelah penyesuaian</span>
                                 <input type="number" min="0"
                                     step="0.01" required value="{{ $item->volume_tersisa->get($bulan, 0) }}"

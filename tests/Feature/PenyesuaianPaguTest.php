@@ -337,6 +337,8 @@ class PenyesuaianPaguTest extends TestCase
         ])
             ->assertOk()
             ->assertSee('Bulan 1')
+            ->assertSee('Pagu sudah direalisasi')
+            ->assertSee('Rp200')
             ->assertSee('name="kegiatan" value="'.$kegiatan->idbl.'"', false)
             ->assertViewHas('twDipilih', fn ($tw) => $tw === [1, 3])
             ->assertDontSee('Komponen Kegiatan Lain')
@@ -374,7 +376,7 @@ class PenyesuaianPaguTest extends TestCase
             $rkas->id => array_replace(array_fill(1, 12, 0), [1 => 3, 2 => 3, 7 => 4, 9 => 4]),
             $rkasTanpaPpn->id => array_replace(array_fill(1, 12, 0), [1 => 4]),
         ];
-        $volume[$rkas->id][1] = 2;
+        $volume[$rkas->id][1] = 1;
         $volume[$rkas->id][7] = 0;
         $volume[$rkas->id][11] = 4;
         $volume[$rkasTanpaPpn->id][1] = 1;
@@ -401,6 +403,29 @@ class PenyesuaianPaguTest extends TestCase
         $this->assertDatabaseCount('penyesuaian_pagus', 0);
         $this->assertDatabaseCount('penyesuaian_pagu_rincis', 0);
 
+        BelanjaRinci::create([
+            'belanja_id' => $belanja->id,
+            'idblrinci' => $rkas->idblrinci,
+            'namakomponen' => $rkas->namakomponen,
+            'harga_satuan' => 100,
+            'volume' => 1,
+            'bulan' => 1,
+            'total_bruto' => 100,
+        ]);
+        $volumeMelebihiPaguRealisasi = $volume;
+        $volumeMelebihiPaguRealisasi[$rkas->id][1] = 0;
+        $this->post(route('rkas.penyesuaian-pagu.simpan'), [
+            'jenis' => 'pergeseran',
+            'komponen' => [$rkas->id, $rkasTanpaPpn->id],
+            'volume' => $volumeMelebihiPaguRealisasi,
+        ])->assertSessionHasErrors("volume.{$rkas->id}");
+        $this->post(route('rkas.penyesuaian-pagu.simpan'), [
+            'jenis' => 'perubahan',
+            'komponen' => [$rkas->id, $rkasTanpaPpn->id],
+            'volume' => $volumeMelebihiPaguRealisasi,
+        ])->assertSessionHasErrors("volume.{$rkas->id}");
+        $this->assertDatabaseCount('penyesuaian_pagus', 0);
+
         $headerPenyesuaian = PenyesuaianPagu::create([
             'anggaran_id' => $anggaran->id,
             'user_id' => $user->id,
@@ -426,8 +451,8 @@ class PenyesuaianPaguTest extends TestCase
             'penyesuaian_pagu_id' => $headerPenyesuaian->id,
             'idblrinci' => $rkas->idblrinci,
             'bulan' => 1,
-            'volume_awal' => 3,
-            'volume_setelah' => 2,
+            'volume_awal' => 2,
+            'volume_setelah' => 1,
             'volume_selisih' => 1,
             'ppn_persen' => 12,
             'nominal_selisih' => 100,
@@ -465,6 +490,15 @@ class PenyesuaianPaguTest extends TestCase
         ]);
         $this->assertDatabaseCount('penyesuaian_pagu_rincis', 4);
         $this->assertDatabaseCount('penyesuaian_pagu_bulanans', 24);
+        $this->assertDatabaseHas('penyesuaian_pagu_bulanans', [
+            'penyesuaian_pagu_id' => $headerPenyesuaian->id,
+            'idblrinci' => $rkas->idblrinci,
+            'bulan' => 1,
+            'qty_awal' => 5,
+            'qty_akhir' => 4,
+            'pagu_awal' => 500,
+            'pagu_akhir' => 388,
+        ]);
         $this->assertDatabaseHas('penyesuaian_pagu_bulanans', [
             'penyesuaian_pagu_id' => $headerPenyesuaian->id,
             'idblrinci' => $rkas->idblrinci,
@@ -531,7 +565,9 @@ class PenyesuaianPaguTest extends TestCase
                 $bulanKomponenUji = $komponenBerubah->get('KOMP-1')['bulan']->keyBy('nomor');
 
                 return $bulanKomponenUji->get(1)['qty_awal'] === 5.0
-                    && $bulanKomponenUji->get(1)['qty_perubahan'] === 2.0
+                    && $bulanKomponenUji->get(1)['qty_perubahan'] === 4.0
+                    && $bulanKomponenUji->get(1)['pagu_awal'] === 500.0
+                    && $bulanKomponenUji->get(1)['pagu_akhir'] === 388.0
                     && $bulanKomponenUji->get(7)['qty_awal'] === 4.0
                     && $bulanKomponenUji->get(7)['qty_perubahan'] === 0.0
                     && $bulanKomponenUji->get(7)['pagu_awal'] === 400.0
