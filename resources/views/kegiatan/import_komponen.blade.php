@@ -4,7 +4,7 @@
             <h2 class="text-2xl font-bold text-slate-800 dark:text-white uppercase tracking-tight">
                 Import Master Komponen (JSON)
             </h2>
-            <p class="text-sm text-slate-500 font-medium mt-1">Sistem akan otomatis mencocokkan Uraian Rekening dengan
+            <p class="text-sm text-slate-500 font-medium mt-1">Sistem akan mencocokkan kode atau uraian rekening dengan
                 database Korek Anda.</p>
         </div>
 
@@ -74,7 +74,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
                             </svg>
-                            Struktur JSON yang Diharapkan
+                            Struktur JSON yang Didukung
                         </h4>
 
                         <div
@@ -98,6 +98,29 @@
                         <p class="text-xs text-slate-500 mt-3 italic">* Catatan: Anda juga bisa mengunggah Array JSON
                             <code>[ { ... }, { ... } ]</code> yang berisi banyak kode rekening sekaligus.
                         </p>
+                        <p class="text-xs text-slate-500 mt-2">Format ekspor yang membungkus rekening dalam properti
+                            <code>data</code> dengan daftar <code>komponen</code> juga didukung.</p>
+                        <div
+                            class="mt-3 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-800 p-4">
+                            <pre class="text-xs text-amber-400 font-mono whitespace-pre overflow-x-auto">{
+    "tahun": 2027,
+    "data": [
+        {
+            "idakun": "4784",
+            "rekening": "5.1.02.01.01.0012 Belanja Bahan-Bahan Lainnya",
+            "komponen": [
+                {
+                    "idkomponen": "2",
+                    "namakomponen": "Pasir",
+                    "spek": "Abu Batu",
+                    "satuan": "M3",
+                    "harga": "261100"
+                }
+            ]
+        }
+    ]
+}</pre>
+                        </div>
                     </div>
                 </div>
 

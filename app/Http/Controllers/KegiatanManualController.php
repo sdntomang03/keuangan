@@ -365,17 +365,36 @@ class KegiatanManualController extends Controller
                     throw new \Exception('Format file JSON tidak valid pada file: '.$file->getClientOriginalName());
                 }
 
-                // Jika JSON berupa 1 objek tunggal, bungkus menjadi array
-                if (isset($data['kode_rekening'])) {
+                if (isset($data['data']) && is_array($data['data'])) {
+                    $data = $data['data'];
+                }
+
+                // Jika JSON berupa satu rekening tunggal, bungkus menjadi array.
+                if (isset($data['kode_rekening']) || isset($data['rekening'])) {
                     $data = [$data];
                 }
 
                 // Looping data rekening di dalam file tersebut
                 foreach ($data as $grupRekening) {
-                    $uraianRekening = $grupRekening['uraian_rekening'] ?? '';
-                    $kodeRekening = $grupRekening['kode_rekening'] ?? '';
+                    if (! is_array($grupRekening)) {
+                        throw new \Exception('Format data rekening tidak valid pada file: '.$file->getClientOriginalName());
+                    }
 
-                    $korek = \App\Models\Korek::where('uraian_singkat', $uraianRekening)->first();
+                    $rekening = str_replace("\xC2\xA0", ' ', trim((string) ($grupRekening['rekening'] ?? '')));
+                    $uraianRekening = trim((string) ($grupRekening['uraian_rekening'] ?? ''));
+                    $kodeRekening = trim((string) ($grupRekening['kode_rekening'] ?? ''));
+
+                    if ($rekening !== '' && preg_match('/^([0-9]+(?:\.[0-9]+)*)\s+(.+)$/u', $rekening, $matches)) {
+                        $kodeRekening = $kodeRekening ?: $matches[1];
+                        $uraianRekening = $uraianRekening ?: trim($matches[2]);
+                    } elseif ($uraianRekening === '') {
+                        $uraianRekening = $rekening;
+                    }
+
+                    $korek = $kodeRekening !== ''
+                        ? Korek::where('kode', $kodeRekening)->first()
+                        : null;
+                    $korek = $korek ?: Korek::where('uraian_singkat', $uraianRekening)->first();
 
                     if (! $korek) {
                         $korekNotFound[] = $kodeRekening.' - '.$uraianRekening;
@@ -383,19 +402,29 @@ class KegiatanManualController extends Controller
                         continue; // Lanjut ke rekening berikutnya
                     }
 
-                    if (isset($grupRekening['daftar_komponen']) && is_array($grupRekening['daftar_komponen'])) {
-                        foreach ($grupRekening['daftar_komponen'] as $komp) {
+                    $daftarKomponen = $grupRekening['daftar_komponen'] ?? $grupRekening['komponen'] ?? [];
+                    if (is_array($daftarKomponen)) {
+                        foreach ($daftarKomponen as $komp) {
+                            if (! is_array($komp)) {
+                                throw new \Exception('Format data komponen tidak valid pada rekening: '.$kodeRekening);
+                            }
+
+                            $idKomponen = trim((string) ($komp['id_komponen'] ?? $komp['idkomponen'] ?? ''));
+                            if ($idKomponen === '') {
+                                throw new \Exception('ID komponen tidak ditemukan pada rekening: '.$kodeRekening);
+                            }
+
                             \App\Models\KomponenManual::updateOrCreate(
                                 [
                                     'school_id' => $schoolId,
-                                    'id_komponen' => trim($komp['id_komponen']),
+                                    'id_komponen' => $idKomponen,
                                 ],
                                 [
                                     'korek_id' => $korek->id,
-                                    'nama' => trim($komp['nama'] ?? '-'),
-                                    'spesifikasi' => trim($komp['spesifikasi'] ?? null),
-                                    'satuan' => trim($komp['satuan'] ?? null),
-                                    'harga' => str_replace(['.', ','], '', $komp['harga'] ?? 0),
+                                    'nama' => trim((string) ($komp['nama'] ?? $komp['namakomponen'] ?? '-')),
+                                    'spesifikasi' => trim((string) ($komp['spesifikasi'] ?? $komp['spek'] ?? '')),
+                                    'satuan' => trim((string) ($komp['satuan'] ?? '')),
+                                    'harga' => str_replace(['.', ','], '', (string) ($komp['harga'] ?? 0)),
                                 ]
                             );
                             $countTotal++;
