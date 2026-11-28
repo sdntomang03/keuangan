@@ -1,10 +1,16 @@
 <x-manual-layout>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
-        <div class="mb-8">
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">Dashboard Perencanaan
-            </h1>
-            <p class="text-slate-500 text-sm mt-1">Ringkasan data perencanaan keuangan SDN Tomang 03 Pagi.</p>
+        <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">Dashboard Perencanaan
+                </h1>
+                <p class="text-slate-500 text-sm mt-1">Ringkasan data perencanaan keuangan SDN Tomang 03 Pagi.</p>
+            </div>
+            <a href="{{ route('rencana.komponen') }}"
+                class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+                Lihat Komponen
+            </a>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
@@ -68,7 +74,7 @@
                     class="p-5 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50">
                     <h3 class="text-sm font-bold text-slate-800 dark:text-white uppercase">Rekapitulasi per Sumber Dana
                     </h3>
-                    <a href="{{ route('laporan.index') }}"
+                    <a href="{{ route('rencana.laporan.index') }}"
                         class="text-xs font-bold text-indigo-600 hover:text-indigo-700">Lihat Laporan &rarr;</a>
                 </div>
                 <div class="p-0">
@@ -111,7 +117,7 @@
                     class="p-5 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50">
                     <h3 class="text-sm font-bold text-slate-800 dark:text-white uppercase">Aktivitas Perencanaan
                         Terakhir</h3>
-                    <a href="{{ route('kegiatan.index') }}"
+                    <a href="{{ route('rencana.kegiatan.index') }}"
                         class="text-xs font-bold text-indigo-600 hover:text-indigo-700">Semua Kegiatan &rarr;</a>
                 </div>
                 <div class="p-0">
@@ -133,7 +139,7 @@
                                 <div class="flex-shrink-0 text-right">
                                     <p class="text-[11px] font-medium text-slate-400">{{
                                         $kgt->updated_at->diffForHumans() }}</p>
-                                    <a href="{{ route('kegiatan.tambah_komponen', $kgt->id) }}"
+                                    <a href="{{ route('rencana.kegiatan.tambah_komponen', $kgt->id) }}"
                                         class="inline-block mt-2 px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-bold rounded-md transition-colors">
                                         Isi Rincian
                                     </a>

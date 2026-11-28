@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Models\KomponenManual;
+use App\Models\Korek;
 
 class KegiatanManualController extends Controller
 {
@@ -198,11 +200,37 @@ class KegiatanManualController extends Controller
     {
         $schoolId = auth()->user()->sekolah_id;
 
-        $komponen = \App\Models\KomponenManual::where('school_id', $schoolId)
+        $komponen = KomponenManual::where('school_id', $schoolId)
             ->where('korek_id', $request->korek_id)
             ->get();
 
         return response()->json($komponen);
+    }
+
+    public function komponen(Request $request)
+    {
+        $validated = $request->validate([
+            'kode_rekening' => 'nullable|string|max:50',
+        ]);
+        $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
+        $kodeRekening = $validated['kode_rekening'] ?? null;
+
+        $koreks = Korek::whereHas('komponenManuals', function ($query) use ($schoolId) {
+            $query->where('school_id', $schoolId);
+        })->orderBy('kode')->get();
+
+        $komponen = KomponenManual::with('korek')
+            ->where('school_id', $schoolId)
+            ->when($kodeRekening, function ($query) use ($kodeRekening) {
+                $query->whereHas('korek', function ($korekQuery) use ($kodeRekening) {
+                    $korekQuery->where('kode', $kodeRekening);
+                });
+            })
+            ->orderBy('nama')
+            ->paginate(25)
+            ->withQueryString();
+
+        return view('kegiatan.komponen', compact('koreks', 'komponen', 'kodeRekening'));
     }
 
     public function storeKomponen(\Illuminate\Http\Request $request, $id)
@@ -544,7 +572,7 @@ class KegiatanManualController extends Controller
 
             \Illuminate\Support\Facades\DB::commit();
 
-            return redirect()->route('kegiatan.index')
+            return redirect()->route('rencana.kegiatan.index')
                 ->with('success', "Berhasil menambahkan $count kegiatan baru sekaligus.");
 
         } catch (\Exception $e) {

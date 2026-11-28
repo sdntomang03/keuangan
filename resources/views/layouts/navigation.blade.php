@@ -264,7 +264,7 @@
 
             {{-- Perencanaan --}}
             <div class="mt-4 pt-2 border-t border-gray-100 dark:border-gray-700">
-                <a href="{{ route('perencanaan.dashboard') }}"
+                <a href="{{ route('rencana.dashboard') }}"
                     class="flex items-center px-3 py-2.5 text-sm font-bold rounded-lg border transition-all duration-300 {{ request()->routeIs('perencanaan.*', 'kegiatan.*') ? 'bg-indigo-50 border-indigo-200 text-indigo-700 shadow-sm' : 'border-gray-200 text-gray-700 hover:border-indigo-300 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800' }}">
                     <div class="relative flex items-center justify-center mr-3">
                         <svg class="w-5 h-5 {{ request()->routeIs('perencanaan.*', 'kegiatan.*') ? 'text-indigo-600' : 'text-gray-400' }}"

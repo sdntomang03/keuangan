@@ -1,7 +1,7 @@
 <x-manual-layout>
     <div class="max-w-7xl mx-auto">
         <nav class="flex mb-4 text-xs font-semibold uppercase tracking-widest text-slate-400">
-            <a href="{{ route('kegiatan.index') }}" class="hover:text-indigo-600 transition-colors">Daftar Kegiatan</a>
+            <a href="{{ route('rencana.kegiatan.index') }}" class="hover:text-indigo-600 transition-colors">Daftar Kegiatan</a>
             <span class="mx-2">/</span>
             <span class="text-slate-600 dark:text-slate-300">Rincian RKAS</span>
         </nav>
@@ -53,7 +53,7 @@
 
                 <div class="flex flex-row items-center gap-3 mt-2 md:mt-0">
 
-                    <a href="{{ route('kegiatan.rekonsiliasi', $kegiatan->id) }}"
+                    <a href="{{ route('rencana.kegiatan.rekonsiliasi', $kegiatan->id) }}"
                         class="inline-flex items-center px-4 py-2.5 bg-violet-500 hover:bg-violet-400 text-white rounded-lg text-sm font-bold shadow-md transition-all hover:-translate-y-0.5 border border-violet-400">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -62,7 +62,7 @@
                         Rekonsiliasi
                     </a>
 
-                    <a href="{{ route('kegiatan.index') }}"
+                    <a href="{{ route('rencana.kegiatan.index') }}"
                         class="px-4 py-2.5 bg-indigo-700/50 hover:bg-indigo-800 border border-indigo-500 text-indigo-50 rounded-lg text-sm font-bold shadow-sm transition-colors">
                         &larr; Kembali
                     </a>
@@ -114,7 +114,7 @@
                         class="text-xs font-bold text-rose-500 hover:underline">&larr; Kembali</button>
                 </div>
 
-                <form action="{{ route('kegiatan.store_komponen', $kegiatan->id) }}" method="POST" id="form-multi">
+                <form action="{{ route('rencana.kegiatan.store_komponen', $kegiatan->id) }}" method="POST" id="form-multi">
                     @csrf
 
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm mb-6">
@@ -209,7 +209,7 @@
                     class="text-xs font-bold text-rose-500 hover:underline">Batal Edit</button>
             </h3>
 
-            <form action="{{ route('kegiatan.update_multi_komponen', $kegiatan->id) }}" method="POST"
+            <form action="{{ route('rencana.kegiatan.update_multi_komponen', $kegiatan->id) }}" method="POST"
                 id="form-edit-multi">
                 @csrf
                 @method('PUT')
@@ -361,7 +361,7 @@
                             <td class="px-5 py-4 text-sm font-bold text-emerald-600 text-right">{{
                                 number_format($rkas->total_akhir, 0, ',', '.') }}</td>
                             <td class="px-5 py-4 text-center text-sm font-medium">
-                                <form action="{{ route('kegiatan.destroy_komponen', [$kegiatan->id, $rkas->id]) }}"
+                                <form action="{{ route('rencana.kegiatan.destroy_komponen', [$kegiatan->id, $rkas->id]) }}"
                                     method="POST" onsubmit="return confirm('Yakin ingin menghapus komponen ini?');">
                                     @csrf @method('DELETE')
                                     <button type="submit"
@@ -442,7 +442,7 @@
             </div>
         </div>
     </div>
-    <form id="form-hapus-multi" action="{{ route('kegiatan.destroy_multi_komponen', $kegiatan->id) }}" method="POST"
+    <form id="form-hapus-multi" action="{{ route('rencana.kegiatan.destroy_multi_komponen', $kegiatan->id) }}" method="POST"
         class="hidden">
         @csrf
         @method('DELETE')
@@ -503,7 +503,7 @@
             }
             document.getElementById('empty_state_modal').classList.add('hidden'); document.getElementById('search_container').classList.remove('hidden'); document.getElementById('table_wrapper').classList.remove('hidden');
             document.getElementById('tbody_komponen').innerHTML = `<tr><td colspan="4" class="text-center py-8">Memuat data...</td></tr>`;
-            fetch(`/api/komponen-by-korek?korek_id=${this.value}`).then(res => res.json()).then(data => { allKomponenData = data; renderTable(data); });
+            fetch(`/rencana/api/komponen-by-korek?korek_id=${this.value}`).then(res => res.json()).then(data => { allKomponenData = data; renderTable(data); });
         });
 
         document.getElementById('search_komponen').addEventListener('input', function(e) {
@@ -546,7 +546,7 @@
             if(ids.length === 0) return;
             Swal.fire({title: 'Mengecek Database...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             try {
-                let res = await fetch(`/kegiatan/${idKegiatan}/cek-komponen-duplikat`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }, body: JSON.stringify({ komponen_ids: ids }) });
+                let res = await fetch(`/rencana/kegiatan/${idKegiatan}/cek-komponen-duplikat`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }, body: JSON.stringify({ komponen_ids: ids }) });
                 let result = await res.json();
                 Swal.close();
                 if (result.is_duplicate) {

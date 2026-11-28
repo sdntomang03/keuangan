@@ -180,13 +180,17 @@ Route::middleware(['permission:view-anggaran|kelola-anggaran|input-belanja'])->g
     Route::get('/arkas/komponen', [ArkasController::class, 'komponen'])->name('arkas.komponen');
     Route::get('/arkas/data', [ArkasController::class, 'getData'])->name('arkas.data');
 
-    // Kegiatan Manual (Read Only)
-    Route::get('/kegiatan', [KegiatanManualController::class, 'daftarKegiatan'])->name('kegiatan.index');
-    Route::get('/sumber-dana', [KegiatanManualController::class, 'indexSumberDana'])->name('sumber_dana.index');
-    Route::get('/laporan/laporan-rkas', [KegiatanManualController::class, 'rekapAnggaran'])->name('laporan.index');
-    Route::get('/perencanaan/dashboard', [KegiatanManualController::class, 'dashboard'])->name('perencanaan.dashboard');
-    Route::get('/api/komponen-by-korek', [KegiatanManualController::class, 'getKomponenByKorek'])->name('api.komponen_by_korek');
-    Route::get('/ajax/sub-programs', [KegiatanManualController::class, 'getSubPrograms'])->name('ajax.sub_programs');
+    // Perencanaan (Read Only)
+    Route::prefix('rencana')->name('rencana.')->group(function () {
+        Route::get('/kegiatan', [KegiatanManualController::class, 'daftarKegiatan'])->name('kegiatan.index');
+        Route::get('/sumber-dana', [KegiatanManualController::class, 'indexSumberDana'])->name('sumber_dana.index');
+        Route::get('/laporan/laporan-rkas', [KegiatanManualController::class, 'rekapAnggaran'])->name('laporan.index');
+        Route::get('/dashboard', [KegiatanManualController::class, 'dashboard'])->name('dashboard');
+        Route::get('/komponen', [KegiatanManualController::class, 'komponen'])->name('komponen');
+        Route::get('/api/komponen-by-korek', [KegiatanManualController::class, 'getKomponenByKorek'])->name('api.komponen_by_korek');
+        Route::get('/ajax/sub-programs', [KegiatanManualController::class, 'getSubPrograms'])->name('ajax.sub_programs');
+    });
+    Route::redirect('/perencanaan/dashboard', '/rencana/dashboard')->name('perencanaan.dashboard');
 });
 
 // =========================================================================
@@ -276,24 +280,26 @@ Route::middleware(['permission:kelola-anggaran'])->group(function () {
     });
 
     // Perencanaan Manual
-    Route::get('/kegiatan/import', [KegiatanManualController::class, 'createImport'])->name('kegiatan.import');
-    Route::post('/kegiatan/import', [KegiatanManualController::class, 'storeImport'])->name('manual.import.kegiatan');
-    Route::post('/sumber-dana', [KegiatanManualController::class, 'storeSumberDana'])->name('sumber_dana.store');
+    Route::prefix('rencana')->name('rencana.')->group(function () {
+        Route::get('/kegiatan/import', [KegiatanManualController::class, 'createImport'])->name('kegiatan.import');
+        Route::post('/kegiatan/import', [KegiatanManualController::class, 'storeImport'])->name('manual.import.kegiatan');
+        Route::post('/sumber-dana', [KegiatanManualController::class, 'storeSumberDana'])->name('sumber_dana.store');
 
-    Route::get('/kegiatan/create', [KegiatanManualController::class, 'create'])->name('kegiatan.create');
-    Route::post('/kegiatan/store', [KegiatanManualController::class, 'store'])->name('kegiatan.store');
-    Route::get('/kegiatan/{id}/tambah-komponen', [KegiatanManualController::class, 'tambahKomponen'])->name('kegiatan.tambah_komponen');
-    Route::post('/kegiatan/{id}/tambah-komponen', [KegiatanManualController::class, 'storeKomponen'])->name('kegiatan.store_komponen');
-    Route::delete('/kegiatan/{kegiatan_id}/komponen/{rkas_id}', [KegiatanManualController::class, 'destroyKomponen'])->name('kegiatan.destroy_komponen');
-    Route::post('/kegiatan/{id}/cek-komponen-duplikat', [KegiatanManualController::class, 'checkKomponenDuplicate'])->name('kegiatan.cek_komponen');
-    Route::put('/kegiatan/{id}/update-multi-komponen', [KegiatanManualController::class, 'updateMultiKomponen'])->name('kegiatan.update_multi_komponen');
-    Route::delete('/kegiatan/{id}/komponen-multi', [KegiatanManualController::class, 'destroyMultiKomponen'])->name('kegiatan.destroy_multi_komponen');
-    Route::delete('/kegiatan/{id}', [KegiatanManualController::class, 'destroy'])->name('kegiatan.destroy');
-    Route::match(['get', 'post'], '/kegiatan/{id}/rekonsiliasi', [KegiatanManualController::class, 'rekonsiliasi'])->name('kegiatan.rekonsiliasi');
-    Route::match(['get', 'post'], '/kegiatan/cek-json', [KegiatanManualController::class, 'cekJson'])->name('kegiatan.cek_json');
+        Route::get('/kegiatan/create', [KegiatanManualController::class, 'create'])->name('kegiatan.create');
+        Route::post('/kegiatan/store', [KegiatanManualController::class, 'store'])->name('kegiatan.store');
+        Route::get('/kegiatan/{id}/tambah-komponen', [KegiatanManualController::class, 'tambahKomponen'])->name('kegiatan.tambah_komponen');
+        Route::post('/kegiatan/{id}/tambah-komponen', [KegiatanManualController::class, 'storeKomponen'])->name('kegiatan.store_komponen');
+        Route::delete('/kegiatan/{kegiatan_id}/komponen/{rkas_id}', [KegiatanManualController::class, 'destroyKomponen'])->name('kegiatan.destroy_komponen');
+        Route::post('/kegiatan/{id}/cek-komponen-duplikat', [KegiatanManualController::class, 'checkKomponenDuplicate'])->name('kegiatan.cek_komponen');
+        Route::put('/kegiatan/{id}/update-multi-komponen', [KegiatanManualController::class, 'updateMultiKomponen'])->name('kegiatan.update_multi_komponen');
+        Route::delete('/kegiatan/{id}/komponen-multi', [KegiatanManualController::class, 'destroyMultiKomponen'])->name('kegiatan.destroy_multi_komponen');
+        Route::delete('/kegiatan/{id}', [KegiatanManualController::class, 'destroy'])->name('kegiatan.destroy');
+        Route::match(['get', 'post'], '/kegiatan/{id}/rekonsiliasi', [KegiatanManualController::class, 'rekonsiliasi'])->name('kegiatan.rekonsiliasi');
+        Route::match(['get', 'post'], '/kegiatan/cek-json', [KegiatanManualController::class, 'cekJson'])->name('kegiatan.cek_json');
 
-    Route::get('/komponen/', [KegiatanManualController::class, 'createImportKomponen'])->name('komponen.import');
-    Route::post('/komponen/import', [KegiatanManualController::class, 'storeImportKomponen'])->name('komponen.import.store');
+        Route::get('/komponen/import', [KegiatanManualController::class, 'createImportKomponen'])->name('komponen.import');
+        Route::post('/komponen/import', [KegiatanManualController::class, 'storeImportKomponen'])->name('komponen.import.store');
+    });
 });
 
 // =========================================================================

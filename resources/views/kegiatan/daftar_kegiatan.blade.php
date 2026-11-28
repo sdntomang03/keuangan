@@ -132,7 +132,7 @@
 
                             <td class="px-6 py-4">
                                 <div class="flex items-center justify-center gap-2">
-                                    <a href="{{ route('kegiatan.tambah_komponen', $item->id) }}" title="Susun RKAS"
+                                    <a href="{{ route('rencana.kegiatan.tambah_komponen', $item->id) }}" title="Susun RKAS"
                                         class="inline-flex items-center p-2 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-md hover:bg-indigo-600 hover:text-white transition-all shadow-sm">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -141,7 +141,7 @@
                                         </svg>
                                     </a>
 
-                                    <form action="{{ route('kegiatan.destroy', $item->id) }}" method="POST"
+                                    <form action="{{ route('rencana.kegiatan.destroy', $item->id) }}" method="POST"
                                         onsubmit="return confirm('Apakah Anda yakin ingin menghapus kegiatan ini? Semua rincian RKAS di dalamnya juga akan terhapus.');">
                                         @csrf
                                         @method('DELETE')
@@ -193,7 +193,7 @@
                     </button>
                 </div>
 
-                <form action="{{ route('kegiatan.store') }}" method="POST">
+                <form action="{{ route('rencana.kegiatan.store') }}" method="POST">
                     @csrf
                     <div class="px-6 py-5 space-y-4">
                         <div>
@@ -263,7 +263,7 @@
                     </div>`;
 
                 if (programId) {
-                    fetch(`/ajax/sub-programs?program_id=${programId}`)
+                    fetch(`/rencana/ajax/sub-programs?program_id=${programId}`)
                         .then(response => response.json())
                         .then(data => {
                             subProgramContainer.innerHTML = '';

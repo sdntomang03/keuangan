@@ -13,7 +13,7 @@
                     <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 uppercase mb-4">Tambah Sumber Dana
                     </h3>
 
-                    <form action="{{ route('sumber_dana.store') }}" method="POST" class="space-y-4">
+                    <form action="{{ route('rencana.sumber_dana.store') }}" method="POST" class="space-y-4">
                         @csrf
                         <div>
                             <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Kode</label>

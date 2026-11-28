@@ -38,7 +38,7 @@
 
         <div
             class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
-            <form action="{{ route('manual.import.kegiatan') }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ route('rencana.manual.import.kegiatan') }}" method="POST" enctype="multipart/form-data">
                 @csrf
 
                 <div class="p-6 md:p-8 space-y-8">

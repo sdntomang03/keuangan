@@ -10,7 +10,7 @@
                     konsolidasi anggaran antar unit sekolah.</p>
             </div>
             <div class="flex gap-3">
-                <a href="{{ route('kegiatan.index') }}"
+                <a href="{{ route('rencana.kegiatan.index') }}"
                     class="px-4 py-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-lg text-sm font-bold shadow-sm transition-colors flex items-center">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -23,7 +23,7 @@
 
         <div
             class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-8 transition-all hover:border-indigo-300">
-            <form action="{{ route('kegiatan.cek_json') }}" method="POST" enctype="multipart/form-data"
+            <form action="{{ route('rencana.kegiatan.cek_json') }}" method="POST" enctype="multipart/form-data"
                 class="flex flex-col md:flex-row items-end gap-5">
                 @csrf
                 <div class="flex-1 w-full">

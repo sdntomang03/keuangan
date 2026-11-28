@@ -5,12 +5,12 @@
                 <h2 class="text-2xl font-bold text-slate-800 uppercase tracking-tight">Rekonsiliasi Data Dinas</h2>
                 <p class="text-sm text-slate-500">Mencocokkan rincian kegiatan dengan file JSON resmi.</p>
             </div>
-            <a href="{{ route('kegiatan.tambah_komponen', $kegiatan->id) }}"
+            <a href="{{ route('rencana.kegiatan.tambah_komponen', $kegiatan->id) }}"
                 class="text-sm font-bold text-indigo-600 hover:underline">&larr; Kembali ke Rincian</a>
         </div>
 
         <div class="bg-white p-6 rounded-xl border-2 border-dashed border-slate-300 mb-8 text-center">
-            <form action="{{ route('kegiatan.rekonsiliasi', $kegiatan->id) }}" method="POST"
+            <form action="{{ route('rencana.kegiatan.rekonsiliasi', $kegiatan->id) }}" method="POST"
                 enctype="multipart/form-data" class="max-w-md mx-auto">
                 @csrf
                 <label class="block text-sm font-bold text-slate-700 mb-4">Pilih File JSON dari Dinas</label>
