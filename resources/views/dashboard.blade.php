@@ -149,7 +149,7 @@
                     <div class="space-y-3 bg-gray-50 dark:bg-gray-700/30 rounded-2xl p-4 relative z-10">
                         {{-- Counter Animation untuk Rupiah --}}
                         <div class="flex justify-between items-center">
-                            <span class="text-sm text-gray-500 dark:text-gray-400">Total Harga</span>
+                            <span class="text-sm text-gray-500 dark:text-gray-400">Total Pagu</span>
                             <span class="text-base font-bold text-gray-800 dark:text-gray-200 counter-currency"
                                 data-target="{{ $stats['harga_bos'] ?? 0 }}">Rp 0</span>
                         </div>
@@ -200,7 +200,7 @@
                     <div class="space-y-3 bg-gray-50 dark:bg-gray-700/30 rounded-2xl p-4 relative z-10">
                         {{-- Counter Animation untuk Rupiah --}}
                         <div class="flex justify-between items-center">
-                            <span class="text-sm text-gray-500 dark:text-gray-400">Total Harga</span>
+                            <span class="text-sm text-gray-500 dark:text-gray-400">Total Pagu</span>
                             <span class="text-base font-bold text-gray-800 dark:text-gray-200 counter-currency"
                                 data-target="{{ $stats['harga_bop'] ?? 0 }}">Rp 0</span>
                         </div>
