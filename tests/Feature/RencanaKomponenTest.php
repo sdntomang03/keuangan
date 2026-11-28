@@ -30,17 +30,19 @@ class RencanaKomponenTest extends TestCase
             'uraian_singkat' => 'Belanja Barang',
         ]);
 
-        KomponenManual::create([
-            'school_id' => 101,
-            'korek_id' => $rekeningSatu->id,
-            'id_komponen' => 'KOMP-1',
-            'nama' => 'Komponen Terpilih',
-            'harga' => 10000,
-        ]);
+        foreach (range(1, 26) as $number) {
+            KomponenManual::create([
+                'school_id' => 101,
+                'korek_id' => $rekeningSatu->id,
+                'id_komponen' => 'KOMP-'.$number,
+                'nama' => sprintf('Komponen Terpilih %02d', $number),
+                'harga' => 10000,
+            ]);
+        }
         KomponenManual::create([
             'school_id' => 101,
             'korek_id' => $rekeningDua->id,
-            'id_komponen' => 'KOMP-2',
+            'id_komponen' => 'KOMP-REKENING-2',
             'nama' => 'Komponen Rekening Lain',
             'harga' => 20000,
         ]);
@@ -55,7 +57,26 @@ class RencanaKomponenTest extends TestCase
         $this->actingAs($user)
             ->get(route('rencana.komponen', ['kode_rekening' => '5.1.01']))
             ->assertOk()
-            ->assertSee('Komponen Terpilih')
+            ->assertSee('Komponen Terpilih 01')
+            ->assertDontSee('Komponen Terpilih 26')
+            ->assertDontSee('Komponen Rekening Lain')
+            ->assertDontSee('Komponen Sekolah Lain');
+
+        $this->get(route('rencana.komponen', [
+            'kode_rekening' => '5.1.01',
+            'per_page' => '25',
+            'page' => 2,
+        ]))
+            ->assertOk()
+            ->assertSee('Komponen Terpilih 26')
+            ->assertDontSee('Komponen Terpilih 01');
+
+        $this->get(route('rencana.komponen', [
+            'kode_rekening' => '5.1.01',
+            'per_page' => 'all',
+        ]))
+            ->assertOk()
+            ->assertSee('Komponen Terpilih 26')
             ->assertDontSee('Komponen Rekening Lain')
             ->assertDontSee('Komponen Sekolah Lain');
 

@@ -30,6 +30,18 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="sm:w-48">
+                    <label for="per_page" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
+                        Jumlah ditampilkan
+                    </label>
+                    <select id="per_page" name="per_page"
+                        class="block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
+                        <option value="25" @selected($perPage === '25')>25 per halaman</option>
+                        <option value="50" @selected($perPage === '50')>50 per halaman</option>
+                        <option value="100" @selected($perPage === '100')>100 per halaman</option>
+                        <option value="all" @selected($perPage === 'all')>Semua komponen</option>
+                    </select>
+                </div>
                 <div class="flex gap-2">
                     <button type="submit"
                         class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
@@ -79,7 +91,7 @@
                     </tbody>
                 </table>
             </div>
-            @if($komponen->hasPages())
+            @if($isPaginated && $komponen->hasPages())
             <div class="border-t border-slate-200 px-5 py-4 dark:border-slate-700">
                 {{ $komponen->links() }}
             </div>

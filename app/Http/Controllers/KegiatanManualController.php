@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use App\Models\KomponenManual;
 use App\Models\Korek;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class KegiatanManualController extends Controller
 {
@@ -211,26 +211,31 @@ class KegiatanManualController extends Controller
     {
         $validated = $request->validate([
             'kode_rekening' => 'nullable|string|max:50',
+            'per_page' => 'nullable|in:25,50,100,all',
         ]);
         $schoolId = auth()->user()->sekolah_id ?? auth()->user()->school_id;
         $kodeRekening = $validated['kode_rekening'] ?? null;
+        $perPage = $validated['per_page'] ?? '25';
 
         $koreks = Korek::whereHas('komponenManuals', function ($query) use ($schoolId) {
             $query->where('school_id', $schoolId);
         })->orderBy('kode')->get();
 
-        $komponen = KomponenManual::with('korek')
+        $komponenQuery = KomponenManual::with('korek')
             ->where('school_id', $schoolId)
             ->when($kodeRekening, function ($query) use ($kodeRekening) {
                 $query->whereHas('korek', function ($korekQuery) use ($kodeRekening) {
                     $korekQuery->where('kode', $kodeRekening);
                 });
             })
-            ->orderBy('nama')
-            ->paginate(25)
-            ->withQueryString();
+            ->orderBy('nama');
 
-        return view('kegiatan.komponen', compact('koreks', 'komponen', 'kodeRekening'));
+        $isPaginated = $perPage !== 'all';
+        $komponen = $isPaginated
+            ? $komponenQuery->paginate((int) $perPage)->withQueryString()
+            : $komponenQuery->get();
+
+        return view('kegiatan.komponen', compact('koreks', 'komponen', 'kodeRekening', 'perPage', 'isPaginated'));
     }
 
     public function storeKomponen(\Illuminate\Http\Request $request, $id)
