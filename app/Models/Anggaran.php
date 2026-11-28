@@ -13,6 +13,7 @@ class Anggaran extends Model
         'tahun',
         'singkatan',
         'is_aktif', // aktif/nonaktif
+        'jenis_penyesuaian_pagu',
     ];
 
     public function sekolah(): BelongsTo

@@ -82,7 +82,27 @@ class PenyesuaianPaguController extends Controller
             ))
             ->groupBy(fn (Rkas $komponen) => $komponen->idbl ?: 'tanpa-kegiatan-'.$komponen->id);
 
-        return view('rkas.penyesuaian-pagu', compact('anggaran', 'komponenPerKegiatan', 'daftarKegiatan', 'daftarKeterangan', 'kegiatanDipilih', 'keteranganDipilih', 'twDipilih', 'twAktif', 'komponenSudahDisesuaikan'));
+        $jenisPenyesuaian = $anggaran->jenis_penyesuaian_pagu;
+
+        return view('rkas.penyesuaian-pagu', compact('anggaran', 'komponenPerKegiatan', 'daftarKegiatan', 'daftarKeterangan', 'kegiatanDipilih', 'keteranganDipilih', 'twDipilih', 'twAktif', 'komponenSudahDisesuaikan', 'jenisPenyesuaian'));
+    }
+
+    public function simpanJenisPenyesuaian(Request $request)
+    {
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return redirect()->route('sekolah.index')->with('error', 'Silakan tentukan Anggaran Aktif terlebih dahulu.');
+        }
+
+        $validated = $request->validate([
+            'jenis_penyesuaian_pagu' => ['required', Rule::in(['pergeseran', 'perubahan'])],
+        ]);
+
+        $anggaran->jenis_penyesuaian_pagu = $validated['jenis_penyesuaian_pagu'];
+        $anggaran->save();
+
+        return redirect()->route('rkas.penyesuaian-pagu', $request->only(['kegiatan', 'keterangan', 'tw']))
+            ->with('success', 'Jenis penyesuaian untuk anggaran ini berhasil disimpan.');
     }
 
     public function daftar(Request $request)
@@ -522,8 +542,12 @@ class PenyesuaianPaguController extends Controller
             return redirect()->route('sekolah.index')->with('error', 'Silakan tentukan Anggaran Aktif terlebih dahulu.');
         }
 
+        $jenis = $anggaran->jenis_penyesuaian_pagu;
+        if (! in_array($jenis, ['pergeseran', 'perubahan'], true)) {
+            throw ValidationException::withMessages(['jenis' => 'Tentukan dan simpan jenis penyesuaian untuk anggaran aktif terlebih dahulu.']);
+        }
+
         $request->validate([
-            'jenis' => ['required', Rule::in(['pergeseran', 'perubahan'])],
             'kegiatan' => [
                 'nullable',
                 'string',
@@ -591,7 +615,7 @@ class PenyesuaianPaguController extends Controller
             'anggaran' => $anggaran,
             'komponen' => $komponen,
             'tarifPajak' => self::TARIF_PAJAK,
-            'jenis' => $request->input('jenis'),
+            'jenis' => $jenis,
             'kegiatanDipilih' => $request->input('kegiatan'),
             'keteranganDipilih' => (string) $request->input('keterangan', ''),
             'twDipilih' => $twDipilih,
@@ -619,8 +643,12 @@ class PenyesuaianPaguController extends Controller
             return redirect()->route('sekolah.index')->with('error', 'Silakan tentukan Anggaran Aktif terlebih dahulu.');
         }
 
+        $jenis = $anggaran->jenis_penyesuaian_pagu;
+        if (! in_array($jenis, ['pergeseran', 'perubahan'], true)) {
+            throw ValidationException::withMessages(['jenis' => 'Tentukan dan simpan jenis penyesuaian untuk anggaran aktif terlebih dahulu.']);
+        }
+
         $validated = $request->validate([
-            'jenis' => ['required', Rule::in(['pergeseran', 'perubahan'])],
             'kegiatan' => [
                 'nullable',
                 'string',
@@ -799,7 +827,7 @@ class PenyesuaianPaguController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($anggaran, $validated, $rincianBerubah, $snapshotBerubah, $twAktif) {
+            DB::transaction(function () use ($anggaran, $jenis, $rincianBerubah, $snapshotBerubah, $twAktif) {
                 Anggaran::query()
                     ->whereKey($anggaran->id)
                     ->lockForUpdate()
@@ -820,7 +848,7 @@ class PenyesuaianPaguController extends Controller
 
                 $penyesuaian = PenyesuaianPagu::query()
                     ->where('anggaran_id', $anggaran->id)
-                    ->where('jenis', $validated['jenis'])
+                    ->where('jenis', $jenis)
                     ->where('tw', $twAktif)
                     ->lockForUpdate()
                     ->first();
@@ -829,7 +857,7 @@ class PenyesuaianPaguController extends Controller
                     $penyesuaian = PenyesuaianPagu::create([
                         'anggaran_id' => $anggaran->id,
                         'user_id' => auth()->id(),
-                        'jenis' => $validated['jenis'],
+                        'jenis' => $jenis,
                         'tw' => $twAktif,
                     ]);
                 }

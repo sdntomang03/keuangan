@@ -10,9 +10,21 @@
 
     <div class="py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+            @if (session('success'))
+                <div class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800 dark:border-green-800 dark:bg-green-900/30 dark:text-green-200">
+                    {{ session('success') }}
+                </div>
+            @endif
             <div class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-100">
-                Pilih jenis penyesuaian dan komponen yang akan disesuaikan. Nilai pagu dan realisasi yang ditampilkan adalah akumulasi satu tahun anggaran aktif. Data yang disimpan hanya berupa catatan, tidak mengubah tabel RKAS.
+                Jenis penyesuaian yang tersimpan untuk anggaran ini:
+                <strong>{{ $jenisPenyesuaian ? ucfirst($jenisPenyesuaian) : 'Belum ditentukan' }}</strong>.
+                Nilai pagu dan realisasi yang ditampilkan adalah akumulasi satu tahun anggaran aktif. Data yang disimpan hanya berupa catatan, tidak mengubah tabel RKAS.
             </div>
+            @unless ($jenisPenyesuaian)
+                <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-100">
+                    Jenis penyesuaian harus ditentukan dan disimpan terlebih dahulu sebelum komponen dapat diproses.
+                </div>
+            @endunless
 
             @if (session('success'))
                 <div class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800 dark:border-green-800 dark:bg-green-900/30 dark:text-green-200">
@@ -84,13 +96,39 @@
                 </form>
 
                 <div class="rounded-xl bg-white p-5 shadow-sm dark:bg-gray-800">
-                    <label for="jenis" class="mb-2 block text-sm font-bold text-gray-700 dark:text-gray-200">Jenis penyesuaian</label>
-                    <select id="jenis" name="jenis" form="penyesuaian-pagu-form" required
-                        class="w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
-                        <option value="">Pilih pergeseran atau perubahan</option>
-                        <option value="pergeseran" {{ old('jenis') === 'pergeseran' ? 'selected' : '' }}>Pergeseran</option>
-                        <option value="perubahan" {{ old('jenis') === 'perubahan' ? 'selected' : '' }}>Perubahan</option>
-                    </select>
+                    @can('kelola-anggaran')
+                        <form action="{{ route('rkas.penyesuaian-pagu.jenis') }}" method="POST" class="space-y-3">
+                            @csrf
+                            @if ($kegiatanDipilih)
+                                <input type="hidden" name="kegiatan" value="{{ $kegiatanDipilih }}">
+                            @endif
+                            @if ($keteranganDipilih !== '')
+                                <input type="hidden" name="keterangan" value="{{ $keteranganDipilih }}">
+                            @endif
+                            @foreach ($twDipilih as $tw)
+                                <input type="hidden" name="tw[]" value="{{ $tw }}">
+                            @endforeach
+                            <label for="jenis-penyesuaian" class="block text-sm font-bold text-gray-700 dark:text-gray-200">
+                                Jenis penyesuaian untuk anggaran ini
+                            </label>
+                            <select id="jenis-penyesuaian" name="jenis_penyesuaian_pagu" required
+                                class="w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                <option value="">Pilih jenis</option>
+                                <option value="pergeseran" {{ old('jenis_penyesuaian_pagu', $jenisPenyesuaian) === 'pergeseran' ? 'selected' : '' }}>Pergeseran</option>
+                                <option value="perubahan" {{ old('jenis_penyesuaian_pagu', $jenisPenyesuaian) === 'perubahan' ? 'selected' : '' }}>Perubahan</option>
+                            </select>
+                            <button type="submit"
+                                class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
+                                Simpan Jenis Penyesuaian
+                            </button>
+                        </form>
+                    @else
+                        <p class="text-sm text-gray-700 dark:text-gray-200">
+                            Jenis penyesuaian anggaran:
+                            <strong>{{ $jenisPenyesuaian ? ucfirst($jenisPenyesuaian) : 'Belum ditentukan' }}</strong>.
+                            Hubungi pengguna dengan hak kelola-anggaran untuk mengubahnya.
+                        </p>
+                    @endcan
                 </div>
             </div>
 
@@ -199,7 +237,7 @@
                                     class="rounded-lg border border-indigo-300 px-5 py-2.5 text-sm font-bold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-700 dark:text-indigo-300 dark:hover:bg-gray-700">
                                     Lihat Catatan Penyesuaian
                                 </a>
-                                <button type="submit" :disabled="selected.length === 0"
+                                <button type="submit" :disabled="selected.length === 0 || @js(! $jenisPenyesuaian)"
                                     class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
                                     Proses Penyesuaian
                                 </button>

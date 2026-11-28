@@ -31,7 +31,6 @@
             @else
             <div>
             @endcan
-                <input type="hidden" name="jenis" value="{{ $jenis }}">
                 @if ($kegiatanDipilih)
                     <input type="hidden" name="kegiatan" value="{{ $kegiatanDipilih }}">
                 @endif

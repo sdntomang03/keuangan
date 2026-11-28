@@ -83,13 +83,33 @@ class PenyesuaianPaguTest extends TestCase
         $user->givePermissionTo(['view-anggaran', 'kelola-anggaran']);
         $this->actingAs($user);
 
+        $this->get(route('rkas.penyesuaian-pagu'))
+            ->assertOk()
+            ->assertSee('Belum ditentukan');
         $this->post(route('rkas.penyesuaian-pagu.proses'), [
-            'jenis' => 'perubahan',
+            'tw' => [4],
+            'komponen' => [$rkas->id],
+        ])->assertSessionHasErrors('jenis');
+        $this->post(route('rkas.penyesuaian-pagu.jenis'), [
+            'jenis_penyesuaian_pagu' => 'perubahan',
+        ])->assertRedirect(route('rkas.penyesuaian-pagu'))
+            ->assertSessionHas('success');
+        $this->assertDatabaseHas('anggarans', [
+            'id' => $anggaran->id,
+            'jenis_penyesuaian_pagu' => 'perubahan',
+        ]);
+        $this->get(route('rkas.penyesuaian-pagu'))
+            ->assertOk()
+            ->assertSee('value="perubahan" selected', false)
+            ->assertDontSee('name="jenis"', false);
+
+        $this->post(route('rkas.penyesuaian-pagu.proses'), [
             'tw' => [4],
             'komponen' => [$rkas->id],
         ])
             ->assertOk()
             ->assertSee('action="'.route('rkas.penyesuaian-pagu.simpan').'" method="POST"', false)
+            ->assertSee('Jenis Perubahan.')
             ->assertSee('Batas minimum pagu direkap per triwulan, bukan per bulan.')
             ->assertSee('name="volume['.$rkas->id.'][10]"', false)
             ->assertSee('name="volume['.$rkas->id.'][11]"', false);
@@ -126,12 +146,15 @@ class PenyesuaianPaguTest extends TestCase
         ]);
 
         $this->post(route('rkas.penyesuaian-pagu.simpan'), [
-            'jenis' => 'perubahan',
             'tw' => [4],
             'komponen' => [$rkas->id],
             'volume' => [$rkas->id => $volume],
         ])->assertSessionHas('success');
 
+        $this->assertDatabaseHas('penyesuaian_pagus', [
+            'anggaran_id' => $anggaran->id,
+            'jenis' => 'perubahan',
+        ]);
         $this->assertDatabaseCount('penyesuaian_pagu_rincis', 2);
         $this->assertDatabaseHas('penyesuaian_pagu_rincis', [
             'idblrinci' => $rkas->idblrinci,
@@ -340,6 +363,7 @@ class PenyesuaianPaguTest extends TestCase
             'singkatan' => 'BOS',
             'nama_anggaran' => 'BOS 2026',
             'is_aktif' => true,
+            'jenis_penyesuaian_pagu' => 'pergeseran',
         ]);
         $kegiatan = Kegiatan::create([
             'idbl' => 'KEG-1',
