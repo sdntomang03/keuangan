@@ -52,6 +52,28 @@ class RealisasiController extends Controller
         return view('realisasi.komponen', compact('dataRkas', 'anggaran', 'sekolah', 'periode', 'periodeText'));
     }
 
+    public function pdfKomponen(Request $request)
+    {
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return redirect()->route('sekolah.index')->with('error', 'Pilih Anggaran Aktif.');
+        }
+
+        $sekolah = auth()->user()->sekolah;
+        $periode = $request->get('periode', ['tahun']);
+        $parsed = $this->parsePeriodeFilter($periode);
+        $dataRkas = $this->realisasiService->getRekapRkas($anggaran->id, $parsed['bulanArray'])
+            ->groupBy(['idbl', 'kodeakun']);
+        $namaFile = $this->namaFilePdf('Realisasi_Per_Komponen', $anggaran, $parsed['periodeText']);
+
+        return Pdf::loadView('realisasi.pdf_komponen', [
+            'dataRkas' => $dataRkas,
+            'anggaran' => $anggaran,
+            'sekolah' => $sekolah,
+            'periodeText' => $parsed['periodeText'],
+        ])->setPaper('a4', 'landscape')->download($namaFile);
+    }
+
     public function korek(Request $request)
     {
         $anggaran = $request->anggaran_data;
@@ -60,21 +82,7 @@ class RealisasiController extends Controller
         }
 
         $sekolah = auth()->user()->sekolah;
-        $legacyTw = $request->input('tw');
-        $legacyTw = is_string($legacyTw) ? $legacyTw : null;
-        $periode = $request->input('periode', $legacyTw
-            ? [$legacyTw === 'tahun' ? 'tahun' : 'tw'.$legacyTw]
-            : ['tahun']);
-        $periode = is_array($periode) ? $periode : [$periode];
-        $periode = array_values(array_intersect(
-            array_filter($periode, 'is_string'),
-            ['tahun', 'tw1', 'tw2', 'tw3', 'tw4']
-        ));
-        if (empty($periode)) {
-            $periode = ['tahun'];
-        } elseif (in_array('tahun', $periode, true)) {
-            $periode = ['tahun'];
-        }
+        $periode = $this->normalizeKorekPeriode($request);
 
         $parsed = $this->parsePeriodeFilter($periode);
         $periodeText = $parsed['periodeText'];
@@ -85,6 +93,30 @@ class RealisasiController extends Controller
             ->groupBy(['idbl', 'kodeakun']);
 
         return view('realisasi.korek', compact('dataRkas', 'anggaran', 'periode', 'periodeText', 'persenPpn', 'sekolah'));
+    }
+
+    public function pdfKorek(Request $request)
+    {
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return redirect()->route('sekolah.index')->with('error', 'Pilih Anggaran Aktif.');
+        }
+
+        $sekolah = auth()->user()->sekolah;
+        $periode = $this->normalizeKorekPeriode($request);
+        $parsed = $this->parsePeriodeFilter($periode);
+        $persenPpn = DasarPajak::where('nama_pajak', 'PPN')->value('persen') ?? 11;
+        $dataRkas = $this->realisasiService->getRekapRkas($anggaran->id, $parsed['bulanArray'], true, $persenPpn)
+            ->groupBy(['idbl', 'kodeakun']);
+        $namaFile = $this->namaFilePdf('Realisasi_Per_Korek', $anggaran, $parsed['periodeText']);
+
+        return Pdf::loadView('realisasi.pdf_korek', [
+            'dataRkas' => $dataRkas,
+            'anggaran' => $anggaran,
+            'sekolah' => $sekolah,
+            'periodeText' => $parsed['periodeText'],
+            'persenPpn' => $persenPpn,
+        ])->setPaper('a4', 'landscape')->download($namaFile);
     }
 
     public function jenisBelanja(Request $request)
@@ -121,6 +153,69 @@ class RealisasiController extends Controller
             'dataRkas', 'rekapJenisBelanja', 'anggaran', 'sekolah', 'periode', 'periodeText',
             'grandTotalAnggaran', 'grandTotalRealisasi', 'grandTotalSisa', 'grandPersen'
         ));
+    }
+
+    public function pdfJenisBelanja(Request $request)
+    {
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return redirect()->route('sekolah.index')->with('error', 'Pilih Anggaran Aktif.');
+        }
+
+        $sekolah = auth()->user()->sekolah;
+        $periode = $this->normalizeJenisBelanjaPeriode($request);
+        $parsed = $this->parsePeriodeFilter($periode);
+        $persenPpn = DasarPajak::where('nama_pajak', 'PPN')->value('persen') ?? 11;
+        $rawData = $this->realisasiService->getRekapRkas($anggaran->id, $parsed['bulanArray'], true, $persenPpn);
+        $rekapJenisBelanja = $this->rekapJenisBelanja($rawData);
+        $dataRkas = $rawData->groupBy([
+            fn ($item) => strtoupper($item->korek->jenis_belanja ?? 'BELUM DIATUR'),
+            'kodeakun',
+        ]);
+        $grandTotalAnggaran = $rawData->sum('total_anggaran');
+        $grandTotalRealisasi = $rawData->sum('total_realisasi');
+        $grandTotalSisa = $grandTotalAnggaran - $grandTotalRealisasi;
+        $grandPersen = $grandTotalAnggaran > 0 ? ($grandTotalRealisasi / $grandTotalAnggaran) * 100 : 0;
+        $periodeText = $parsed['periodeText'];
+        $namaFile = $this->namaFilePdf('Realisasi_Per_Jenis_Belanja', $anggaran, $parsed['periodeText']);
+
+        return Pdf::loadView('realisasi.pdf_jenis_belanja', compact(
+            'dataRkas', 'rekapJenisBelanja', 'anggaran', 'sekolah', 'periodeText',
+            'grandTotalAnggaran', 'grandTotalRealisasi', 'grandTotalSisa', 'grandPersen'
+        ))->setPaper('a4', 'landscape')->download($namaFile);
+    }
+
+    private function normalizeKorekPeriode(Request $request): array
+    {
+        $legacyTw = $request->input('tw');
+        $legacyTw = is_string($legacyTw) ? $legacyTw : null;
+        $periode = $request->input('periode', $legacyTw
+            ? [$legacyTw === 'tahun' ? 'tahun' : 'tw'.$legacyTw]
+            : ['tahun']);
+        $periode = is_array($periode) ? $periode : [$periode];
+        $periode = array_values(array_intersect(
+            array_filter($periode, 'is_string'),
+            ['tahun', 'tw1', 'tw2', 'tw3', 'tw4']
+        ));
+
+        if (empty($periode) || in_array('tahun', $periode, true)) {
+            return ['tahun'];
+        }
+
+        return $periode;
+    }
+
+    private function namaFilePdf(string $judul, $anggaran, string $periode): string
+    {
+        $namaPeriode = str_replace([' ', ','], ['_', ''], $periode);
+        $namaAnggaran = trim((string) $anggaran->singkatan);
+        $tahun = (string) $anggaran->tahun;
+        if (str_ends_with($namaAnggaran, $tahun)) {
+            $namaAnggaran = trim(substr($namaAnggaran, 0, -strlen($tahun)));
+        }
+        $filename = "{$judul}_{$namaAnggaran}_{$tahun}_{$namaPeriode}.pdf";
+
+        return preg_replace('/[^A-Za-z0-9._-]/', '_', $filename);
     }
 
     public function exportJenisBelanja(Request $request)

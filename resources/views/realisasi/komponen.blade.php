@@ -164,14 +164,14 @@
                         </svg>
                         EXCEL
                     </a>
-                    <button onclick="window.print()"
+                    <a href="{{ route('realisasi.komponen.pdf', ['periode' => $periode]) }}"
                         class="bg-gray-800 text-white px-6 py-2 rounded-lg text-sm font-bold flex items-center hover:bg-black transition shadow-md w-full md:w-auto justify-center">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-width="2"
                                 d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                         </svg>
-                        CETAK
-                    </button>
+                        UNDUH PDF
+                    </a>
                 </div>
             </div>
 

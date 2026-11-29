@@ -95,6 +95,15 @@
                     </svg>
                     Export Excel
                 </a>
+                <a href="{{ route('realisasi.jenis-belanja.pdf', ['periode' => $periode]) }}"
+                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-gray-800 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-gray-900">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h10a2 2 0 012 2v12a2 2 0 01-2 2z">
+                        </path>
+                    </svg>
+                    Unduh PDF
+                </a>
             </div>
 
             <div class="mb-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">

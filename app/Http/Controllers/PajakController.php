@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Bku;
 use App\Models\Pajak;
 use App\Models\Sekolah;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -126,7 +127,33 @@ class PajakController extends Controller
                 ->with('error', 'Silakan pilih Anggaran Aktif terlebih dahulu.');
         }
 
-        // 2. Gunakan triwulan aktif sebagai filter awal, namun izinkan pilihan tahunan.
+        $periode = $this->periodeRekap($request);
+        $data = $this->dataRekap($anggaran, $periode);
+
+        return view('pajak.rekap', array_merge($data, compact('anggaran', 'periode')));
+    }
+
+    public function pdfRekap(Request $request)
+    {
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return redirect()->route('sekolah.index')
+                ->with('error', 'Silakan pilih Anggaran Aktif terlebih dahulu.');
+        }
+
+        $periode = $this->periodeRekap($request);
+        $sekolah = auth()->user()->sekolah;
+        $namaFile = 'Rekap_Pajak_'.$anggaran->singkatan.'_'.$anggaran->tahun.'_'.$periode.'.pdf';
+        $namaFile = preg_replace('/[^A-Za-z0-9._-]/', '_', $namaFile);
+
+        return Pdf::loadView('pajak.pdf_rekap', array_merge(
+            $this->dataRekap($anggaran, $periode),
+            compact('anggaran', 'periode', 'sekolah')
+        ))->setPaper('a4', 'portrait')->download($namaFile);
+    }
+
+    private function periodeRekap(Request $request): string
+    {
         $sekolah = Sekolah::find(auth()->user()->sekolah_id);
         $triwulanAktif = (int) filter_var($sekolah->triwulan_aktif ?? 1, FILTER_SANITIZE_NUMBER_INT);
         if ($triwulanAktif < 1 || $triwulanAktif > 4) {
@@ -135,10 +162,12 @@ class PajakController extends Controller
 
         $pilihanPeriode = ['tahun', 'tw1', 'tw2', 'tw3', 'tw4'];
         $periode = $request->query('periode', 'tw'.$triwulanAktif);
-        if (! in_array($periode, $pilihanPeriode, true)) {
-            $periode = 'tw'.$triwulanAktif;
-        }
 
+        return in_array($periode, $pilihanPeriode, true) ? $periode : 'tw'.$triwulanAktif;
+    }
+
+    private function dataRekap($anggaran, string $periode): array
+    {
         $periodeText = [
             'tahun' => 'Tahunan (Semua Triwulan)',
             'tw1' => 'Triwulan I (Jan-Mar)',
@@ -147,7 +176,6 @@ class PajakController extends Controller
             'tw4' => 'Triwulan IV (Okt-Des)',
         ][$periode];
 
-        // 3. Ambil data pajak sesuai anggaran dan periode yang dipilih.
         $pajaks = Pajak::with(['masterPajak'])
             ->whereHas('belanja', function ($query) use ($anggaran, $periode) {
                 $query->where('anggaran_id', $anggaran->id)
@@ -157,13 +185,10 @@ class PajakController extends Controller
             })
             ->get();
 
-        // 4. Kelompokkan dan hitung rekapitulasi per jenis pajak
         $rekap = [];
 
         foreach ($pajaks as $pajak) {
-            $jenisPajak = $pajak->masterPajak->nama_pajak; // Contoh: 'PPN', 'PPh 21', dll
-
-            // Inisialisasi array jika jenis pajak belum ada di rekap
+            $jenisPajak = $pajak->masterPajak->nama_pajak;
             if (! isset($rekap[$jenisPajak])) {
                 $rekap[$jenisPajak] = [
                     'nama_pajak' => $jenisPajak,
@@ -173,22 +198,18 @@ class PajakController extends Controller
                 ];
             }
 
-            // Tambahkan nominal jika sudah dipungut (diterima)
             if ($pajak->is_terima) {
                 $rekap[$jenisPajak]['dipungut'] += $pajak->nominal;
-
-                // Jika belum disetor, maka masuk ke sisa
                 if (! $pajak->is_setor) {
                     $rekap[$jenisPajak]['sisa'] += $pajak->nominal;
                 }
             }
 
-            // Tambahkan nominal jika sudah disetor
             if ($pajak->is_setor) {
                 $rekap[$jenisPajak]['disetor'] += $pajak->nominal;
             }
         }
 
-        return view('pajak.rekap', compact('rekap', 'anggaran', 'periode', 'periodeText'));
+        return compact('rekap', 'periodeText');
     }
 }

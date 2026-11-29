@@ -142,11 +142,15 @@ Route::middleware(['permission:view-anggaran|kelola-anggaran|input-belanja'])->g
     Route::get('/sts', [StsController::class, 'index'])->name('sts.index');
     Route::get('/pajak/siap-setor', [PajakController::class, 'siapSetor'])->name('pajak.siap-setor');
     Route::get('/pajak/rekap', [PajakController::class, 'rekap'])->name('pajak.rekap');
+    Route::get('/pajak/rekap/pdf', [PajakController::class, 'pdfRekap'])->name('pajak.rekap.pdf');
 
     // Realisasi & Rekap
     Route::get('/realisasi/komponen', [RealisasiController::class, 'komponen'])->name('realisasi.komponen');
+    Route::get('/realisasi/komponen/pdf', [RealisasiController::class, 'pdfKomponen'])->name('realisasi.komponen.pdf');
     Route::get('/realisasi/korek', [RealisasiController::class, 'korek'])->name('realisasi.korek');
+    Route::get('/realisasi/korek/pdf', [RealisasiController::class, 'pdfKorek'])->name('realisasi.korek.pdf');
     Route::get('/realisasi/jenis-belanja', [RealisasiController::class, 'jenisBelanja'])->name('realisasi.jenis-belanja');
+    Route::get('/realisasi/jenis-belanja/pdf', [RealisasiController::class, 'pdfJenisBelanja'])->name('realisasi.jenis-belanja.pdf');
     Route::get('/realisasi/jenis-belanja/export', [RealisasiController::class, 'exportJenisBelanja'])->name('realisasi.jenis-belanja.export');
     Route::get('/realisasi/komponen/export', [RealisasiController::class, 'exportKomponen'])->name('realisasi.komponen.export');
     Route::get('/realisasi/laporan-spj', [RealisasiController::class, 'viewLaporanSpj'])->name('realisasi.spj.view');

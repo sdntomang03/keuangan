@@ -92,7 +92,11 @@ class RealisasiJenisBelanjaTest extends TestCase
         }
         $this->mock(RealisasiService::class, function ($mock) use ($anggaran, $items) {
             $mock->shouldReceive('getRekapRkas')
-                ->times(3)
+                ->times(2)
+                ->with($anggaran->id, [1, 2, 3])
+                ->andReturn($items);
+            $mock->shouldReceive('getRekapRkas')
+                ->times(6)
                 ->with($anggaran->id, [1, 2, 3], true, 11)
                 ->andReturn($items);
         });
@@ -103,7 +107,25 @@ class RealisasiJenisBelanjaTest extends TestCase
             ->assertSee('Rekap Realisasi per Jenis Belanja')
             ->assertSee('OPERASIONAL')
             ->assertSee('MODAL PERALATAN DAN MESIN')
-            ->assertSee('Export Excel');
+            ->assertSee('Export Excel')
+            ->assertSee(route('realisasi.jenis-belanja.pdf', ['periode' => ['tw1']]));
+
+        $this->get(route('realisasi.komponen', ['periode' => ['tw1']]))
+            ->assertOk()
+            ->assertSee(route('realisasi.komponen.pdf', ['periode' => ['tw1']]));
+        $this->get(route('realisasi.korek', ['periode' => ['tw1']]))
+            ->assertOk()
+            ->assertSee(route('realisasi.korek.pdf', ['periode' => ['tw1']]));
+
+        foreach ([
+            ['realisasi.komponen.pdf', 'Realisasi_Per_Komponen_BOS_2026_TW_1.pdf'],
+            ['realisasi.korek.pdf', 'Realisasi_Per_Korek_BOS_2026_TW_1.pdf'],
+            ['realisasi.jenis-belanja.pdf', 'Realisasi_Per_Jenis_Belanja_BOS_2026_TW_1.pdf'],
+        ] as [$route, $filename]) {
+            $pdfResponse = $this->get(route($route, ['periode' => ['tw1']]))
+                ->assertDownload($filename);
+            $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());
+        }
 
         $this->get(route('realisasi.jenis-belanja.export', ['periode' => ['tw1']]))
             ->assertDownload('Realisasi_Jenis_Belanja_TW_1.xlsx');

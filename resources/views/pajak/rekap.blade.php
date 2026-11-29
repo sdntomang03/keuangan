@@ -31,10 +31,16 @@
                         <option value="tw4" {{ $periode === 'tw4' ? 'selected' : '' }}>Triwulan IV (Okt-Des)</option>
                     </select>
                 </div>
-                <button type="submit"
-                    class="inline-flex w-full items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 sm:w-auto">
-                    Tampilkan Rekap
-                </button>
+                <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                    <button type="submit"
+                        class="inline-flex w-full items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 sm:w-auto">
+                        Tampilkan Rekap
+                    </button>
+                    <a href="{{ route('pajak.rekap.pdf', ['periode' => $periode]) }}"
+                        class="inline-flex w-full items-center justify-center rounded-xl bg-gray-800 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-gray-900 sm:w-auto">
+                        Unduh PDF
+                    </a>
+                </div>
             </form>
 
             <div class="bg-white border border-gray-200 shadow-sm rounded-3xl overflow-hidden">
