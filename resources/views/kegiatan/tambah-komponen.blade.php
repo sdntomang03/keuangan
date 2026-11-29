@@ -424,8 +424,8 @@
                             <tr>
                                 <th class="px-4 py-3 text-center"><input type="checkbox" id="checkAll"
                                         class="rounded border-slate-300 text-indigo-600"></th>
-                                <th class="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">Nama &
-                                    Spesifikasi</th>
+                                <th class="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">Komponen,
+                                    Keterangan & Spesifikasi</th>
                                 <th class="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">Satuan</th>
                                 <th class="px-4 py-3 text-right text-xs font-bold text-slate-500 uppercase">Harga Satuan
                                 </th>
@@ -477,22 +477,46 @@
         window.openModal = () => { modal.classList.remove('hidden'); setTimeout(() => { modal.classList.remove('opacity-0'); modalContent.classList.remove('scale-95'); }, 10); };
         window.closeModal = () => { modal.classList.add('opacity-0'); modalContent.classList.add('scale-95'); setTimeout(() => { modal.classList.add('hidden'); }, 300); };
 
+        const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        })[char]);
+
         const renderTable = (data) => {
             const tbody = document.getElementById('tbody_komponen');
             tbody.innerHTML = '';
             if (data.length === 0) return tbody.innerHTML = `<tr><td colspan="4" class="text-center py-4">Tidak ada data.</td></tr>`;
+            const groups = new Map();
             data.forEach(item => {
-                const isChecked = keranjangKomponen.find(k => k.id === item.id) ? 'checked' : '';
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50 cursor-pointer';
-                tr.onclick = (e) => { if(e.target.type !== 'checkbox') { const cb = document.getElementById(`chk_${item.id}`); cb.checked = !cb.checked; } };
-                tr.innerHTML = `
-                    <td class="px-4 py-3 text-center"><input type="checkbox" id="chk_${item.id}" value="${item.id}" class="chk-komponen rounded border-slate-300 text-indigo-600" ${isChecked}></td>
-                    <td class="px-4 py-3 text-sm"><div class="font-bold">${item.nama}</div><div class="text-xs text-slate-500">${item.spesifikasi ?? '-'}</div></td>
-                    <td class="px-4 py-3 text-sm">${item.satuan ?? '-'}</td>
-                    <td class="px-4 py-3 text-sm font-bold text-emerald-600 text-right">${formatRupiah(item.harga)}</td>
-                `;
-                tbody.appendChild(tr);
+                const kodeRekening = item.korek?.kode || document.getElementById('modal_korek_id').selectedOptions[0]?.textContent.trim() || '-';
+                const keterangan = item.keterangan?.trim() || 'Tanpa Keterangan';
+                const groupKey = `${kodeRekening}\u0000${keterangan}`;
+                if (!groups.has(groupKey)) groups.set(groupKey, { kodeRekening, keterangan, items: [] });
+                groups.get(groupKey).items.push(item);
+            });
+
+            groups.forEach(group => {
+                const groupRow = document.createElement('tr');
+                groupRow.className = 'bg-indigo-50 border-y border-indigo-100';
+                groupRow.innerHTML = `<td colspan="4" class="px-4 py-2 text-xs font-bold uppercase tracking-wide text-indigo-800">${escapeHtml(group.kodeRekening)} · ${escapeHtml(group.keterangan)}</td>`;
+                tbody.appendChild(groupRow);
+
+                group.items.forEach(item => {
+                    const isChecked = keranjangKomponen.find(k => k.id === item.id) ? 'checked' : '';
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50 cursor-pointer';
+                    tr.onclick = (e) => { if(e.target.type !== 'checkbox') { const cb = document.getElementById(`chk_${item.id}`); cb.checked = !cb.checked; } };
+                    tr.innerHTML = `
+                        <td class="px-4 py-3 text-center"><input type="checkbox" id="chk_${item.id}" value="${item.id}" class="chk-komponen rounded border-slate-300 text-indigo-600" ${isChecked}></td>
+                        <td class="px-4 py-3 text-sm"><div class="font-bold">${escapeHtml(item.nama)}</div><div class="text-xs text-slate-500">${escapeHtml(item.keterangan || 'Tanpa Keterangan')} · ${escapeHtml(item.spesifikasi || '-')}</div></td>
+                        <td class="px-4 py-3 text-sm">${escapeHtml(item.satuan || '-')}</td>
+                        <td class="px-4 py-3 text-sm font-bold text-emerald-600 text-right">${formatRupiah(item.harga)}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
             });
         };
 
@@ -532,8 +556,9 @@
                 list.innerHTML += `
                     <li class="flex justify-between items-center bg-white border border-slate-200 px-3 py-2 rounded shadow-sm">
                         <div class="flex-1 pr-4">
-                            <div class="text-sm font-bold text-indigo-700">${k.nama} <span class="text-xs text-slate-400 font-normal">(${formatRupiah(k.harga)})</span></div>
-                            <div class="text-[11px] text-slate-500 mt-0.5 line-clamp-1 italic">Spek: ${k.spesifikasi ? k.spesifikasi : '-'}</div>
+                            <div class="text-sm font-bold text-indigo-700">${escapeHtml(k.nama)} <span class="text-xs text-slate-400 font-normal">(${formatRupiah(k.harga)})</span></div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Keterangan: ${escapeHtml(k.keterangan || 'Tanpa Keterangan')}</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5 line-clamp-1 italic">Spek: ${escapeHtml(k.spesifikasi || '-')}</div>
                         </div>
                         <button onclick="hapusDariKeranjang(${k.id})" class="text-rose-500 hover:bg-rose-100 p-1 rounded shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
                     </li>`;

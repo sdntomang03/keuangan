@@ -103,7 +103,10 @@ class RencanaKomponenTest extends TestCase
     public function test_activity_list_is_scoped_to_the_active_year_and_school(): void
     {
         $user = User::factory()->create(['sekolah_id' => 101]);
-        $user->givePermissionTo(Permission::findOrCreate('view-anggaran', 'web'));
+        $user->givePermissionTo([
+            Permission::findOrCreate('view-anggaran', 'web'),
+            Permission::findOrCreate('kelola-anggaran', 'web'),
+        ]);
         $fund2026 = SumberDanaManual::create([
             'school_id' => 101,
             'kode' => 'BOS-2026',
@@ -239,6 +242,7 @@ class RencanaKomponenTest extends TestCase
                 'korek_id' => $rekeningSatu->id,
                 'id_komponen' => 'KOMP-'.$number,
                 'nama' => sprintf('Komponen Terpilih %02d', $number),
+                'keterangan' => $number === 1 ? 'Kelompok Bahan' : null,
                 'harga' => 10000,
             ]);
         }
@@ -261,12 +265,18 @@ class RencanaKomponenTest extends TestCase
             ->get(route('rencana.komponen', ['kode_rekening' => '5.1.01']))
             ->assertOk()
             ->assertSee('B. Pegawai')
+            ->assertSee('Keterangan')
             ->assertDontSee('Belanja Pegawai')
             ->assertSee('Komponen Terpilih 01')
             ->assertDontSee('Komponen Terpilih 26')
             ->assertSee('Komponen Sekolah Lain')
             ->assertDontSee('Komponen Rekening Lain')
             ->assertDontSee('Import Komponen');
+
+        $this->get(route('rencana.komponen', ['search' => 'Kelompok Bahan']))
+            ->assertOk()
+            ->assertSee('Komponen Terpilih 01')
+            ->assertDontSee('Komponen Terpilih 02');
 
         $this->get(route('rencana.komponen', [
             'kode_rekening' => '5.1.01',
@@ -303,6 +313,8 @@ class RencanaKomponenTest extends TestCase
         $this->getJson(route('rencana.api.komponen_by_korek', ['korek_id' => $rekeningSatu->id]))
             ->assertOk()
             ->assertJsonCount(26)
+            ->assertJsonFragment(['kode' => '5.1.01'])
+            ->assertJsonFragment(['keterangan' => 'Kelompok Bahan'])
             ->assertJsonMissing(['nama' => 'Komponen Rekening Lain']);
     }
 
@@ -353,6 +365,59 @@ class RencanaKomponenTest extends TestCase
             ->assertSessionHasErrors('rincian.0.korek_id');
 
         $this->assertDatabaseCount('rkas_manuals', 0);
+    }
+
+    public function test_add_component_page_groups_master_items_by_account_code_and_description(): void
+    {
+        $user = User::factory()->create([
+            'sekolah_id' => 101,
+            'tahun_perencanaan_aktif' => 2027,
+        ]);
+        $user->givePermissionTo([
+            Permission::findOrCreate('view-anggaran', 'web'),
+            Permission::findOrCreate('kelola-anggaran', 'web'),
+        ]);
+        $fund = SumberDanaManual::create([
+            'school_id' => 101,
+            'kode' => 'BOS-2027',
+            'nama' => 'BOS Reguler',
+            'tahun' => 2027,
+        ]);
+        $program = Program::create(['nama_program' => 'Standar Isi']);
+        $subProgram = SubProgram::create([
+            'program_id' => $program->id,
+            'nama_sub_program' => 'Pengembangan Kurikulum',
+        ]);
+        $activity = \App\Models\KegiatanManual::create([
+            'school_id' => 101,
+            'program_id' => $program->id,
+            'sub_program_id' => $subProgram->id,
+            'sumber_dana_id' => $fund->id,
+            'id_kegiatan' => 'ACTIVITY-2027',
+        ]);
+        $rekening = Korek::create([
+            'kode' => '5.1.02',
+            'uraian_singkat' => 'Belanja Barang',
+            'singkat' => 'B. Barang',
+        ]);
+        KomponenManual::create([
+            'school_id' => 0,
+            'korek_id' => $rekening->id,
+            'id_komponen' => 'KOMP-1',
+            'tahun' => 2027,
+            'nama' => 'Kertas',
+            'keterangan' => 'Bahan habis pakai',
+            'harga' => 10000,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('rencana.kegiatan.tambah_komponen', $activity->id))
+            ->assertOk()
+            ->assertSee('Komponen,')
+            ->assertSee('Keterangan & Spesifikasi', false)
+            ->assertSee('const groups = new Map();')
+            ->assertSee('item.korek?.kode')
+            ->assertSee('item.keterangan?.trim()');
     }
 
     public function test_component_catalog_is_filtered_by_active_year_with_legacy_items_available(): void
@@ -431,6 +496,7 @@ class RencanaKomponenTest extends TestCase
                 'komponen' => [[
                     'idkomponen' => 'EXPORT-1',
                     'namakomponen' => 'Pasir',
+                    'keterangan' => 'Material bangunan',
                     'spek' => 'Abu Batu',
                     'satuan' => 'M3',
                     'harga' => '261100',
@@ -484,6 +550,7 @@ class RencanaKomponenTest extends TestCase
             'id_komponen' => 'EXPORT-1',
             'tahun' => 2027,
             'nama' => 'Pasir',
+            'keterangan' => 'Material bangunan',
             'spesifikasi' => 'Abu Batu',
             'satuan' => 'M3',
         ]);

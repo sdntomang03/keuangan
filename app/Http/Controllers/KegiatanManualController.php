@@ -214,8 +214,11 @@ class KegiatanManualController extends Controller
         $validated = $request->validate([
             'korek_id' => 'required|integer|exists:koreks,id',
         ]);
-        $komponen = KomponenManual::where('korek_id', $validated['korek_id'])
+        $komponen = KomponenManual::with('korek:id,kode,uraian_singkat,singkat')
+            ->where('korek_id', $validated['korek_id'])
             ->whereIn('id', $this->komponenGlobalIds($this->tahunPerencanaanAktif()))
+            ->orderBy('keterangan')
+            ->orderBy('nama')
             ->get();
 
         return response()->json($komponen);
@@ -250,6 +253,7 @@ class KegiatanManualController extends Controller
                     $searchQuery->where('id_komponen', 'like', '%'.$search.'%')
                         ->orWhere('nama', 'like', '%'.$search.'%')
                         ->orWhere('spesifikasi', 'like', '%'.$search.'%')
+                        ->orWhere('keterangan', 'like', '%'.$search.'%')
                         ->orWhere('satuan', 'like', '%'.$search.'%');
                 });
             })
@@ -481,6 +485,9 @@ class KegiatanManualController extends Controller
                                 'tahun' => $tahunKomponen,
                                 'nama' => trim((string) ($komp['nama'] ?? $komp['namakomponen'] ?? '-')),
                                 'spesifikasi' => trim((string) ($komp['spesifikasi'] ?? $komp['spek'] ?? '')),
+                                'keterangan' => array_key_exists('keterangan', $komp)
+                                    ? trim((string) $komp['keterangan'])
+                                    : $komponen->keterangan,
                                 'satuan' => trim((string) ($komp['satuan'] ?? '')),
                                 'harga' => str_replace(['.', ','], '', (string) ($komp['harga'] ?? 0)),
                             ])->save();

@@ -42,7 +42,7 @@
                         Cari Komponen
                     </label>
                     <input id="search" name="search" type="search" value="{{ $search }}"
-                        placeholder="Nama, spesifikasi, satuan, atau ID"
+                        placeholder="Nama, keterangan, spesifikasi, satuan, atau ID"
                         class="block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
                 </div>
                 <div class="sm:w-48">
@@ -78,6 +78,7 @@
                             <th class="px-5 py-3">Singkatan Rekening</th>
                             <th class="px-5 py-3">Nama Komponen</th>
                             <th class="px-5 py-3">Tahun</th>
+                            <th class="px-5 py-3">Keterangan</th>
                             <th class="px-5 py-3">Spesifikasi</th>
                             <th class="px-5 py-3">Satuan</th>
                             <th class="px-5 py-3 text-right">Harga</th>
@@ -91,6 +92,7 @@
                             </td>
                             <td class="px-5 py-4">{{ $item->nama }}</td>
                             <td class="whitespace-nowrap px-5 py-4">{{ $item->tahun ?: 'Semua Tahun' }}</td>
+                            <td class="px-5 py-4">{{ $item->keterangan ?: '-' }}</td>
                             <td class="px-5 py-4">{{ $item->spesifikasi ?: '-' }}</td>
                             <td class="whitespace-nowrap px-5 py-4">{{ $item->satuan ?: '-' }}</td>
                             <td class="whitespace-nowrap px-5 py-4 text-right font-semibold">
@@ -99,7 +101,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="6" class="px-5 py-10 text-center text-sm text-slate-500">
+                            <td colspan="7" class="px-5 py-10 text-center text-sm text-slate-500">
                                 Tidak ada komponen yang cocok dengan pencarian atau filter.
                             </td>
                         </tr>
