@@ -145,12 +145,12 @@
 
                             <div>
                                 <label class="block text-sm font-bold text-slate-700 mb-1">
-                                    Daftar Rincian <span class="text-xs font-normal text-slate-400 italic">(Pilih/Ketik
+                                    Keterangan <span class="text-xs font-normal text-slate-400 italic">(Pilih/Ketik
                                         baru)</span>
                                 </label>
                                 <input type="text" name="nama_rincian" list="list_rincian" required autocomplete="off"
                                     class="w-full rounded-lg border-slate-300 focus:ring-indigo-500 focus:border-indigo-500 text-sm p-2.5 bg-slate-50"
-                                    placeholder="Contoh: Alat Peraga IPA">
+                                    placeholder="Contoh: Belanja ATK">
 
                                 <datalist id="list_rincian">
                                     @php
@@ -246,7 +246,7 @@
                             d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
                         </path>
                     </svg>
-                    Daftar Rincian Tersimpan
+                    Daftar Komponen Tersimpan
                 </h3>
                 <div class="flex items-center space-x-3">
                     <button type="button" id="btn_hapus_terpilih" onclick="prosesHapusTerpilih()"
@@ -316,6 +316,8 @@
                         $namaRincian = $rincianGroup->first()->rincianKegiatan->nama_rincian ?? 'Rincian Tidak
                         Ditemukan';
                         $subtotalRincian = $rincianGroup->sum('total_akhir');
+                        $rekeningGroups = $rincianGroup->groupBy('korek_id')
+                            ->sortBy(fn ($rekeningGroup) => $rekeningGroup->first()->korek->kode ?? '');
                         @endphp
 
                         <tr class="bg-slate-50/80">
@@ -335,7 +337,22 @@
                             </td>
                         </tr>
 
-                        @foreach($rincianGroup as $index => $rkas)
+                        @foreach($rekeningGroups as $rekeningGroup)
+                        @php
+                        $korek = $rekeningGroup->first()->korek;
+                        $subtotalRekening = $rekeningGroup->sum('total_akhir');
+                        @endphp
+                        <tr class="bg-indigo-50/50">
+                            <td colspan="7" class="px-5 py-2 pl-16">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[11px] font-bold text-indigo-700">
+                                        {{ $korek->kode ?? '-' }} · {{ $korek->uraian_singkat ?? $korek->singkat ?? $korek->ket ?? 'Rekening tidak ditemukan' }}
+                                    </span>
+                                    <span class="text-[11px] font-semibold text-indigo-600">Rp {{ number_format($subtotalRekening, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                        </tr>
+                        @foreach($rekeningGroup as $index => $rkas)
                         <tr class="hover:bg-slate-50 transition-colors">
                             <td class="px-5 py-4 text-center pl-6">
                                 <input type="checkbox"
@@ -369,6 +386,7 @@
                                 </form>
                             </td>
                         </tr>
+                        @endforeach
                         @endforeach
                         @endforeach
                         @empty
@@ -424,8 +442,8 @@
                             <tr>
                                 <th class="px-4 py-3 text-center"><input type="checkbox" id="checkAll"
                                         class="rounded border-slate-300 text-indigo-600"></th>
-                                <th class="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">Komponen,
-                                    Keterangan & Spesifikasi</th>
+                                <th class="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">Nama &
+                                    Spesifikasi</th>
                                 <th class="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">Satuan</th>
                                 <th class="px-4 py-3 text-right text-xs font-bold text-slate-500 uppercase">Harga Satuan
                                 </th>
@@ -489,34 +507,18 @@
             const tbody = document.getElementById('tbody_komponen');
             tbody.innerHTML = '';
             if (data.length === 0) return tbody.innerHTML = `<tr><td colspan="4" class="text-center py-4">Tidak ada data.</td></tr>`;
-            const groups = new Map();
             data.forEach(item => {
-                const kodeRekening = item.korek?.kode || document.getElementById('modal_korek_id').selectedOptions[0]?.textContent.trim() || '-';
-                const keterangan = item.keterangan?.trim() || 'Tanpa Keterangan';
-                const groupKey = `${kodeRekening}\u0000${keterangan}`;
-                if (!groups.has(groupKey)) groups.set(groupKey, { kodeRekening, keterangan, items: [] });
-                groups.get(groupKey).items.push(item);
-            });
-
-            groups.forEach(group => {
-                const groupRow = document.createElement('tr');
-                groupRow.className = 'bg-indigo-50 border-y border-indigo-100';
-                groupRow.innerHTML = `<td colspan="4" class="px-4 py-2 text-xs font-bold uppercase tracking-wide text-indigo-800">${escapeHtml(group.kodeRekening)} · ${escapeHtml(group.keterangan)}</td>`;
-                tbody.appendChild(groupRow);
-
-                group.items.forEach(item => {
-                    const isChecked = keranjangKomponen.find(k => k.id === item.id) ? 'checked' : '';
-                    const tr = document.createElement('tr');
-                    tr.className = 'hover:bg-slate-50 cursor-pointer';
-                    tr.onclick = (e) => { if(e.target.type !== 'checkbox') { const cb = document.getElementById(`chk_${item.id}`); cb.checked = !cb.checked; } };
-                    tr.innerHTML = `
-                        <td class="px-4 py-3 text-center"><input type="checkbox" id="chk_${item.id}" value="${item.id}" class="chk-komponen rounded border-slate-300 text-indigo-600" ${isChecked}></td>
-                        <td class="px-4 py-3 text-sm"><div class="font-bold">${escapeHtml(item.nama)}</div><div class="text-xs text-slate-500">${escapeHtml(item.keterangan || 'Tanpa Keterangan')} · ${escapeHtml(item.spesifikasi || '-')}</div></td>
-                        <td class="px-4 py-3 text-sm">${escapeHtml(item.satuan || '-')}</td>
-                        <td class="px-4 py-3 text-sm font-bold text-emerald-600 text-right">${formatRupiah(item.harga)}</td>
-                    `;
-                    tbody.appendChild(tr);
-                });
+                const isChecked = keranjangKomponen.find(k => k.id === item.id) ? 'checked' : '';
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 cursor-pointer';
+                tr.onclick = (e) => { if(e.target.type !== 'checkbox') { const cb = document.getElementById(`chk_${item.id}`); cb.checked = !cb.checked; } };
+                tr.innerHTML = `
+                    <td class="px-4 py-3 text-center"><input type="checkbox" id="chk_${item.id}" value="${item.id}" class="chk-komponen rounded border-slate-300 text-indigo-600" ${isChecked}></td>
+                    <td class="px-4 py-3 text-sm"><div class="font-bold">${escapeHtml(item.nama)}</div><div class="text-xs text-slate-500">${escapeHtml(item.spesifikasi || '-')}</div></td>
+                    <td class="px-4 py-3 text-sm">${escapeHtml(item.satuan || '-')}</td>
+                    <td class="px-4 py-3 text-sm font-bold text-emerald-600 text-right">${formatRupiah(item.harga)}</td>
+                `;
+                tbody.appendChild(tr);
             });
         };
 

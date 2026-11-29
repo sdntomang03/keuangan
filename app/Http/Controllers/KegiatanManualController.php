@@ -183,7 +183,7 @@ class KegiatanManualController extends Controller
 
         // 4. Ambil Daftar RKAS yang sudah diinput untuk kegiatan ini
         // Pastikan kolom menggunakan 'kegiatan_manual_id' sesuai migrasi terbaru
-        $rincianRkas = \App\Models\RkasManual::with(['sumberDana', 'komponenManual'])
+        $rincianRkas = \App\Models\RkasManual::with(['sumberDana', 'komponenManual', 'korek'])
             ->where('kegiatan_manual_id', $id)
             ->where('school_id', $schoolId)
             ->when($tahunPerencanaan, fn ($query) => $query->where('tahun_anggaran', $tahunPerencanaan))
@@ -214,11 +214,8 @@ class KegiatanManualController extends Controller
         $validated = $request->validate([
             'korek_id' => 'required|integer|exists:koreks,id',
         ]);
-        $komponen = KomponenManual::with('korek:id,kode,uraian_singkat,singkat')
-            ->where('korek_id', $validated['korek_id'])
+        $komponen = KomponenManual::where('korek_id', $validated['korek_id'])
             ->whereIn('id', $this->komponenGlobalIds($this->tahunPerencanaanAktif()))
-            ->orderBy('keterangan')
-            ->orderBy('nama')
             ->get();
 
         return response()->json($komponen);
@@ -253,7 +250,6 @@ class KegiatanManualController extends Controller
                     $searchQuery->where('id_komponen', 'like', '%'.$search.'%')
                         ->orWhere('nama', 'like', '%'.$search.'%')
                         ->orWhere('spesifikasi', 'like', '%'.$search.'%')
-                        ->orWhere('keterangan', 'like', '%'.$search.'%')
                         ->orWhere('satuan', 'like', '%'.$search.'%');
                 });
             })
@@ -485,9 +481,6 @@ class KegiatanManualController extends Controller
                                 'tahun' => $tahunKomponen,
                                 'nama' => trim((string) ($komp['nama'] ?? $komp['namakomponen'] ?? '-')),
                                 'spesifikasi' => trim((string) ($komp['spesifikasi'] ?? $komp['spek'] ?? '')),
-                                'keterangan' => array_key_exists('keterangan', $komp)
-                                    ? trim((string) $komp['keterangan'])
-                                    : $komponen->keterangan,
                                 'satuan' => trim((string) ($komp['satuan'] ?? '')),
                                 'harga' => str_replace(['.', ','], '', (string) ($komp['harga'] ?? 0)),
                             ])->save();

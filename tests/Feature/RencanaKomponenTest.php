@@ -10,6 +10,7 @@ use App\Models\SumberDanaManual;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -242,7 +243,6 @@ class RencanaKomponenTest extends TestCase
                 'korek_id' => $rekeningSatu->id,
                 'id_komponen' => 'KOMP-'.$number,
                 'nama' => sprintf('Komponen Terpilih %02d', $number),
-                'keterangan' => $number === 1 ? 'Kelompok Bahan' : null,
                 'harga' => 10000,
             ]);
         }
@@ -265,18 +265,12 @@ class RencanaKomponenTest extends TestCase
             ->get(route('rencana.komponen', ['kode_rekening' => '5.1.01']))
             ->assertOk()
             ->assertSee('B. Pegawai')
-            ->assertSee('Keterangan')
             ->assertDontSee('Belanja Pegawai')
             ->assertSee('Komponen Terpilih 01')
             ->assertDontSee('Komponen Terpilih 26')
             ->assertSee('Komponen Sekolah Lain')
             ->assertDontSee('Komponen Rekening Lain')
             ->assertDontSee('Import Komponen');
-
-        $this->get(route('rencana.komponen', ['search' => 'Kelompok Bahan']))
-            ->assertOk()
-            ->assertSee('Komponen Terpilih 01')
-            ->assertDontSee('Komponen Terpilih 02');
 
         $this->get(route('rencana.komponen', [
             'kode_rekening' => '5.1.01',
@@ -313,8 +307,6 @@ class RencanaKomponenTest extends TestCase
         $this->getJson(route('rencana.api.komponen_by_korek', ['korek_id' => $rekeningSatu->id]))
             ->assertOk()
             ->assertJsonCount(26)
-            ->assertJsonFragment(['kode' => '5.1.01'])
-            ->assertJsonFragment(['keterangan' => 'Kelompok Bahan'])
             ->assertJsonMissing(['nama' => 'Komponen Rekening Lain']);
     }
 
@@ -367,8 +359,10 @@ class RencanaKomponenTest extends TestCase
         $this->assertDatabaseCount('rkas_manuals', 0);
     }
 
-    public function test_add_component_page_groups_master_items_by_account_code_and_description(): void
+    public function test_saved_components_are_grouped_by_keterangan_then_account_code(): void
     {
+        $this->assertFalse(Schema::hasColumn('komponen_manuals', 'keterangan'));
+
         $user = User::factory()->create([
             'sekolah_id' => 101,
             'tahun_perencanaan_aktif' => 2027,
@@ -395,29 +389,81 @@ class RencanaKomponenTest extends TestCase
             'sumber_dana_id' => $fund->id,
             'id_kegiatan' => 'ACTIVITY-2027',
         ]);
-        $rekening = Korek::create([
-            'kode' => '5.1.02',
-            'uraian_singkat' => 'Belanja Barang',
+        $uraian = \App\Models\UraianKegiatan::create([
+            'sub_program_id' => $subProgram->id,
+            'nama_uraian' => 'Penyediaan alat tulis',
+        ]);
+        $rekeningAtk = Korek::create([
+            'kode' => '5.1.02.01.01.0012',
+            'uraian_singkat' => 'Belanja ATK',
+            'singkat' => 'B. ATK',
+        ]);
+        $rekeningBarang = Korek::create([
+            'kode' => '5.1.02.01.01.0013',
+            'uraian_singkat' => 'Belanja Barang Lainnya',
             'singkat' => 'B. Barang',
         ]);
-        KomponenManual::create([
+        $komponenAtk = KomponenManual::create([
             'school_id' => 0,
-            'korek_id' => $rekening->id,
-            'id_komponen' => 'KOMP-1',
+            'korek_id' => $rekeningAtk->id,
+            'id_komponen' => 'KERTAS-1',
             'tahun' => 2027,
-            'nama' => 'Kertas',
-            'keterangan' => 'Bahan habis pakai',
-            'harga' => 10000,
+            'nama' => 'Kertas HVS',
+            'harga' => 50000,
+        ]);
+        $komponenBarang = KomponenManual::create([
+            'school_id' => 0,
+            'korek_id' => $rekeningBarang->id,
+            'id_komponen' => 'TINTA-1',
+            'tahun' => 2027,
+            'nama' => 'Tinta Printer',
+            'harga' => 75000,
         ]);
 
         $this->actingAs($user)
-            ->get(route('rencana.kegiatan.tambah_komponen', $activity->id))
+            ->post(route('rencana.kegiatan.store_komponen', $activity->id), [
+                'uraian_id' => $uraian->id,
+                'nama_rincian' => 'Belanja ATK',
+                'rincian' => [
+                    [
+                        'komponen_manual_id' => $komponenAtk->id,
+                        'korek_id' => $rekeningAtk->id,
+                        'nama_komponen' => $komponenAtk->nama,
+                        'harga_satuan' => 50000,
+                        'volume' => 1,
+                        'keterangan' => '2 rim',
+                    ],
+                    [
+                        'komponen_manual_id' => $komponenBarang->id,
+                        'korek_id' => $rekeningBarang->id,
+                        'nama_komponen' => $komponenBarang->nama,
+                        'harga_satuan' => 75000,
+                        'volume' => 1,
+                        'keterangan' => '1 botol',
+                    ],
+                ],
+            ])->assertRedirect();
+
+        $response = $this->get(route('rencana.kegiatan.tambah_komponen', $activity->id))
             ->assertOk()
-            ->assertSee('Komponen,')
-            ->assertSee('Keterangan & Spesifikasi', false)
-            ->assertSee('const groups = new Map();')
-            ->assertSee('item.korek?.kode')
-            ->assertSee('item.keterangan?.trim()');
+            ->assertSee('Keterangan <span', false)
+            ->assertSee('Contoh: Belanja ATK')
+            ->assertSee('Belanja ATK')
+            ->assertSee('5.1.02.01.01.0012 · Belanja ATK', false)
+            ->assertSee('5.1.02.01.01.0013 · Belanja Barang Lainnya', false)
+            ->assertSee('Kertas HVS')
+            ->assertSee('Tinta Printer');
+
+        $html = $response->getContent();
+        $descriptionPosition = strpos($html, 'Belanja ATK');
+        $atkCodePosition = strpos($html, '5.1.02.01.01.0012 · Belanja ATK');
+        $atkComponentPosition = strpos($html, 'Kertas HVS');
+        $otherCodePosition = strpos($html, '5.1.02.01.01.0013 · Belanja Barang Lainnya');
+        $otherComponentPosition = strpos($html, 'Tinta Printer');
+
+        $this->assertLessThan($atkCodePosition, $descriptionPosition);
+        $this->assertLessThan($atkComponentPosition, $atkCodePosition);
+        $this->assertLessThan($otherComponentPosition, $otherCodePosition);
     }
 
     public function test_component_catalog_is_filtered_by_active_year_with_legacy_items_available(): void
@@ -496,7 +542,6 @@ class RencanaKomponenTest extends TestCase
                 'komponen' => [[
                     'idkomponen' => 'EXPORT-1',
                     'namakomponen' => 'Pasir',
-                    'keterangan' => 'Material bangunan',
                     'spek' => 'Abu Batu',
                     'satuan' => 'M3',
                     'harga' => '261100',
@@ -550,7 +595,6 @@ class RencanaKomponenTest extends TestCase
             'id_komponen' => 'EXPORT-1',
             'tahun' => 2027,
             'nama' => 'Pasir',
-            'keterangan' => 'Material bangunan',
             'spesifikasi' => 'Abu Batu',
             'satuan' => 'M3',
         ]);

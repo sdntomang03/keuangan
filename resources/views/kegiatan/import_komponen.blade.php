@@ -87,7 +87,6 @@
         {
             "id_komponen": "2",
             "nama": "Pasir",
-            "keterangan": "Material bangunan",
             "spesifikasi": "Abu Batu",
             "satuan": "M3",
             "harga": "261100"
@@ -113,7 +112,6 @@
                 {
                     "idkomponen": "2",
                     "namakomponen": "Pasir",
-                    "keterangan": "Material bangunan",
                     "spek": "Abu Batu",
                     "satuan": "M3",
                     "harga": "261100"
