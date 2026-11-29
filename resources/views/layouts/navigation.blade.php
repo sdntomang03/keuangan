@@ -447,7 +447,7 @@
                         class="min-w-0 flex-1 rounded-md border-gray-300 bg-white py-2 text-sm font-semibold text-gray-700 shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200">
 
                         @foreach([1, 2, 3, 4] as $tw)
-                        <option value="{{ $tw }}" {{ $triwulanMobile===$tw ? 'selected' : '' }}>Triwulan {{ $tw }}
+                        <option value="{{ $tw }}" {{ $triwulanMobile===$tw ? 'selected' : '' }}>TW {{ $tw }}
                         </option>
                         @endforeach
                     </select>
