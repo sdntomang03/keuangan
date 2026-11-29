@@ -395,30 +395,59 @@
 
         </div>
 
-        {{-- ======================================================= --}}
-        {{-- TOMBOL GANTI ANGGARAN (GLOBAL) --}}
-        {{-- ======================================================= --}}
-        @if(isset($anggaranAktif) && $anggaranAktif)
-        <div
-            class="sm:hidden border-t border-gray-200 dark:border-gray-700 p-4 shrink-0 bg-gray-50 dark:bg-gray-800/80">
-            <p class="text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-wider">Ganti Anggaran ({{
-                $anggaranAktif->tahun }})</p>
-            <div class="flex space-x-2">
-                @foreach(['bos', 'bop'] as $item)
-                <form method="POST" action="{{ route('anggaran.switch') }}" class="w-full">
+        @php
+            $sekolahMobile = auth()->user()->sekolah;
+            $triwulanMobile = (int) ($sekolahMobile->triwulan_aktif ?? 0);
+            $anggaranMobile = $anggaranAktif ?? null;
+            $daftarAnggaranMobile = $anggaranMobile && $sekolahMobile
+                ? $sekolahMobile->anggarans->where('tahun', $anggaranMobile->tahun)->sortBy('singkatan')
+                : collect();
+        @endphp
+        @if($sekolahMobile)
+        <div class="sm:hidden border-t border-gray-200 dark:border-gray-700 p-4 shrink-0 bg-gray-50 dark:bg-gray-800/80 space-y-4">
+            @if($anggaranMobile)
+            <div>
+                <p class="text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-wider">
+                    Anggaran Aktif · {{ $anggaranMobile->tahun }}
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    @foreach($daftarAnggaranMobile as $pilihanAnggaran)
+                    <form method="POST" action="{{ route('anggaran.switch') }}">
+                        @csrf
+                        <input type="hidden" name="singkatan" value="{{ $pilihanAnggaran->singkatan }}">
+                        <input type="hidden" name="tahun" value="{{ $pilihanAnggaran->tahun }}">
+                        <button type="submit" @disabled($anggaranMobile->id === $pilihanAnggaran->id)
+                            class="px-3 py-2 text-xs font-bold rounded-md border transition {{
+                                $anggaranMobile->id === $pilihanAnggaran->id
+                                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                                    : 'bg-white text-gray-600 border-gray-300 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300'
+                            }}">
+                            {{ strtoupper($pilihanAnggaran->singkatan) }}
+                        </button>
+                    </form>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+
+            <div class="{{ $anggaranMobile ? 'border-t border-gray-200 dark:border-gray-700 pt-3' : '' }}">
+                <label for="mobile-triwulan" class="block text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-wider">
+                    Periode Aktif
+                </label>
+                <form method="POST" action="{{ route('anggaran.switch-tw') }}" class="flex items-center gap-2">
                     @csrf
-                    <input type="hidden" name="singkatan" value="{{ $item }}">
-                    <input type="hidden" name="tahun" value="{{ $anggaranAktif->tahun }}">
-                    <button type="submit" @disabled($anggaranAktif->singkatan == $item)
-                        class="w-full py-2 text-xs font-bold rounded-md border transition {{
-                        $anggaranAktif->singkatan == $item
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                        : 'bg-white text-gray-600 border-gray-300 dark:bg-gray-800 dark:border-gray-600
-                        dark:text-gray-300' }}">
-                        {{ strtoupper($item) }}
+                    <select id="mobile-triwulan" name="tw"
+                        class="min-w-0 flex-1 rounded-md border-gray-300 bg-white py-2 text-sm font-semibold text-gray-700 shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200">
+                        <option value="tahun" {{ $triwulanMobile === 0 ? 'selected' : '' }}>Tahunan (Semua TW)</option>
+                        @foreach([1, 2, 3, 4] as $tw)
+                            <option value="{{ $tw }}" {{ $triwulanMobile === $tw ? 'selected' : '' }}>Triwulan {{ $tw }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit"
+                        class="shrink-0 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700">
+                        Terapkan
                     </button>
                 </form>
-                @endforeach
             </div>
         </div>
         @endif
