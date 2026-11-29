@@ -6,6 +6,7 @@ use App\Http\Requests\CompareAkbRequest;
 use App\Http\Requests\ImportAkbRequest;
 use App\Models\Rkas;
 use App\Services\AkbService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -61,9 +62,46 @@ class AkbController extends Controller
             'jenis_nilai' => 'sometimes|in:nominal,volume',
         ])['jenis_nilai'] ?? 'nominal';
 
-        $dataRkas = Rkas::with([
+        $dataRkas = $this->rincianData($anggaran, $jenisNilai);
+
+        return view('akb.rkas', compact('dataRkas', 'tampilan', 'anggaran', 'jenisNilai'));
+    }
+
+    public function rincianPdf(Request $request)
+    {
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return redirect()->route('sekolah.index')->with('error', 'Silakan tentukan Anggaran Aktif terlebih dahulu.');
+        }
+
+        $filters = $request->validate([
+            'filter_tw' => 'nullable|integer|between:1,4',
+            'tampilan' => 'sometimes|in:bulanan,triwulan',
+            'jenis_nilai' => 'sometimes|in:nominal,volume',
+        ]);
+        $filterTw = $filters['filter_tw'] ?? null;
+        $tampilan = $filters['tampilan'] ?? 'bulanan';
+        $jenisNilai = $filters['jenis_nilai'] ?? 'nominal';
+        $dataRkas = $this->rincianData($anggaran, $jenisNilai);
+
+        $filename = 'Rincian_Per_Komponen_'.$anggaran->singkatan.'_'.$anggaran->tahun.'.pdf';
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename);
+
+        return Pdf::loadView('akb.pdf_rincian', [
+            'dataRkas' => $dataRkas,
+            'tampilan' => $tampilan,
+            'anggaran' => $anggaran,
+            'sekolah' => Auth::user()->sekolah,
+            'jenisNilai' => $jenisNilai,
+            'filterTw' => $filterTw,
+        ])->setPaper('a4', 'landscape')->download($filename);
+    }
+
+    private function rincianData($anggaran, string $jenisNilai)
+    {
+        return Rkas::with([
             'kegiatan', 'korek',
-            'akbrincis' => fn ($q) => $q->where('anggaran_id', $anggaran->id),
+            'akbrincis' => fn ($query) => $query->where('anggaran_id', $anggaran->id),
         ])
             ->where('anggaran_id', $anggaran->id)
             ->get()
@@ -79,8 +117,6 @@ class AkbController extends Controller
 
                 return $rkas;
             });
-
-        return view('akb.rkas', compact('dataRkas', 'tampilan', 'anggaran', 'jenisNilai'));
     }
 
     public function generate(Request $request)

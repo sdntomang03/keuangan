@@ -96,7 +96,9 @@ Route::middleware(['permission:view-anggaran|kelola-anggaran|input-belanja'])->g
     // RKAS & AKB (Read Only)
     Route::get('/rkas', [RkasController::class, 'index'])->name('rkas.index');
     Route::get('/rkas/anggaran', [RkasController::class, 'anggaran'])->name('rkas.anggaran');
+    Route::get('/rkas/anggaran/pdf', [RkasController::class, 'anggaranPdf'])->name('rkas.anggaran.pdf');
     Route::get('/rkas/rekap', [RkasController::class, 'rekap'])->name('rkas.rekap');
+    Route::get('/rkas/rekap/pdf', [RkasController::class, 'rekapPdf'])->name('rkas.rekap.pdf');
     Route::get('/rkas/cetak-laporan', [RkasController::class, 'cetakLaporan'])->name('rkas.cetak_laporan');
     Route::get('/rkas/penyesuaian-pagu', [PenyesuaianPaguController::class, 'index'])->name('rkas.penyesuaian-pagu');
     Route::get('/rkas/penyesuaian-pagu/daftar/export', [PenyesuaianPaguController::class, 'exportDaftar'])->name('rkas.penyesuaian-pagu.daftar.export');
@@ -111,6 +113,7 @@ Route::middleware(['permission:view-anggaran|kelola-anggaran|input-belanja'])->g
 
     Route::get('/akb', [AkbController::class, 'index'])->name('akb.index');
     Route::get('/akb/rincian', [AkbController::class, 'rincian'])->name('akb.rincian');
+    Route::get('/akb/rincian/pdf', [AkbController::class, 'rincianPdf'])->name('akb.rincian.pdf');
     Route::get('/akb/rincianakb', [AkbController::class, 'indexRincian'])->name('akb.indexrincian');
     Route::get('/akb/export-excel', [AkbController::class, 'exportExcel'])->name('akb.export_excel');
     Route::get('/akb/satuan', [AkbController::class, 'satuan'])->name('akb.satuan');

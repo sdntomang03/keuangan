@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ImportRkasRequest;
 use App\Models\Rkas;
 use App\Services\RkasImportService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -97,6 +98,38 @@ class RkasController extends Controller
         return view('rkas.anggaran', compact('dataRkas', 'tampilan', 'anggaran'));
     }
 
+    public function anggaranPdf(Request $request)
+    {
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return redirect()->route('sekolah.index')
+                ->with('error', 'Silakan tentukan Anggaran Aktif terlebih dahulu.');
+        }
+
+        $tampilan = $request->validate([
+            'tampilan' => 'sometimes|in:bulanan,triwulan',
+        ])['tampilan'] ?? 'bulanan';
+
+        $dataRkas = Rkas::with([
+            'akbrincis' => fn ($query) => $query->where('anggaran_id', $anggaran->id),
+            'kegiatan',
+            'korek',
+        ])
+            ->where('anggaran_id', $anggaran->id)
+            ->get()
+            ->groupBy(['idbl', 'kodeakun']);
+
+        $filename = 'Rincian_Per_Korek_'.$anggaran->singkatan.'_'.$anggaran->tahun.'.pdf';
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename);
+
+        return Pdf::loadView('rkas.pdf_anggaran', [
+            'dataRkas' => $dataRkas,
+            'tampilan' => $tampilan,
+            'anggaran' => $anggaran,
+            'sekolah' => Auth::user()->sekolah,
+        ])->setPaper('a4', 'landscape')->download($filename);
+    }
+
     public function updateIdKomponen(Request $request, $id)
     {
         $request->validate([
@@ -135,10 +168,43 @@ class RkasController extends Controller
                 ->with('error', 'Silakan tentukan Anggaran Aktif terlebih dahulu.');
         }
 
-        $tw = $request->get('tw', 'tahun');
+        $tw = $request->validate([
+            'tw' => 'sometimes|in:tahun,1,2,3,4',
+        ])['tw'] ?? 'tahun';
+        $data = $this->buildRekapData($anggaran, $tw);
+
+        return view('rkas.rekap', array_merge(['anggaran' => $anggaran, 'tw' => $tw], $data));
+    }
+
+    public function rekapPdf(Request $request)
+    {
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return redirect()->route('sekolah.index')
+                ->with('error', 'Silakan tentukan Anggaran Aktif terlebih dahulu.');
+        }
+
+        $tw = $request->validate([
+            'tw' => 'sometimes|in:tahun,1,2,3,4',
+        ])['tw'] ?? 'tahun';
+
+        $filename = 'Rekap_RKAS_'.$anggaran->singkatan.'_'.$anggaran->tahun.'_'.($tw === 'tahun' ? 'Tahunan' : 'TW'.$tw).'.pdf';
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename);
+
+        return Pdf::loadView('rkas.pdf_rekap', array_merge(
+            $this->buildRekapData($anggaran, $tw),
+            [
+                'anggaran' => $anggaran,
+                'sekolah' => Auth::user()->sekolah,
+                'tw' => $tw,
+            ]
+        ))->setPaper('a4', 'landscape')->download($filename);
+    }
+
+    private function buildRekapData($anggaran, string $tw): array
+    {
         $periodeText = $tw !== 'tahun' ? "Triwulan {$tw}" : 'Tahunan';
 
-        // Logika query ASLI milik Anda (Tetap Dipertahankan)
         $dataRkasUtuh = Rkas::with(['kegiatan', 'korek'])
             ->where('anggaran_id', $anggaran->id)
             ->withSum(['akbrincis as tw1_sum' => fn ($q) => $q->where('anggaran_id', $anggaran->id)->whereIn('bulan', [1, 2, 3])], 'nominal')
@@ -203,10 +269,10 @@ class RkasController extends Controller
 
         $grandTotalAnggaran = $dataRkasFiltered->sum('anggaran_aktif');
 
-        return view('rkas.rekap', compact(
-            'anggaran', 'rekapKegiatan', 'rekapRekening', 'rekapSnp',
-            'grandTotalAnggaran', 'rekapRekeningSemuaTw', 'tw', 'periodeText'
-        ));
+        return compact(
+            'rekapKegiatan', 'rekapRekening', 'rekapSnp',
+            'grandTotalAnggaran', 'rekapRekeningSemuaTw', 'periodeText'
+        );
     }
 
     public function cetakLaporan(Request $request)

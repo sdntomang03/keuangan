@@ -78,6 +78,7 @@ class AkbRincianTest extends TestCase
         $this->actingAs($user)
             ->get(route('akb.rincian', ['jenis_nilai' => 'volume']))
             ->assertOk()
+            ->assertSee(route('akb.rincian.pdf', ['jenis_nilai' => 'volume']))
             ->assertSee('Volume AKB')
             ->assertDontSee('Sub Total Kegiatan')
             ->assertDontSee('Grand Total Keseluruhan')
@@ -93,6 +94,13 @@ class AkbRincianTest extends TestCase
             ->assertSee('1.000')
             ->assertSee('2.000')
             ->assertSee('3.000');
+
+        $pdfResponse = $this->get(route('akb.rincian.pdf', [
+            'filter_tw' => 1,
+            'tampilan' => 'bulanan',
+            'jenis_nilai' => 'nominal',
+        ]))->assertDownload('Rincian_Per_Komponen_BOS_2026.pdf');
+        $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());
 
         AkbRinci::where('idblrinci', $rkasId)->update(['volume' => 0]);
 
