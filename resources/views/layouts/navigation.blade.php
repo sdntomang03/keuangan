@@ -1,5 +1,6 @@
-<div x-show="sidebarOpen" x-transition.opacity class="fixed inset-0 z-40 bg-gray-900/60 backdrop-blur-sm lg:hidden print:hidden"
-    @click="sidebarOpen = false"></div>
+<div x-show="sidebarOpen" x-transition.opacity
+    class="fixed inset-0 z-40 bg-gray-900/60 backdrop-blur-sm lg:hidden print:hidden" @click="sidebarOpen = false">
+</div>
 
 <aside :class="sidebarOpen ? 'w-64 translate-x-0' : 'w-0 -translate-x-full lg:w-0 lg:-translate-x-full'"
     class="fixed lg:static inset-y-0 left-0 z-50 flex flex-col h-screen bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transition-all duration-300 ease-in-out overflow-hidden flex-shrink-0 shadow-2xl lg:shadow-none">
@@ -111,11 +112,14 @@
                         class="block py-1.5 text-sm {{ request()->routeIs('rkas.rekap') ? 'text-indigo-600 font-bold' : 'text-gray-500 hover:text-indigo-500' }}">Rekap
                         RKAS</a>
                     <a href="{{ route('rkas.penyesuaian-pagu') }}"
-                        class="block py-1.5 text-sm {{ request()->routeIs('rkas.penyesuaian-pagu', 'rkas.penyesuaian-pagu.proses') ? 'text-indigo-600 font-bold' : 'text-gray-500 hover:text-indigo-500' }}">Penyesuaian Pagu</a>
+                        class="block py-1.5 text-sm {{ request()->routeIs('rkas.penyesuaian-pagu', 'rkas.penyesuaian-pagu.proses') ? 'text-indigo-600 font-bold' : 'text-gray-500 hover:text-indigo-500' }}">Penyesuaian
+                        Pagu</a>
                     <a href="{{ route('rkas.penyesuaian-pagu.daftar') }}"
-                        class="block py-1.5 text-sm {{ request()->routeIs('rkas.penyesuaian-pagu.daftar') ? 'text-indigo-600 font-bold' : 'text-gray-500 hover:text-indigo-500' }}">Daftar Pergeseran/Perubahan</a>
+                        class="block py-1.5 text-sm {{ request()->routeIs('rkas.penyesuaian-pagu.daftar') ? 'text-indigo-600 font-bold' : 'text-gray-500 hover:text-indigo-500' }}">Daftar
+                        Pergeseran/Perubahan</a>
                     <a href="{{ route('rkas.penyesuaian-pagu.tw') }}"
-                        class="block py-1.5 text-sm {{ request()->routeIs('rkas.penyesuaian-pagu.tw') ? 'text-indigo-600 font-bold' : 'text-gray-500 hover:text-indigo-500' }}">Pagu TW Hasil Penyesuaian</a>
+                        class="block py-1.5 text-sm {{ request()->routeIs('rkas.penyesuaian-pagu.tw') ? 'text-indigo-600 font-bold' : 'text-gray-500 hover:text-indigo-500' }}">Pagu
+                        TW Hasil Penyesuaian</a>
                     <a href="{{ route('akb.satuan') }}"
                         class="block py-1.5 text-sm text-gray-500 hover:text-indigo-500">Format Excel</a>
                     <a href="{{ route('arkas.index') }}" target="_blank" rel="noopener noreferrer"
@@ -396,15 +400,16 @@
         </div>
 
         @php
-            $sekolahMobile = auth()->user()->sekolah;
-            $triwulanMobile = (int) ($sekolahMobile->triwulan_aktif ?? 0);
-            $anggaranMobile = $anggaranAktif ?? null;
-            $daftarAnggaranMobile = $anggaranMobile && $sekolahMobile
-                ? $sekolahMobile->anggarans->where('tahun', $anggaranMobile->tahun)->sortBy('singkatan')
-                : collect();
+        $sekolahMobile = auth()->user()->sekolah;
+        $triwulanMobile = (int) ($sekolahMobile->triwulan_aktif ?? 0);
+        $anggaranMobile = $anggaranAktif ?? null;
+        $daftarAnggaranMobile = $anggaranMobile && $sekolahMobile
+        ? $sekolahMobile->anggarans->where('tahun', $anggaranMobile->tahun)->sortBy('singkatan')
+        : collect();
         @endphp
         @if($sekolahMobile)
-        <div class="sm:hidden border-t border-gray-200 dark:border-gray-700 p-4 shrink-0 bg-gray-50 dark:bg-gray-800/80 space-y-4">
+        <div
+            class="sm:hidden border-t border-gray-200 dark:border-gray-700 p-4 shrink-0 bg-gray-50 dark:bg-gray-800/80 space-y-4">
             @if($anggaranMobile)
             <div>
                 <p class="text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-wider">
@@ -418,9 +423,10 @@
                         <input type="hidden" name="tahun" value="{{ $pilihanAnggaran->tahun }}">
                         <button type="submit" @disabled($anggaranMobile->id === $pilihanAnggaran->id)
                             class="px-3 py-2 text-xs font-bold rounded-md border transition {{
-                                $anggaranMobile->id === $pilihanAnggaran->id
-                                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                                    : 'bg-white text-gray-600 border-gray-300 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300'
+                            $anggaranMobile->id === $pilihanAnggaran->id
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                            : 'bg-white text-gray-600 border-gray-300 dark:bg-gray-800 dark:border-gray-600
+                            dark:text-gray-300'
                             }}">
                             {{ strtoupper($pilihanAnggaran->singkatan) }}
                         </button>
@@ -431,16 +437,18 @@
             @endif
 
             <div class="{{ $anggaranMobile ? 'border-t border-gray-200 dark:border-gray-700 pt-3' : '' }}">
-                <label for="mobile-triwulan" class="block text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-wider">
+                <label for="mobile-triwulan"
+                    class="block text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-wider">
                     Periode Aktif
                 </label>
                 <form method="POST" action="{{ route('anggaran.switch-tw') }}" class="flex items-center gap-2">
                     @csrf
                     <select id="mobile-triwulan" name="tw"
                         class="min-w-0 flex-1 rounded-md border-gray-300 bg-white py-2 text-sm font-semibold text-gray-700 shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200">
-                        <option value="tahun" {{ $triwulanMobile === 0 ? 'selected' : '' }}>Tahunan (Semua TW)</option>
+
                         @foreach([1, 2, 3, 4] as $tw)
-                            <option value="{{ $tw }}" {{ $triwulanMobile === $tw ? 'selected' : '' }}>Triwulan {{ $tw }}</option>
+                        <option value="{{ $tw }}" {{ $triwulanMobile===$tw ? 'selected' : '' }}>Triwulan {{ $tw }}
+                        </option>
                         @endforeach
                     </select>
                     <button type="submit"
