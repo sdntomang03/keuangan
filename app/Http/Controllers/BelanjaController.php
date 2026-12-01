@@ -615,6 +615,11 @@ class BelanjaController extends Controller
             return $rinci;
         });
 
+        $belanja->has_ppn = $belanja->pajaks->contains(
+            fn ($pajak) => strtoupper(trim($pajak->masterPajak->nama_pajak ?? '')) === 'PPN' && $pajak->nominal > 0
+        );
+        $belanja->persen_ppn = (float) (DasarPajak::where('nama_pajak', 'PPN')->value('persen') ?? 11);
+
         return response()->json(['belanja' => $belanja, 'sekolah' => auth()->user()->sekolah]);
     }
 

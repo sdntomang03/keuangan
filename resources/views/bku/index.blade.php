@@ -695,16 +695,73 @@
                                                             <label
                                                                 class="block text-[9px] font-black uppercase text-gray-400 mb-0.5">Rekening
                                                                 Bank</label>
-                                                            <div class="flex items-center gap-2">
-                                                                <span
-                                                                    class="px-1.5 py-0.5 bg-emerald-100 text-emerald-700 text-[9px] font-black rounded"
-                                                                    x-text="data.belanja.rekanan?.nama_bank || 'BANK'"></span>
-                                                                <p class="font-bold text-gray-800 font-mono text-xs"
-                                                                    x-text="data.belanja.rekanan?.no_rekening || '-'">
-                                                                </p>
-                                                                <p class="text-[9px] font-mono text-gray-500"
-                                                                    x-text="'NPWP: ' + (data.belanja.rekanan?.npwp || '-')">
-                                                                </p>
+                                                            <div class="space-y-1.5">
+                                                                <div class="flex items-center gap-2" x-data="{ copied: false }">
+                                                                    <span
+                                                                        class="px-1.5 py-0.5 bg-emerald-100 text-emerald-700 text-[9px] font-black rounded"
+                                                                        x-text="data.belanja.rekanan?.nama_bank || 'BANK'"></span>
+                                                                    <p class="font-bold text-gray-800 font-mono text-xs"
+                                                                        x-text="data.belanja.rekanan?.no_rekening || '-'">
+                                                                    </p>
+                                                                    <button type="button"
+                                                                        x-show="data.belanja.rekanan?.no_rekening"
+                                                                        :disabled="!data.belanja.rekanan?.no_rekening"
+                                                                        @click="copyText(data.belanja.rekanan.no_rekening).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+                                                                        title="Salin nomor rekening"
+                                                                        aria-label="Salin nomor rekening"
+                                                                        class="text-gray-400 hover:text-emerald-600 disabled:opacity-40">
+                                                                        <svg x-show="!copied" class="w-3.5 h-3.5"
+                                                                            fill="none" stroke="currentColor"
+                                                                            viewBox="0 0 24 24" aria-hidden="true">
+                                                                            <path stroke-linecap="round"
+                                                                                stroke-linejoin="round"
+                                                                                stroke-width="2"
+                                                                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z">
+                                                                            </path>
+                                                                        </svg>
+                                                                        <svg x-show="copied" x-cloak
+                                                                            class="w-3.5 h-3.5 text-emerald-600"
+                                                                            fill="none" stroke="currentColor"
+                                                                            viewBox="0 0 24 24" aria-hidden="true">
+                                                                            <path stroke-linecap="round"
+                                                                                stroke-linejoin="round"
+                                                                                stroke-width="3" d="M5 13l4 4L19 7">
+                                                                            </path>
+                                                                        </svg>
+                                                                    </button>
+                                                                </div>
+                                                                <div class="flex items-center gap-1.5"
+                                                                    x-data="{ copied: false }">
+                                                                    <span
+                                                                        class="text-[9px] font-mono text-gray-500">NPWP:</span>
+                                                                    <p class="text-[9px] font-mono text-gray-500"
+                                                                        x-text="data.belanja.rekanan?.npwp || '-'"></p>
+                                                                    <button type="button"
+                                                                        x-show="data.belanja.rekanan?.npwp"
+                                                                        :disabled="!data.belanja.rekanan?.npwp"
+                                                                        @click="copyText(data.belanja.rekanan.npwp).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+                                                                        title="Salin NPWP" aria-label="Salin NPWP"
+                                                                        class="text-gray-400 hover:text-emerald-600 disabled:opacity-40">
+                                                                        <svg x-show="!copied" class="w-3.5 h-3.5"
+                                                                            fill="none" stroke="currentColor"
+                                                                            viewBox="0 0 24 24" aria-hidden="true">
+                                                                            <path stroke-linecap="round"
+                                                                                stroke-linejoin="round"
+                                                                                stroke-width="2"
+                                                                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z">
+                                                                            </path>
+                                                                        </svg>
+                                                                        <svg x-show="copied" x-cloak
+                                                                            class="w-3.5 h-3.5 text-emerald-600"
+                                                                            fill="none" stroke="currentColor"
+                                                                            viewBox="0 0 24 24" aria-hidden="true">
+                                                                            <path stroke-linecap="round"
+                                                                                stroke-linejoin="round"
+                                                                                stroke-width="3" d="M5 13l4 4L19 7">
+                                                                            </path>
+                                                                        </svg>
+                                                                    </button>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -885,14 +942,52 @@
                                                                         <div class="text-gray-600 font-medium"
                                                                             x-text="new Intl.NumberFormat('id-ID').format(item.harga_satuan)">
                                                                         </div>
-                                                                        <div
-                                                                            class="text-[9px] mt-0.5 flex flex-col items-end">
-                                                                            <span class="text-gray-400 italic">Inc. 11%
-                                                                                PPN:</span>
-                                                                            <span
-                                                                                class="font-bold text-emerald-600 tracking-wider"
-                                                                                x-text="Math.round(parseFloat(item.harga_satuan || 0) * 1.11)"></span>
-                                                                        </div>
+                                                                        <template
+                                                                            x-if="data.belanja.has_ppn">
+                                                                            <div
+                                                                                class="text-[9px] mt-0.5 flex flex-col items-end"
+                                                                                x-data="{ copied: false }">
+                                                                                <span class="text-gray-400 italic"
+                                                                                    x-text="'Harga + PPN (' + data.belanja.persen_ppn + '%):'"></span>
+                                                                                <div class="flex items-center gap-1">
+                                                                                    <span
+                                                                                        class="font-bold text-emerald-600 tracking-wider"
+                                                                                        x-text="new Intl.NumberFormat('id-ID').format(Math.round(Number(item.harga_satuan || 0) * (1 + Number(data.belanja.persen_ppn || 0) / 100)))"></span>
+                                                                                    <button type="button"
+                                                                                        @click="copyText(String(Math.round(Number(item.harga_satuan || 0) * (1 + Number(data.belanja.persen_ppn || 0) / 100)))).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+                                                                                        title="Salin harga termasuk PPN"
+                                                                                        aria-label="Salin harga termasuk PPN"
+                                                                                        class="text-gray-400 hover:text-emerald-600">
+                                                                                        <svg x-show="!copied"
+                                                                                            class="w-3.5 h-3.5"
+                                                                                            fill="none"
+                                                                                            stroke="currentColor"
+                                                                                            viewBox="0 0 24 24"
+                                                                                            aria-hidden="true">
+                                                                                            <path
+                                                                                                stroke-linecap="round"
+                                                                                                stroke-linejoin="round"
+                                                                                                stroke-width="2"
+                                                                                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z">
+                                                                                            </path>
+                                                                                        </svg>
+                                                                                        <svg x-show="copied" x-cloak
+                                                                                            class="w-3.5 h-3.5 text-emerald-600"
+                                                                                            fill="none"
+                                                                                            stroke="currentColor"
+                                                                                            viewBox="0 0 24 24"
+                                                                                            aria-hidden="true">
+                                                                                            <path
+                                                                                                stroke-linecap="round"
+                                                                                                stroke-linejoin="round"
+                                                                                                stroke-width="3"
+                                                                                                d="M5 13l4 4L19 7">
+                                                                                            </path>
+                                                                                        </svg>
+                                                                                    </button>
+                                                                                </div>
+                                                                            </div>
+                                                                        </template>
                                                                     </td>
                                                                     <td class="px-3 py-2.5 text-right font-black text-emerald-600 font-mono"
                                                                         x-text="new Intl.NumberFormat('id-ID').format(item.total_bruto)">

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Belanja;
+use App\Models\DasarPajak;
 use App\Models\Rekanan;
 use App\Models\Sekolah;
 use App\Models\User;
@@ -89,6 +90,72 @@ class BelanjaAuthorizationTest extends TestCase
             'no_bukti' => 'BUKTI-PEMILIK',
             'uraian' => 'Transaksi milik sekolah lain',
         ]);
+    }
+
+    public function test_belanja_json_reports_whether_the_transaction_has_ppn(): void
+    {
+        $sekolah = $this->createSekolah('Sekolah Pengguna');
+        $user = User::factory()->create(['sekolah_id' => $sekolah->id]);
+        $user->givePermissionTo(Permission::create([
+            'name' => 'input-belanja',
+            'guard_name' => 'web',
+        ]));
+        $rekanan = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Penyedia',
+        ]);
+        $ppn = DasarPajak::create([
+            'nama_pajak' => 'PPN',
+            'persen' => 11,
+            'jenis' => 'penambah',
+        ]);
+        $pph = DasarPajak::create([
+            'nama_pajak' => 'PPh 21',
+            'persen' => 5,
+            'jenis' => 'pengurang',
+        ]);
+
+        $belanjaDenganPpn = Belanja::create([
+            'user_id' => $user->id,
+            'rekanan_id' => $rekanan->id,
+            'tanggal' => '2026-01-15',
+            'no_bukti' => 'BUKTI-PPN',
+            'uraian' => 'Transaksi dengan PPN',
+            'subtotal' => 100000,
+            'ppn' => 11000,
+            'pph' => 0,
+            'transfer' => 111000,
+        ]);
+        $belanjaDenganPpn->pajaks()->create([
+            'dasar_pajak_id' => $ppn->id,
+            'nominal' => 11000,
+        ]);
+
+        $belanjaTanpaPpn = Belanja::create([
+            'user_id' => $user->id,
+            'rekanan_id' => $rekanan->id,
+            'tanggal' => '2026-01-16',
+            'no_bukti' => 'BUKTI-TANPA-PPN',
+            'uraian' => 'Transaksi tanpa PPN',
+            'subtotal' => 100000,
+            'ppn' => 0,
+            'pph' => 5000,
+            'transfer' => 95000,
+        ]);
+        $belanjaTanpaPpn->pajaks()->create([
+            'dasar_pajak_id' => $pph->id,
+            'nominal' => 5000,
+        ]);
+
+        $this->actingAs($user)
+            ->getJson(route('belanja.json', $belanjaDenganPpn))
+            ->assertOk()
+            ->assertJsonPath('belanja.has_ppn', true)
+            ->assertJsonPath('belanja.persen_ppn', 11);
+
+        $this->getJson(route('belanja.json', $belanjaTanpaPpn))
+            ->assertOk()
+            ->assertJsonPath('belanja.has_ppn', false);
     }
 
     private function createSekolah(string $nama): Sekolah
