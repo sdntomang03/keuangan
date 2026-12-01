@@ -553,7 +553,7 @@ class EkskulController extends Controller
         $isPdf = true;
 
         return Pdf::loadView('ekskul.cetak_kwitansi', compact('spj', 'sekolah', 'terbilang', 'sumberDana', 'isPdf'))
-            ->setPaper([0, 0, 935.43, 595.28])
+            ->setPaper([0, 0, 595.28, 935.43], 'landscape')
             ->download($filename);
     }
 
