@@ -18,6 +18,22 @@
             color: #000;
         }
 
+        @if (!empty($isPdf))
+            body {
+                padding: 0;
+                background-color: #fff;
+            }
+
+            body .page {
+                margin: 0;
+                box-shadow: none;
+            }
+
+            body .no-print {
+                display: none;
+            }
+        @endif
+
         /* Container Kertas A4 (Setengah Halaman / A5 Landscape) */
         .page {
             width: 330mm;
@@ -228,6 +244,10 @@
 <body>
 
     <div class="no-print">
+        <a href="{{ route('ekskul.cetak_pdf', $spj->id) }}" class="btn-print"
+            style="display: inline-block; text-decoration: none; margin-right: 10px;">
+            ⬇️ Download PDF
+        </a>
         <button onclick="window.print()" class="btn-print">
             🖨️ Cetak Kwitansi
         </button>

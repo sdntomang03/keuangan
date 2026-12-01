@@ -11,6 +11,7 @@ use App\Models\Rkas;
 use App\Models\Sekolah;
 use App\Models\SpjEkskul;
 use App\Models\SpjEkskulDetail;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -527,9 +528,33 @@ class EkskulController extends Controller
         // 3. Konversi Angka ke Terbilang (Menggunakan Total Netto / Yang Diterima)
         // Fungsi $this->terbilang() ada di bawah
         $terbilang = ucwords($this->terbilang($spj->total_netto)).' Rupiah';
+        $isPdf = false;
 
         // 4. Tampilkan View
-        return view('ekskul.cetak_kwitansi', compact('spj', 'sekolah', 'terbilang', 'sumberDana'));
+        return view('ekskul.cetak_kwitansi', compact('spj', 'sekolah', 'terbilang', 'sumberDana', 'isPdf'));
+    }
+
+    public function cetakPdf($id)
+    {
+        $spj = SpjEkskul::with(['belanja.korek', 'rekanan', 'ekskul'])
+            ->findOrFail($id);
+
+        $sekolah = Sekolah::with('Sudin')->find(auth()->user()->sekolah_id);
+        $singkatanAnggaran = strtoupper($spj->belanja->anggaran->singkatan ?? 'BOS');
+
+        if ($singkatanAnggaran === 'BOS') {
+            $sumberDana = 'DINAS PENDIDIKAN PROVINSI DKI JAKARTA';
+        } else {
+            $sumberDana = strtoupper($sekolah->Sudin->nama ?? '');
+        }
+
+        $terbilang = ucwords($this->terbilang($spj->total_netto)).' Rupiah';
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', 'Kwitansi_'.$spj->belanja->no_bukti.'.pdf');
+        $isPdf = true;
+
+        return Pdf::loadView('ekskul.cetak_kwitansi', compact('spj', 'sekolah', 'terbilang', 'sumberDana', 'isPdf'))
+            ->setPaper([0, 0, 935.43, 396.85])
+            ->download($filename);
     }
 
     /**
