@@ -27,7 +27,7 @@
             body .page {
                 width: auto;
                 max-width: none;
-                min-height: 190mm;
+                min-height: 140mm;
                 margin: 0;
                 box-shadow: none;
             }
