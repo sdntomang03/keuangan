@@ -428,7 +428,12 @@ class RealisasiController extends Controller
     {
         $dataBelanja = Belanja::with(['rekanan', 'pajaks.masterPajak', 'rincis.rkas.korek'])
             ->where('anggaran_id', $anggaran->id)
-            ->where('tw', $sekolah->triwulan_aktif)
+            ->whereHas('bkus', function ($query) use ($anggaran, $sekolah) {
+                $query->where('anggaran_id', $anggaran->id)
+                    ->where('tw', $sekolah->triwulan_aktif)
+                    ->whereNull('pajak_id')
+                    ->where('kredit', '>', 0);
+            })
             ->orderBy('tanggal', 'asc')
             ->orderBy('no_bukti', 'asc')
             ->get();

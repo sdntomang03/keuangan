@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Anggaran;
+use App\Models\Belanja;
+use App\Models\Bku;
+use App\Models\Rekanan;
 use App\Models\Sekolah;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,6 +15,107 @@ use Tests\TestCase;
 class LaporanSpjPdfTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_laporan_spj_only_includes_expenses_posted_to_bku_in_the_active_quarter(): void
+    {
+        $user = User::factory()->create(['sekolah_id' => null]);
+        $sekolah = Sekolah::create([
+            'user_id' => $user->id,
+            'nama_sekolah' => 'SDN Uji',
+            'npsn' => '12345678',
+            'nama_kepala_sekolah' => 'Kepala Sekolah',
+            'nip_kepala_sekolah' => '123',
+            'nama_bendahara' => 'Bendahara',
+            'nip_bendahara' => '456',
+            'nama_pengurus_barang' => 'Pengurus Barang',
+            'nip_pengurus_barang' => '789',
+            'triwulan_aktif' => 2,
+            'kota' => 'Jakarta Barat',
+        ]);
+        $user->update(['sekolah_id' => $sekolah->id]);
+        $user->givePermissionTo(Permission::findOrCreate('view-anggaran', 'web'));
+
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS 2026',
+            'nama_anggaran' => 'BOS Reguler 2026',
+            'is_aktif' => true,
+            'sekolah_id' => $sekolah->id,
+        ]);
+        $sekolah->update(['anggaran_id_aktif' => $anggaran->id]);
+
+        $rekanan = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Toko Uji',
+        ]);
+        $postedBelanja = Belanja::create([
+            'user_id' => $user->id,
+            'rekanan_id' => $rekanan->id,
+            'tanggal' => '2026-04-10',
+            'no_bukti' => 'BUKTI-TW2',
+            'uraian' => 'Belanja tercatat di BKU',
+            'subtotal' => 100000,
+            'ppn' => 0,
+            'pph' => 0,
+            'transfer' => 100000,
+            'status' => 'posted',
+            'anggaran_id' => $anggaran->id,
+            'tw' => 2,
+        ]);
+        Belanja::create([
+            'user_id' => $user->id,
+            'rekanan_id' => $rekanan->id,
+            'tanggal' => '2026-04-11',
+            'no_bukti' => 'BUKTI-DRAFT',
+            'uraian' => 'Belanja belum dicatat di BKU',
+            'subtotal' => 200000,
+            'ppn' => 0,
+            'pph' => 0,
+            'transfer' => 200000,
+            'status' => 'draft',
+            'anggaran_id' => $anggaran->id,
+            'tw' => 2,
+        ]);
+        $belanjaTwLain = Belanja::create([
+            'user_id' => $user->id,
+            'rekanan_id' => $rekanan->id,
+            'tanggal' => '2026-01-11',
+            'no_bukti' => 'BUKTI-TW1',
+            'uraian' => 'Belanja tercatat di BKU triwulan lain',
+            'subtotal' => 300000,
+            'ppn' => 0,
+            'pph' => 0,
+            'transfer' => 300000,
+            'status' => 'posted',
+            'anggaran_id' => $anggaran->id,
+            'tw' => 1,
+        ]);
+
+        foreach ([
+            [$postedBelanja, 2],
+            [$belanjaTwLain, 1],
+        ] as [$belanja, $tw]) {
+            Bku::create([
+                'no_urut' => $tw,
+                'tanggal' => $belanja->tanggal,
+                'no_bukti' => $belanja->no_bukti,
+                'uraian' => $belanja->uraian,
+                'debit' => 0,
+                'kredit' => $belanja->subtotal,
+                'belanja_id' => $belanja->id,
+                'anggaran_id' => $anggaran->id,
+                'user_id' => $user->id,
+                'tw' => $tw,
+            ]);
+        }
+
+        $response = $this->actingAs($user)->get(route('realisasi.spj.view'));
+
+        $response->assertOk()
+            ->assertSee('Belanja tercatat di BKU')
+            ->assertDontSee('Belanja belum dicatat di BKU')
+            ->assertDontSee('Belanja tercatat di BKU triwulan lain');
+    }
 
     public function test_laporan_spj_downloads_a_formatted_pdf_for_the_active_budget(): void
     {

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Belanja extends Model
 {
@@ -51,6 +52,11 @@ class Belanja extends Model
     public function pajaks()
     {
         return $this->hasMany(Pajak::class);
+    }
+
+    public function bkus(): HasMany
+    {
+        return $this->hasMany(Bku::class, 'belanja_id');
     }
 
     public function kegiatan()
