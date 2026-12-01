@@ -63,7 +63,10 @@ class PersuratanTriwulanAktifTest extends TestCase
         $this->get(route('surat.daftar'))
             ->assertOk()
             ->assertSee('Catat Surat Lainnya')
-            ->assertSee(route('surat.lainnya.store'));
+            ->assertSee(route('surat.lainnya.store'))
+            ->assertSee('aria-modal="true"', false)
+            ->assertSee('tanggal_surat_lainnya')
+            ->assertSee('keterangan_surat_lainnya');
 
         $pdfResponse = $this->get(route('surat.rekap_triwulan'))->assertOk();
         $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());

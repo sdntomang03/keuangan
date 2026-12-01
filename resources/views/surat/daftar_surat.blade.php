@@ -12,7 +12,8 @@
         </div>
     </x-slot>
 
-    <div class="py-12 bg-gray-50 dark:bg-gray-900">
+    <div class="py-12 bg-gray-50 dark:bg-gray-900"
+        x-data="{ showSuratLainnyaModal: {{ $errors->any() ? 'true' : 'false' }} }">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
             {{-- KOTAK FILTER --}}
@@ -127,6 +128,16 @@
                             </svg>
                             <span class="hidden md:inline whitespace-nowrap">Talangan</span>
                         </a>
+                        @if((int) $selectedTw === (int) $twAktif)
+                        <button type="button" @click="showSuratLainnyaModal = true"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span class="whitespace-nowrap">Catat Surat Lainnya</span>
+                        </button>
+                        @endif
 
                     </div>
                 </form>
@@ -143,35 +154,6 @@
                 @foreach($errors->all() as $error)
                 <p>{{ $error }}</p>
                 @endforeach
-            </div>
-            @endif
-
-            @if((int) $selectedTw === (int) $twAktif)
-            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-5 mb-6">
-                <div class="mb-4">
-                    <h3 class="text-base font-black text-gray-900 dark:text-gray-100">Catat Surat Lainnya</h3>
-                    <p class="mt-1 text-xs text-gray-500">Nomor surat akan dibuat otomatis mengikuti urutan tanggal pada Triwulan aktif.</p>
-                </div>
-                <form action="{{ route('surat.lainnya.store') }}" method="POST"
-                    class="grid grid-cols-1 md:grid-cols-[1fr_2fr_auto] gap-4 items-end">
-                    @csrf
-                    <div>
-                        <label for="tanggal_surat_lainnya" class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Tanggal Surat</label>
-                        <input id="tanggal_surat_lainnya" type="date" name="tanggal_surat"
-                            value="{{ old('tanggal_surat', now()->format('Y-m-d')) }}" required
-                            class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
-                    </div>
-                    <div>
-                        <label for="keterangan_surat_lainnya" class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Keterangan / Perihal</label>
-                        <input id="keterangan_surat_lainnya" type="text" name="keterangan" maxlength="255"
-                            value="{{ old('keterangan') }}" placeholder="Contoh: Surat Pembatalan Transfer" required
-                            class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
-                    </div>
-                    <button type="submit"
-                        class="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-sm font-bold shadow-sm">
-                        Simpan Surat
-                    </button>
-                </form>
             </div>
             @endif
 
@@ -325,6 +307,55 @@
                     {{ $listBelanja->links() }}
                 </div>
             </div>
+
+            @if((int) $selectedTw === (int) $twAktif)
+            <div x-show="showSuratLainnyaModal" style="display: none;"
+                class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true"
+                aria-labelledby="surat-lainnya-modal-title" @keydown.escape.window="showSuratLainnyaModal = false">
+                <div class="fixed inset-0 bg-gray-900/60" @click="showSuratLainnyaModal = false"></div>
+                <div class="relative flex min-h-full items-center justify-center p-4">
+                    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-800 shadow-2xl"
+                        @click.stop>
+                        <form action="{{ route('surat.lainnya.store') }}" method="POST">
+                            @csrf
+                            <div class="border-b border-gray-200 dark:border-gray-700 px-6 py-5">
+                                <h3 id="surat-lainnya-modal-title"
+                                    class="text-lg font-black text-gray-900 dark:text-gray-100">Catat Surat Lainnya</h3>
+                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                    Nomor surat diurutkan otomatis berdasarkan tanggal pada TW aktif.
+                                </p>
+                            </div>
+                            <div class="space-y-4 px-6 py-5">
+                                <div>
+                                    <label for="tanggal_surat_lainnya"
+                                        class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Tanggal Surat</label>
+                                    <input id="tanggal_surat_lainnya" type="date" name="tanggal_surat"
+                                        value="{{ old('tanggal_surat', now()->format('Y-m-d')) }}" required
+                                        class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
+                                </div>
+                                <div>
+                                    <label for="keterangan_surat_lainnya"
+                                        class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Keterangan / Perihal</label>
+                                    <input id="keterangan_surat_lainnya" type="text" name="keterangan" maxlength="255"
+                                        value="{{ old('keterangan') }}" placeholder="Contoh: Surat Pembatalan Transfer" required
+                                        class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
+                                </div>
+                            </div>
+                            <div class="flex justify-end gap-2 rounded-b-2xl bg-gray-50 dark:bg-gray-900/50 px-6 py-4">
+                                <button type="button" @click="showSuratLainnyaModal = false"
+                                    class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-4 py-2 text-sm font-bold text-gray-700 dark:text-gray-200">
+                                    Batal
+                                </button>
+                                <button type="submit"
+                                    class="rounded-lg bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-sm font-bold text-white shadow-sm">
+                                    Simpan Surat
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            @endif
 
         </div>
     </div>
