@@ -9,10 +9,18 @@
                     Anggaran Aktif: <span class="font-bold text-indigo-600">{{ $anggaran->nama_anggaran }}</span>
                 </p>
             </div>
-            <a href="{{ route('ekskul.create') }}"
-                class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded shadow transition">
-                + Input Honor Baru
-            </a>
+            <div class="flex items-center space-x-2">
+                @if($belanjas->total() > 0)
+                <a href="{{ route('ekskul.cetak_pdf_semua') }}"
+                    class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded shadow transition">
+                    Download Semua Kwitansi PDF
+                </a>
+                @endif
+                <a href="{{ route('ekskul.create') }}"
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded shadow transition">
+                    + Input Honor Baru
+                </a>
+            </div>
         </div>
     </x-slot>
 

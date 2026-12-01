@@ -334,6 +334,7 @@ Route::middleware(['permission:input-ekskul|kelola-anggaran'])->group(function (
         Route::put('/pelatih/{id}', [EkskulController::class, 'refEkskulUpdate'])->name('ref.update');
         Route::delete('/pelatih/{id}', [EkskulController::class, 'refEkskulDestroy'])->name('ref.destroy');
         Route::get('/cetak/{id}', [EkskulController::class, 'cetak'])->name('cetak');
+        Route::get('/cetak-semua-pdf', [EkskulController::class, 'cetakPdfSemua'])->name('cetak_pdf_semua');
         Route::get('/cetak/{id}/pdf', [EkskulController::class, 'cetakPdf'])->name('cetak_pdf');
         Route::get('/cetak-absensi/{id}', [EkskulController::class, 'cetakAbsensi'])->name('cetak_absensi');
         Route::delete('/{id}', [EkskulController::class, 'destroy'])->name('destroy');

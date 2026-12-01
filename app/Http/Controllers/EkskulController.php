@@ -510,51 +510,77 @@ class EkskulController extends Controller
      */
     public function cetak($id)
     {
-        // 1. Ambil Data SPJ Ekskul beserta Relasinya
-        // Kita butuh data Belanja (Header), Rekanan (Pelatih), dan Ekskul
-        $spj = SpjEkskul::with(['belanja.korek', 'rekanan', 'ekskul'])
+        $spj = SpjEkskul::with(['belanja.korek', 'belanja.anggaran', 'rekanan', 'ekskul'])
             ->findOrFail($id);
-
-        // 2. Ambil Data Sekolah (Untuk KOP & Tanda Tangan)
         $sekolah = Sekolah::with('Sudin')->find(auth()->user()->sekolah_id);
-        $singkatanAnggaran = strtoupper($spj->belanja->anggaran->singkatan ?? 'BOS');
+        $data = $this->kwitansiData($spj, $sekolah);
+        $data['isPdf'] = false;
 
-        if ($singkatanAnggaran === 'BOS') {
-            $sumberDana = 'DINAS PENDIDIKAN PROVINSI DKI JAKARTA';
-        } else {
-            // Asumsi selain BOS adalah BOP
-            $sumberDana = strtoupper($sekolah->Sudin->nama ?? '');
-        }
-        // 3. Konversi Angka ke Terbilang (Menggunakan Total Netto / Yang Diterima)
-        // Fungsi $this->terbilang() ada di bawah
-        $terbilang = ucwords($this->terbilang($spj->total_netto)).' Rupiah';
-        $isPdf = false;
-
-        // 4. Tampilkan View
-        return view('ekskul.cetak_kwitansi', compact('spj', 'sekolah', 'terbilang', 'sumberDana', 'isPdf'));
+        return view('ekskul.cetak_kwitansi', $data);
     }
 
     public function cetakPdf($id)
     {
-        $spj = SpjEkskul::with(['belanja.korek', 'rekanan', 'ekskul'])
+        $spj = SpjEkskul::with(['belanja.korek', 'belanja.anggaran', 'rekanan', 'ekskul'])
             ->findOrFail($id);
-
         $sekolah = Sekolah::with('Sudin')->find(auth()->user()->sekolah_id);
-        $singkatanAnggaran = strtoupper($spj->belanja->anggaran->singkatan ?? 'BOS');
-
-        if ($singkatanAnggaran === 'BOS') {
-            $sumberDana = 'DINAS PENDIDIKAN PROVINSI DKI JAKARTA';
-        } else {
-            $sumberDana = strtoupper($sekolah->Sudin->nama ?? '');
-        }
-
-        $terbilang = ucwords($this->terbilang($spj->total_netto)).' Rupiah';
+        $data = $this->kwitansiData($spj, $sekolah);
+        $data['isPdf'] = true;
         $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', 'Kwitansi_'.$spj->belanja->no_bukti.'.pdf');
-        $isPdf = true;
 
-        return Pdf::loadView('ekskul.cetak_kwitansi', compact('spj', 'sekolah', 'terbilang', 'sumberDana', 'isPdf'))
+        return Pdf::loadView('ekskul.cetak_kwitansi', $data)
             ->setPaper([0, 0, 595.28, 935.43], 'landscape')
             ->download($filename);
+    }
+
+    public function cetakPdfSemua(Request $request)
+    {
+        $anggaran = $request->anggaran_data;
+        if (! $anggaran) {
+            return back()->with('error', 'Silakan pilih Anggaran Aktif di Pengaturan terlebih dahulu.');
+        }
+
+        $sekolah = Sekolah::with('Sudin')->findOrFail(auth()->user()->sekolah_id);
+        $twAktif = (int) filter_var($sekolah->triwulan_aktif, FILTER_SANITIZE_NUMBER_INT);
+        $belanjas = Belanja::with([
+            'rekanan',
+            'spjEkskul.belanja.korek',
+            'spjEkskul.belanja.anggaran',
+            'spjEkskul.rekanan',
+            'spjEkskul.ekskul',
+        ])
+            ->where('anggaran_id', $anggaran->id)
+            ->where('tw', $twAktif)
+            ->whereHas('spjEkskul')
+            ->orderBy('tanggal', 'desc')
+            ->orderBy('no_bukti', 'desc')
+            ->get();
+
+        if ($belanjas->isEmpty()) {
+            return back()->with('error', 'Tidak ada kwitansi ekskul pada triwulan aktif.');
+        }
+
+        $kwitansis = $belanjas
+            ->map(fn (Belanja $belanja) => $this->kwitansiData($belanja->spjEkskul, $sekolah))
+            ->all();
+
+        return Pdf::loadView('ekskul.cetak_kwitansi', [
+            'kwitansis' => $kwitansis,
+            'isPdf' => true,
+        ])
+            ->setPaper([0, 0, 595.28, 935.43], 'landscape')
+            ->download("Kwitansi_Ekskul_TW{$twAktif}.pdf");
+    }
+
+    private function kwitansiData(SpjEkskul $spj, Sekolah $sekolah): array
+    {
+        $singkatanAnggaran = strtoupper($spj->belanja->anggaran->singkatan ?? 'BOS');
+        $sumberDana = $singkatanAnggaran === 'BOS'
+            ? 'DINAS PENDIDIKAN PROVINSI DKI JAKARTA'
+            : strtoupper($sekolah->Sudin->nama ?? '');
+        $terbilang = ucwords($this->terbilang($spj->total_netto)).' Rupiah';
+
+        return compact('spj', 'sekolah', 'terbilang', 'sumberDana');
     }
 
     /**

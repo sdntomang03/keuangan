@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cetak Kwitansi - {{ $spj->belanja->no_bukti }}</title>
+    <title>Cetak Kwitansi - {{ $kwitansis[0]['spj']->belanja->no_bukti ?? $spj->belanja->no_bukti }}</title>
     <style>
         /* =========================================
            CSS UNTUK TAMPILAN CETAK (PRINT FRIENDLY)
@@ -30,6 +30,10 @@
                 min-height: 140mm;
                 margin: 0;
                 box-shadow: none;
+            }
+
+            body .page-break {
+                page-break-before: always;
             }
 
             body .no-print {
@@ -246,6 +250,16 @@
 
 <body>
 
+    @php
+        $daftarKwitansi = $kwitansis ?? [[
+            'spj' => $spj,
+            'sekolah' => $sekolah,
+            'terbilang' => $terbilang,
+            'sumberDana' => $sumberDana,
+        ]];
+    @endphp
+
+    @if (empty($isPdf))
     <div class="no-print">
         <a href="{{ route('ekskul.cetak_pdf', $spj->id) }}" class="btn-print"
             style="display: inline-block; text-decoration: none; margin-right: 10px;">
@@ -258,8 +272,16 @@
             Tutup
         </button>
     </div>
+    @endif
 
-    <div class="page">
+    @foreach ($daftarKwitansi as $kwitansi)
+    @php
+        $spj = $kwitansi['spj'];
+        $sekolah = $kwitansi['sekolah'];
+        $terbilang = $kwitansi['terbilang'];
+        $sumberDana = $kwitansi['sumberDana'];
+    @endphp
+    <div class="page {{ $loop->first ? '' : 'page-break' }}">
         <div class="header" style="text-align: center; margin-bottom: 20px; font-family: Arial, Helvetica, sans-serif;">
             {{-- Judul Kwitansi: Besar, Tebal, Garis Bawah --}}
             <h1 style="font-size: 18pt; font-weight: bold; text-decoration: underline; margin: 0; padding: 0;">KWITANSI
@@ -365,6 +387,7 @@
 
 
     </div>
+    @endforeach
 
 </body>
 
