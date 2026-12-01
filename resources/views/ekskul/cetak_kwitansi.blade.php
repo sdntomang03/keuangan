@@ -25,6 +25,9 @@
             }
 
             body .page {
+                width: auto;
+                max-width: none;
+                min-height: 190mm;
                 margin: 0;
                 box-shadow: none;
             }
