@@ -17,6 +17,58 @@ class PersuratanTriwulanAktifTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_other_correspondence_is_added_to_the_active_quarter_number_sequence(): void
+    {
+        ['user' => $user, 'suratAktif' => $suratAktif] = $this->createContext();
+
+        $this->actingAs($user)
+            ->post(route('surat.lainnya.store'), [
+                'tanggal_surat' => '2026-04-16',
+                'keterangan' => 'Surat Pembatalan Transfer',
+            ])
+            ->assertRedirect(route('surat.daftar', ['tw' => 2]))
+            ->assertSessionHas('success');
+
+        $suratLainnya = Surat::where('jenis_surat', 'LAINNYA')->firstOrFail();
+
+        $this->assertDatabaseHas('surats', [
+            'id' => $suratLainnya->id,
+            'sekolah_id' => $user->sekolah_id,
+            'belanja_id' => null,
+            'triwulan' => 2,
+            'nomor_surat' => '002/000',
+            'tanggal_surat' => '2026-04-16 00:00:00',
+            'keterangan' => 'Surat Pembatalan Transfer',
+        ]);
+        $this->assertDatabaseHas('surats', [
+            'id' => $suratAktif->id,
+            'nomor_surat' => '001/000',
+        ]);
+
+        $this->put(route('surat.update', $suratLainnya->id), [
+            'tanggal_surat' => '2026-04-17',
+            'keterangan' => 'Pembatalan transfer bank',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('surats', [
+            'id' => $suratLainnya->id,
+            'keterangan' => 'Pembatalan transfer bank',
+            'nomor_surat' => '002/000',
+        ]);
+        $this->get(route('surat.index_semua'))
+            ->assertOk()
+            ->assertSee('Surat Lainnya')
+            ->assertSee('Pembatalan transfer bank');
+
+        $this->get(route('surat.daftar'))
+            ->assertOk()
+            ->assertSee('Catat Surat Lainnya')
+            ->assertSee(route('surat.lainnya.store'));
+
+        $pdfResponse = $this->get(route('surat.rekap_triwulan'))->assertOk();
+        $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());
+    }
+
     public function test_inactive_quarter_is_read_only_for_correspondence_and_related_updates(): void
     {
         ['user' => $user, 'sekolah' => $sekolah, 'belanjaAktif' => $belanjaAktif, 'belanjaLama' => $belanjaLama,

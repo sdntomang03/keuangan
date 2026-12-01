@@ -47,6 +47,7 @@ class Surat extends Model
             'NH' => 'Surat Negosiasi Harga',
             'SP' => 'Surat Pesanan',
             'BAPB' => 'Berita Acara Penerimaan Barang',
+            'LAINNYA' => 'Surat Lainnya',
             default => $this->jenis_surat,
         };
     }

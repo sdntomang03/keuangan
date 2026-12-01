@@ -132,6 +132,49 @@
                 </form>
             </div>
 
+            @if(session('success') || session('error') || $errors->any())
+            <div class="mb-6 rounded-xl border p-4 text-sm font-bold {{ session('error') || $errors->any() ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700' }}">
+                @if(session('success'))
+                <p>{{ session('success') }}</p>
+                @endif
+                @if(session('error'))
+                <p>{{ session('error') }}</p>
+                @endif
+                @foreach($errors->all() as $error)
+                <p>{{ $error }}</p>
+                @endforeach
+            </div>
+            @endif
+
+            @if((int) $selectedTw === (int) $twAktif)
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-5 mb-6">
+                <div class="mb-4">
+                    <h3 class="text-base font-black text-gray-900 dark:text-gray-100">Catat Surat Lainnya</h3>
+                    <p class="mt-1 text-xs text-gray-500">Nomor surat akan dibuat otomatis mengikuti urutan tanggal pada Triwulan aktif.</p>
+                </div>
+                <form action="{{ route('surat.lainnya.store') }}" method="POST"
+                    class="grid grid-cols-1 md:grid-cols-[1fr_2fr_auto] gap-4 items-end">
+                    @csrf
+                    <div>
+                        <label for="tanggal_surat_lainnya" class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Tanggal Surat</label>
+                        <input id="tanggal_surat_lainnya" type="date" name="tanggal_surat"
+                            value="{{ old('tanggal_surat', now()->format('Y-m-d')) }}" required
+                            class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
+                    </div>
+                    <div>
+                        <label for="keterangan_surat_lainnya" class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Keterangan / Perihal</label>
+                        <input id="keterangan_surat_lainnya" type="text" name="keterangan" maxlength="255"
+                            value="{{ old('keterangan') }}" placeholder="Contoh: Surat Pembatalan Transfer" required
+                            class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
+                    </div>
+                    <button type="submit"
+                        class="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-sm font-bold shadow-sm">
+                        Simpan Surat
+                    </button>
+                </form>
+            </div>
+            @endif
+
             {{-- TABEL DATA BELANJA --}}
             <div
                 class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-2xl border border-gray-200 dark:border-gray-700">

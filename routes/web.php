@@ -259,6 +259,7 @@ Route::middleware(['permission:kelola-anggaran'])->group(function () {
 
     // Surat Sistem (Eksekusi Nomor & Modifikasi Jurnal)
     Route::post('/surat/generate/{belanjaId}', [SuratController::class, 'generateDefault'])->name('surat.generate');
+    Route::post('/surat/lainnya', [SuratController::class, 'storeSuratLainnya'])->name('surat.lainnya.store');
     Route::put('/surat/update/{id}', [SuratController::class, 'update'])->name('surat.update');
     Route::post('/surat/store/{belanjaId}', [SuratController::class, 'store'])->name('surat.store');
     Route::post('/surat/store-parsial/{belanjaId}', [SuratController::class, 'storeParsial'])->name('surat.store_parsial');

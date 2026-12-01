@@ -178,6 +178,9 @@ class SuratController extends Controller
         if ($surat->jenis_surat === 'BAPB') {
             $rules['nomor_bast'] = 'required|string|max:255';
         }
+        if ($surat->jenis_surat === 'LAINNYA') {
+            $rules['keterangan'] = 'required|string|max:255';
+        }
 
         $request->validate($rules);
 
@@ -189,6 +192,9 @@ class SuratController extends Controller
         // Tambahkan nomor_bast ke array update hanya jika jenisnya BAPB
         if ($surat->jenis_surat === 'BAPB') {
             $dataUpdate['no_bast'] = $request->nomor_bast;
+        }
+        if ($surat->jenis_surat === 'LAINNYA') {
+            $dataUpdate['keterangan'] = $request->keterangan;
         }
 
         // 3. Eksekusi Update
@@ -203,6 +209,41 @@ class SuratController extends Controller
         );
 
         return back()->with('success', 'Data surat berhasil diperbarui.');
+    }
+
+    public function storeSuratLainnya(Request $request)
+    {
+        $request->validate([
+            'tanggal_surat' => 'required|date',
+            'keterangan' => 'required|string|max:255',
+        ]);
+
+        $sekolahId = Auth::user()->sekolah_id;
+        $triwulanAktif = $this->triwulanAktif();
+        if ($triwulanAktif === null) {
+            return back()->with('error', 'Triwulan aktif belum ditentukan.');
+        }
+
+        DB::transaction(function () use ($request, $sekolahId, $triwulanAktif) {
+            Surat::create([
+                'sekolah_id' => $sekolahId,
+                'belanja_id' => null,
+                'triwulan' => $triwulanAktif,
+                'jenis_surat' => 'LAINNYA',
+                'nomor_surat' => 'DRAFT',
+                'tanggal_surat' => $request->tanggal_surat,
+                'keterangan' => $request->keterangan,
+            ]);
+
+            $this->urutkanUlangNomorSurat(
+                $sekolahId,
+                Carbon::parse($request->tanggal_surat)->format('Y'),
+                $triwulanAktif
+            );
+        });
+
+        return redirect()->route('surat.daftar', ['tw' => $triwulanAktif])
+            ->with('success', 'Surat Lainnya berhasil dicatat dan nomor surat telah diurutkan.');
     }
 
     public function store(Request $request, $belanjaId)
@@ -390,8 +431,11 @@ class SuratController extends Controller
         // Hapus suratnya
         $surat->delete();
 
-        // Opsional: Urutkan ulang nomor surat jika diperlukan
-        // $this->urutkanUlangNomorSurat($surat->sekolah_id, $surat->tanggal_surat->format('Y'));
+        $this->urutkanUlangNomorSurat(
+            $surat->sekolah_id,
+            Carbon::parse($surat->tanggal_surat)->format('Y'),
+            $surat->triwulan
+        );
 
         return back()->with('success', 'Dokumen surat berhasil dihapus.');
     }
@@ -1195,6 +1239,7 @@ class SuratController extends Controller
             'NH' => 'Negosiasi Harga',
             'SP' => 'Surat Pesanan',
             'BAPB' => 'Berita Acara Penyerahan Barang',
+            'LAINNYA' => 'Surat Lainnya',
             'talangan' => 'Pernyataan Dana Talangan',
             'NPD' => 'Nota Permintaan Dana',
             'STS' => 'Surat Tanda Setoran',

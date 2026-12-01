@@ -6,7 +6,7 @@
     </x-slot>
 
     <div class="py-12 bg-gray-50"
-        x-data="{ openEditModal: false, editId: '', editTanggal: '', editBast: '', jenisSurat: '' }">
+        x-data="{ openEditModal: false, editId: '', editTanggal: '', editBast: '', editKeterangan: '', jenisSurat: '' }">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
             {{-- Alert Success / Error --}}
@@ -64,7 +64,7 @@
                                 <td class="px-6 py-4 text-left">
                                     <span
                                         class="px-2 py-1 rounded bg-indigo-100 text-indigo-700 font-bold text-xs uppercase">
-                                        {{ $surat->jenis_surat }}
+                                        {{ $surat->nama_dokumen }}
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 text-left text-gray-500 text-xs">
@@ -82,6 +82,7 @@
             editId = '{{ $surat->id }}';
             editTanggal = '{{ \Carbon\Carbon::parse($surat->tanggal_surat)->format('Y-m-d') }}';
             editBast = '{{ $surat->no_bast }}';
+            editKeterangan = {{ \Illuminate\Support\Js::from((string) $surat->keterangan) }};
             jenisSurat = '{{ $surat->jenis_surat }}';"
                                         class="inline-flex items-center px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md font-bold text-xs transition">
                                         Edit
@@ -148,6 +149,12 @@
                                 <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Nomor
                                     BAST</label>
                                 <input type="text" name="nomor_bast" x-model="editBast"
+                                    class="mt-2 block w-full border-gray-300 rounded-lg shadow-sm font-bold text-gray-800 focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+
+                            <div class="mb-4" x-show="jenisSurat === 'LAINNYA'" style="display: none;">
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Keterangan / Perihal</label>
+                                <input type="text" name="keterangan" x-model="editKeterangan" maxlength="255"
                                     class="mt-2 block w-full border-gray-300 rounded-lg shadow-sm font-bold text-gray-800 focus:ring-indigo-500 focus:border-indigo-500">
                             </div>
                         </div>

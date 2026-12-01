@@ -187,10 +187,17 @@
                 </td>
                 <td>
                     <div style="font-weight: normal;">
-                        {{ $surat->belanja->uraian ?? ($surat->jenis_surat == 'NPD' ? 'Nota Permintaan Dana (NPD)
-                        Triwulan ' . $triwulan . ' TA ' . $tahun : ($surat->jenis_surat == 'talangan' ? 'Pernyataan Dana
-                        Talangan Triwulan ' . $triwulan . ' TA ' . $tahun : 'Sisa Tanda Setoran Triwulan ' . $triwulan .
-                        ' TA ' . $tahun)) }}
+                        @if($surat->belanja)
+                        {{ $surat->belanja->uraian }}
+                        @elseif($surat->jenis_surat === 'LAINNYA')
+                        {{ $surat->keterangan ?? '-' }}
+                        @elseif($surat->jenis_surat === 'NPD')
+                        Nota Permintaan Dana (NPD) Triwulan {{ $triwulan }} TA {{ $tahun }}
+                        @elseif($surat->jenis_surat === 'talangan')
+                        Pernyataan Dana Talangan Triwulan {{ $triwulan }} TA {{ $tahun }}
+                        @else
+                        Sisa Tanda Setoran Triwulan {{ $triwulan }} TA {{ $tahun }}
+                        @endif
                     </div>
 
                     @if(isset($surat->belanja->korek))
