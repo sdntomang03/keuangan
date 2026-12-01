@@ -239,8 +239,7 @@
     <x-kop :sekolah="$sekolah" />
 
     <div class="report-heading">
-        <h1>Laporan Surat Pertanggungjawaban (SPJ) dan Rincian Pajak</h1>
-        <p>Rekapitulasi realisasi belanja dan pemotongan pajak</p>
+        <h1>Rekapitulasi Realisasi Belanja dan Pemotongan Pajak</h1>
     </div>
 
     <table class="report-meta">
@@ -259,7 +258,8 @@
             </td>
             <td>
                 <span class="meta-label">Sumber Dana / Periode</span>
-                <span class="meta-value">{{ strtoupper($anggaran->singkatan) }} / Triwulan {{ $sekolah->triwulan_aktif }}</span>
+                <span class="meta-value">{{ strtoupper($anggaran->singkatan) }} / Triwulan {{ $sekolah->triwulan_aktif
+                    }}</span>
             </td>
         </tr>
     </table>
@@ -292,7 +292,7 @@
                 <th class="col-money">SPJ Bruto<br>(Rp)</th>
 
                 @foreach($pajakUnik as $pajak)
-                    <th class="col-money">{{ $pajak }}<br>(Rp)</th>
+                <th class="col-money">{{ $pajak }}<br>(Rp)</th>
                 @endforeach
 
                 <th class="col-money">SPJ Netto<br>(Rp)</th>
@@ -300,29 +300,29 @@
         </thead>
         <tbody>
             @forelse($mappedData as $index => $row)
-                <tr>
-                    <td class="col-no">{{ $index + 1 }}</td>
-                    <td class="col-date">{{ \Carbon\Carbon::parse($row['tanggal'])->format('d/m/Y') }}</td>
-                    <td class="col-proof">
-                        <span class="proof-number">{{ $row['no_bukti'] ?? '-' }}</span>
-                        <span class="account-code">{{ $row['korek'] }}</span>
-                    </td>
-                    <td>{{ $row['rekanan'] }}</td>
-                    <td>{{ $row['uraian'] }}</td>
-                    <td class="col-money">{{ number_format($row['bruto'], 0, ',', '.') }}</td>
+            <tr>
+                <td class="col-no">{{ $index + 1 }}</td>
+                <td class="col-date">{{ \Carbon\Carbon::parse($row['tanggal'])->format('d/m/Y') }}</td>
+                <td class="col-proof">
+                    <span class="proof-number">{{ $row['no_bukti'] ?? '-' }}</span>
+                    <span class="account-code">{{ $row['korek'] }}</span>
+                </td>
+                <td>{{ $row['rekanan'] }}</td>
+                <td>{{ $row['uraian'] }}</td>
+                <td class="col-money">{{ number_format($row['bruto'], 0, ',', '.') }}</td>
 
-                    @foreach($pajakUnik as $pajak)
-                        <td class="col-money">
-                            {{ $row['pajak'][$pajak] > 0 ? number_format($row['pajak'][$pajak], 0, ',', '.') : '-' }}
-                        </td>
-                    @endforeach
+                @foreach($pajakUnik as $pajak)
+                <td class="col-money">
+                    {{ $row['pajak'][$pajak] > 0 ? number_format($row['pajak'][$pajak], 0, ',', '.') : '-' }}
+                </td>
+                @endforeach
 
-                    <td class="col-money">{{ number_format($row['netto'], 0, ',', '.') }}</td>
-                </tr>
+                <td class="col-money">{{ number_format($row['netto'], 0, ',', '.') }}</td>
+            </tr>
             @empty
-                <tr class="empty-row">
-                    <td colspan="{{ 7 + count($pajakUnik) }}">Tidak ada transaksi SPJ pada periode ini.</td>
-                </tr>
+            <tr class="empty-row">
+                <td colspan="{{ 7 + count($pajakUnik) }}">Tidak ada transaksi SPJ pada periode ini.</td>
+            </tr>
             @endforelse
         </tbody>
         <tfoot>
@@ -331,7 +331,7 @@
                 <td class="col-money">{{ number_format($totals['bruto'], 0, ',', '.') }}</td>
 
                 @foreach($pajakUnik as $pajak)
-                    <td class="col-money">{{ number_format($totals['pajak'][$pajak], 0, ',', '.') }}</td>
+                <td class="col-money">{{ number_format($totals['pajak'][$pajak], 0, ',', '.') }}</td>
                 @endforeach
 
                 <td class="col-money">{{ number_format($totals['netto'], 0, ',', '.') }}</td>
