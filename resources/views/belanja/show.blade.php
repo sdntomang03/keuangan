@@ -74,10 +74,10 @@
                                             <div
                                                 class="mt-3 flex items-start justify-between gap-3 rounded-lg bg-slate-50 p-3">
                                                 <p class="text-xs leading-relaxed text-slate-700"
-                                                    x-text="transactionDescription(@js($belanja->uraian), @js($belanja->rekanan->nama_rekanan ?? 'Pihak Ketiga'), @js($sekolah->nama_sekolah ?? ''))">
+                                                    x-text="transactionDescription(@js($belanja->uraian), @js($belanja->rekanan->nama_rekanan ?? 'Pihak Ketiga'), @js($sekolah->nama_sekolah ?? ''), @js($belanja->tw), @js($belanja->anggaran->tahun ?? ''))">
                                                 </p>
                                                 <button type="button"
-                                                    @click="copyText(transactionDescription(@js($belanja->uraian), @js($belanja->rekanan->nama_rekanan ?? 'Pihak Ketiga'), @js($sekolah->nama_sekolah ?? '')), 'keterangan').then(success => copied = success)"
+                                                    @click="copyText(transactionDescription(@js($belanja->uraian), @js($belanja->rekanan->nama_rekanan ?? 'Pihak Ketiga'), @js($sekolah->nama_sekolah ?? ''), @js($belanja->tw), @js($belanja->anggaran->tahun ?? '')), 'keterangan').then(success => copied = success)"
                                                     title="Salin keterangan transaksi"
                                                     aria-label="Salin keterangan transaksi"
                                                     class="shrink-0 rounded-md p-1.5 text-blue-600 transition hover:bg-blue-100 hover:text-blue-800">
@@ -383,9 +383,10 @@
                             @foreach($belanja->pajaks as $pajak)
                             @php
                             $namaPajak = $pajak->masterPajak->nama_pajak ?? 'Pajak';
+                            $periodeBelanja = "TW {$belanja->tw} tahun ".($belanja->anggaran->tahun ?? '');
                             $uraianPajak = $pajak->is_setor
-                            ? "Disetor {$namaPajak} atas SPJ {$belanja->uraian}"
-                            : "Diterima {$namaPajak} atas SPJ {$belanja->uraian} dari ".($belanja->rekanan->nama_rekanan
+                            ? "Disetor {$namaPajak} atas SPJ Belanja {$belanja->uraian} {$periodeBelanja}"
+                            : "Diterima {$namaPajak} {$belanja->uraian} {$periodeBelanja} dari {$sekolah->nama_sekolah} kepada ".($belanja->rekanan->nama_rekanan
                             ?? '-');
                             @endphp
                             <div
@@ -534,8 +535,8 @@
             return {
                 copied: {},
 
-                transactionDescription(uraian, rekanan, sekolah) {
-                    return `Dibayar ${uraian || ''} kepada ${rekanan || 'Pihak Ketiga'} dari ${sekolah || ''}`;
+                transactionDescription(uraian, rekanan, sekolah, tw, tahun) {
+                    return `Dibayar ${uraian || ''} TW ${tw || ''} tahun ${tahun || ''} dari ${sekolah || ''} kepada ${rekanan || 'Pihak Ketiga'}`;
                 },
 
                 async copyText(text, key) {

@@ -1,5 +1,6 @@
 <x-app-layout>
-    <div class="py-12 bg-gray-50 min-h-screen" x-data="belanjaForm()" x-init="init()">
+    <div class="py-12 bg-gray-50 min-h-screen" x-data="belanjaForm()" x-init="init()"
+        @rekanan-selected.window="namaRekanan = $event.detail">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             @if ($errors->any())
             <div x-data="{ show: true }" x-show="show" x-transition.duration.300ms
@@ -134,7 +135,17 @@
                         <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">Uraian Transaksi</label>
                         <textarea name="uraian" rows="3"
                             class="w-full rounded-xl border-gray-200 text-sm focus:ring-blue-500"
-                            required>{{ old('uraian', $belanja->uraian) }}</textarea>
+                            x-model="uraian" required>{{ old('uraian', $belanja->uraian) }}</textarea>
+                        <div class="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-800">
+                            <p class="font-bold uppercase tracking-wide">Pratinjau Uraian BKU</p>
+                            <p class="mt-1" x-text="`Dibayar ${uraian} TW ${tw} tahun ${tahunAnggaran} dari ${namaSekolah} kepada ${namaRekanan || 'Pihak Ketiga'}`"></p>
+                            <template x-for="pajak in pajaks.filter(item => item.id_master && Number(item.nominal) > 0)"
+                                :key="pajak.id_master">
+                                <p class="mt-1"
+                                    x-text="`Diterima ${masterPajaks.find(master => master.id == pajak.id_master)?.nama_pajak || 'Pajak'} ${uraian} TW ${tw} tahun ${tahunAnggaran} dari ${namaSekolah} kepada ${namaRekanan || 'Pihak Ketiga'}`">
+                                </p>
+                            </template>
+                        </div>
                     </div>
 
                 </div>
@@ -348,6 +359,11 @@
                 items: @json($items),
                 pajaks: @json($pajaks),
                 masterPajaks: @json($listPajak),
+                uraian: @json(old('uraian', $belanja->uraian)),
+                namaRekanan: @json($belanja->rekanan->nama_rekanan ?? ''),
+                tw: @json($belanja->tw),
+                tahunAnggaran: @json($anggaran->tahun),
+                namaSekolah: @json($sekolah->nama_sekolah),
                 totalHargaBersih: 0,
                 totalPenambah: 0,
                 totalBruto: 0,
@@ -469,6 +485,7 @@ roundAllPricesDown() {
             selectRekanan(rekanan) {
                 this.selectedId = rekanan.id;
                 this.selectedName = rekanan.nama_rekanan;
+                this.$dispatch('rekanan-selected', rekanan.nama_rekanan);
                 this.open = false;
                 this.search = '';
             }

@@ -307,7 +307,7 @@ class BelanjaController extends Controller
     {
         // Mengambil data belanja beserta relasinya
         $belanja = $this->belanjaMilikSekolahQuery()
-            ->with(['rekanan', 'rincis.rkas', 'pajaks.masterPajak', 'user', 'korek'])
+            ->with(['rekanan', 'rincis.rkas', 'pajaks.masterPajak', 'user', 'korek', 'anggaran'])
             ->findOrFail($id);
 
         // Mengambil data kegiatan untuk menampilkan nama kegiatan (opsional jika idbl adalah foreign key)
