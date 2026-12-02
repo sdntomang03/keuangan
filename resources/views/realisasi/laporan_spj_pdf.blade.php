@@ -262,6 +262,18 @@
                     }}</span>
             </td>
         </tr>
+        <tr>
+            <td colspan="4">
+                <span class="meta-label">Filter Kode Rekening</span>
+                <span class="meta-value">
+                    @forelse($kodeRekeningTerpilih as $korek)
+                    {{ $korek->kode }} — {{ $korek->singkat ?: $korek->ket }}@if(!$loop->last), @endif
+                    @empty
+                    Semua kode rekening
+                    @endforelse
+                </span>
+            </td>
+        </tr>
     </table>
 
     <table class="summary-table">

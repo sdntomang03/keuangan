@@ -89,6 +89,7 @@ class PajakSetorBkuTest extends TestCase
         $this->assertSame('BUKTI-BELANJA-001', $bkuSetor->no_bukti);
         $this->assertSame('2026-04-20', $bkuSetor->tanggal);
         $this->assertSame(10000.0, (float) $bkuSetor->kredit);
-        $this->assertStringContainsString('NTPN:', $bkuSetor->uraian);
+        $this->assertSame('Setor PPh 22', $bkuSetor->uraian);
+        $this->assertStringNotContainsString('NTPN', $bkuSetor->uraian);
     }
 }

@@ -4,7 +4,7 @@
             <h2 class="font-semibold text-xl text-slate-800 dark:text-slate-200">
                 Laporan SPJ & Pajak Dinamis
             </h2>
-            <a href="{{ route('realisasi.spj.pdf') }}"
+            <a href="{{ route('realisasi.spj.pdf', $kodeRekeningDipilih !== [] ? ['kodeakun' => $kodeRekeningDipilih] : []) }}"
                 class="px-4 py-2 bg-rose-600 text-white rounded-lg text-sm font-bold shadow hover:bg-rose-700 flex items-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -26,6 +26,38 @@
                         strtoupper($anggaran->singkatan) }} Tahun {{ $anggaran->tahun }} (Triwulan {{
                         $sekolah->triwulan_aktif }})</h3>
                 </div>
+
+                <form action="{{ route('realisasi.spj.view') }}" method="GET"
+                    class="border-b border-slate-200 dark:border-slate-700 p-6">
+                    <fieldset>
+                        <legend class="text-sm font-bold text-slate-800 dark:text-slate-100">Filter Kode Rekening</legend>
+                        <p class="mt-1 mb-3 text-xs text-slate-500 dark:text-slate-400">Pilih satu atau beberapa kode rekening. Tanpa pilihan, semua rekening ditampilkan.</p>
+                        <div class="max-h-48 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-600 p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            @forelse($kodeRekeningList as $korek)
+                            <label class="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-200">
+                                <input type="checkbox" name="kodeakun[]" value="{{ $korek->id }}"
+                                    {{ in_array((string) $korek->id, $kodeRekeningDipilih, true) ? 'checked' : '' }}
+                                    class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span>{{ $korek->kode }} — {{ $korek->singkat ?: $korek->ket }}</span>
+                            </label>
+                            @empty
+                            <p class="text-sm text-slate-500">Tidak ada kode rekening pada transaksi BKU di TW aktif.</p>
+                            @endforelse
+                        </div>
+                    </fieldset>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <button type="submit"
+                            class="rounded-lg bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-sm font-bold text-white">
+                            Terapkan Filter
+                        </button>
+                        @if($kodeRekeningDipilih !== [])
+                        <a href="{{ route('realisasi.spj.view') }}"
+                            class="rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm font-bold text-slate-700 dark:text-slate-200">
+                            Reset
+                        </a>
+                        @endif
+                    </div>
+                </form>
 
                 <div class="overflow-x-auto p-0">
                     <table class="w-full text-sm text-left text-slate-600 dark:text-slate-300 whitespace-nowrap">

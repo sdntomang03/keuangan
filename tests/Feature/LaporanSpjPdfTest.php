@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Anggaran;
 use App\Models\Belanja;
 use App\Models\Bku;
+use App\Models\Korek;
 use App\Models\Rekanan;
 use App\Models\Sekolah;
 use App\Models\User;
@@ -115,6 +116,107 @@ class LaporanSpjPdfTest extends TestCase
             ->assertSee('Belanja tercatat di BKU')
             ->assertDontSee('Belanja belum dicatat di BKU')
             ->assertDontSee('Belanja tercatat di BKU triwulan lain');
+    }
+
+    public function test_laporan_spj_filters_multiple_kode_rekening_in_web_and_pdf(): void
+    {
+        $user = User::factory()->create(['sekolah_id' => null]);
+        $sekolah = Sekolah::create([
+            'user_id' => $user->id,
+            'nama_sekolah' => 'SDN Uji',
+            'npsn' => '12345678',
+            'nama_kepala_sekolah' => 'Kepala Sekolah',
+            'nip_kepala_sekolah' => '123',
+            'nama_bendahara' => 'Bendahara',
+            'nip_bendahara' => '456',
+            'nama_pengurus_barang' => 'Pengurus Barang',
+            'nip_pengurus_barang' => '789',
+            'triwulan_aktif' => 2,
+            'kota' => 'Jakarta Barat',
+        ]);
+        $user->update(['sekolah_id' => $sekolah->id]);
+        $user->givePermissionTo(Permission::findOrCreate('view-anggaran', 'web'));
+
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS',
+            'nama_anggaran' => 'BOS Reguler',
+            'is_aktif' => true,
+            'sekolah_id' => $sekolah->id,
+        ]);
+        $sekolah->update(['anggaran_id_aktif' => $anggaran->id]);
+        $rekanan = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Toko Uji',
+        ]);
+
+        $kodeRekeningA = Korek::create([
+            'kode' => '5.1.02.01',
+            'singkat' => 'ATK',
+            'ket' => 'Belanja ATK',
+        ]);
+        $kodeRekeningB = Korek::create([
+            'kode' => '5.1.02.02',
+            'singkat' => 'JASA',
+            'ket' => 'Belanja Jasa',
+        ]);
+        $kodeRekeningC = Korek::create([
+            'kode' => '5.1.02.03',
+            'singkat' => 'CETAK',
+            'ket' => 'Belanja Cetak',
+        ]);
+
+        foreach ([
+            [$kodeRekeningA, 'Belanja ATK terpilih'],
+            [$kodeRekeningB, 'Belanja Jasa tidak terpilih'],
+            [$kodeRekeningC, 'Belanja Cetak terpilih'],
+        ] as $index => [$korek, $uraian]) {
+            $belanja = Belanja::create([
+                'user_id' => $user->id,
+                'rekanan_id' => $rekanan->id,
+                'tanggal' => '2026-04-'.str_pad((string) ($index + 10), 2, '0', STR_PAD_LEFT),
+                'no_bukti' => 'BUKTI-'.$index,
+                'uraian' => $uraian,
+                'subtotal' => 100000,
+                'ppn' => 0,
+                'pph' => 0,
+                'transfer' => 100000,
+                'status' => 'posted',
+                'anggaran_id' => $anggaran->id,
+                'kodeakun' => $korek->id,
+                'tw' => 2,
+            ]);
+            Bku::create([
+                'no_urut' => $index + 1,
+                'tanggal' => $belanja->tanggal,
+                'no_bukti' => $belanja->no_bukti,
+                'uraian' => $belanja->uraian,
+                'debit' => 0,
+                'kredit' => $belanja->subtotal,
+                'belanja_id' => $belanja->id,
+                'anggaran_id' => $anggaran->id,
+                'user_id' => $user->id,
+                'tw' => 2,
+            ]);
+        }
+
+        $filters = ['kodeakun' => [$kodeRekeningA->id, $kodeRekeningC->id]];
+        $response = $this->actingAs($user)->get(route('realisasi.spj.view', $filters));
+
+        $response->assertOk()
+            ->assertSee('Filter Kode Rekening')
+            ->assertSee('name="kodeakun[]"', false)
+            ->assertViewHas('mappedData', function ($mappedData) {
+                $uraian = array_column($mappedData, 'uraian');
+
+                return $uraian === ['Belanja ATK terpilih', 'Belanja Cetak terpilih'];
+            })
+            ->assertSee(route('realisasi.spj.pdf', $filters))
+            ->assertViewHas('kodeRekeningDipilih', [$kodeRekeningA->id, $kodeRekeningC->id]);
+
+        $pdfResponse = $this->get(route('realisasi.spj.pdf', $filters))
+            ->assertDownload('Laporan_SPJ_BOS_TW2.pdf');
+        $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());
     }
 
     public function test_laporan_spj_downloads_a_formatted_pdf_for_the_active_budget(): void

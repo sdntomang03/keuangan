@@ -9,6 +9,7 @@ use App\Exports\RekananMultipleSheetExport;
 use App\Exports\SemuaRekananExport;
 use App\Models\Belanja;
 use App\Models\DasarPajak;
+use App\Models\Korek;
 use App\Models\Rekanan;
 use App\Models\Sekolah;
 use App\Services\RealisasiService;
@@ -430,16 +431,47 @@ class RealisasiController extends Controller
         );
     }
 
-    private function siapkanDataSpj($anggaran, $sekolah)
+    private function queryBelanjaSpj($anggaran, $sekolah)
     {
-        $dataBelanja = Belanja::with(['rekanan', 'pajaks.masterPajak', 'rincis.rkas.korek'])
+        return Belanja::query()
             ->where('anggaran_id', $anggaran->id)
             ->whereHas('bkus', function ($query) use ($anggaran, $sekolah) {
                 $query->where('anggaran_id', $anggaran->id)
                     ->where('tw', $sekolah->triwulan_aktif)
                     ->whereNull('pajak_id')
                     ->where('kredit', '>', 0);
-            })
+            });
+    }
+
+    private function kodeRekeningSpj(Request $request): array
+    {
+        $validated = $request->validate([
+            'kodeakun' => 'sometimes|array',
+            'kodeakun.*' => 'required|integer|exists:koreks,id',
+        ]);
+
+        return array_values(array_unique(array_map('strval', $validated['kodeakun'] ?? [])));
+    }
+
+    private function siapkanDataSpj($anggaran, $sekolah, array $kodeRekeningDipilih = [])
+    {
+        $queryBelanja = $this->queryBelanjaSpj($anggaran, $sekolah);
+        $kodeRekeningSubquery = (clone $queryBelanja)
+            ->whereNotNull('kodeakun')
+            ->select('kodeakun')
+            ->distinct();
+        $kodeRekeningList = Korek::query()
+            ->whereIn('id', $kodeRekeningSubquery)
+            ->orderBy('singkat')
+            ->orderBy('kode')
+            ->get();
+        $kodeRekeningTerpilih = $kodeRekeningList
+            ->filter(fn (Korek $korek) => in_array((string) $korek->id, $kodeRekeningDipilih, true))
+            ->values();
+
+        $dataBelanja = (clone $queryBelanja)
+            ->with(['rekanan', 'pajaks.masterPajak', 'rincis.rkas.korek'])
+            ->when($kodeRekeningDipilih !== [], fn ($query) => $query->whereIn('kodeakun', $kodeRekeningDipilih))
             ->orderBy('tanggal', 'asc')
             ->orderBy('no_bukti', 'asc')
             ->get();
@@ -497,7 +529,16 @@ class RealisasiController extends Controller
         }
         $mappedData = collect($mappedData)->sortBy([['korek', 'asc'], ['tanggal', 'asc']])->values()->all();
 
-        return compact('mappedData', 'pajakUnik', 'totals', 'anggaran', 'sekolah');
+        return compact(
+            'mappedData',
+            'pajakUnik',
+            'totals',
+            'anggaran',
+            'sekolah',
+            'kodeRekeningList',
+            'kodeRekeningDipilih',
+            'kodeRekeningTerpilih'
+        );
     }
 
     public function viewLaporanSpj(Request $request)
@@ -508,7 +549,7 @@ class RealisasiController extends Controller
         }
 
         $sekolah = Sekolah::find(auth()->user()->sekolah_id);
-        $data = $this->siapkanDataSpj($anggaran, $sekolah);
+        $data = $this->siapkanDataSpj($anggaran, $sekolah, $this->kodeRekeningSpj($request));
 
         return view('realisasi.laporan_spj', $data);
     }
@@ -521,7 +562,8 @@ class RealisasiController extends Controller
         }
 
         $sekolah = Sekolah::find(auth()->user()->sekolah_id);
-        $data = $this->siapkanDataSpj($anggaran, $sekolah);
+        $kodeRekeningDipilih = $this->kodeRekeningSpj($request);
+        $data = $this->siapkanDataSpj($anggaran, $sekolah, $kodeRekeningDipilih);
         $data['isPdf'] = true;
 
         $kertasF4 = [0, 0, 595.28, 935.43];
