@@ -63,6 +63,19 @@ class PajakSetorBkuTest extends TestCase
             'anggaran_id' => $anggaran->id,
             'tw' => 4,
         ]);
+        Bku::create([
+            'no_urut' => 1,
+            'tanggal' => '2026-04-15',
+            'no_bukti' => 'BUKTI-BELANJA-001',
+            'uraian' => 'Dibayar fotokopi Sumatif Akhir Semester 1 kelas rendah',
+            'debit' => 0,
+            'kredit' => 100000,
+            'belanja_id' => $belanja->id,
+            'pajak_id' => null,
+            'anggaran_id' => $anggaran->id,
+            'user_id' => $user->id,
+            'tw' => 4,
+        ]);
         $masterPajak = DasarPajak::create([
             'nama_pajak' => 'PPh 22',
             'persen' => 2,
@@ -108,6 +121,12 @@ class PajakSetorBkuTest extends TestCase
 
         $this->delete(route('pajak.hapus_setor', $pajak->id))
             ->assertSessionHas('success');
+
+        $this->get(route('bku.index'))
+            ->assertOk()
+            ->assertSee('data-uraian="fotokopi Sumatif Akhir Semester 1 kelas rendah"', false)
+            ->assertSee('data-rekanan="Toko Uji"', false)
+            ->assertSee('data-jumlah="100000"', false);
 
         $this->put(route('bku.unpost', $belanja->id))
             ->assertSessionHas('success');

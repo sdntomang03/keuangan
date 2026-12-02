@@ -307,7 +307,11 @@
 
                                                 @if ($item->belanja && !$item->belanja->pajaks->contains(fn ($pajak) => (bool) $pajak->is_setor))
                                                 <form action="{{ route('bku.unpost', $item->belanja_id) }}"
-                                                    method="POST" class="inline" onsubmit="confirmUnpost(event, this)">
+                                                    method="POST" class="inline"
+                                                    data-uraian="{{ $item->belanja->uraian }}"
+                                                    data-rekanan="{{ $item->belanja->rekanan->nama_rekanan ?? 'Internal' }}"
+                                                    data-jumlah="{{ $item->belanja->subtotal + $item->belanja->ppn }}"
+                                                    onsubmit="confirmUnpost(event, this)">
                                                     @csrf
                                                     @method('PUT')
                                                     <button type="submit"
@@ -1060,9 +1064,27 @@
         async function confirmUnpost(event, form) {
             event.preventDefault();
 
+            const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            })[character]);
+            const jumlahBelanja = new Intl.NumberFormat('id-ID', {
+                maximumFractionDigits: 0
+            }).format(Number(form.dataset.jumlah));
+            const detailBelanja = `
+                <div style="text-align: left">
+                    <p><strong>Keterangan belanja:</strong><br>${escapeHtml(form.dataset.uraian)}</p>
+                    <p><strong>CV/Rekanan:</strong> ${escapeHtml(form.dataset.rekanan)}</p>
+                    <p><strong>Jumlah belanja:</strong> Rp ${jumlahBelanja}</p>
+                </div>
+            `;
+
             const firstConfirmation = await Swal.fire({
                 title: 'Batalkan posting belanja?',
-                text: 'Transaksi akan dikembalikan ke status draft.',
+                html: `${detailBelanja}<p>Transaksi akan dikembalikan ke status draft.</p>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: 'Ya, lanjutkan',
@@ -1076,7 +1098,7 @@
 
             const finalConfirmation = await Swal.fire({
                 title: 'Konfirmasi pembatalan',
-                text: 'Catatan BKU terkait akan dihapus. Pastikan seluruh setoran pajak sudah dihapus sebelum melanjutkan.',
+                html: `${detailBelanja}<p>Catatan BKU terkait akan dihapus. Pastikan seluruh setoran pajak sudah dihapus sebelum melanjutkan.</p>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: 'Ya, batalkan posting',
