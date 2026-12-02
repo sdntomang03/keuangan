@@ -373,7 +373,7 @@ class RealisasiController extends Controller
         $tw = $request->query('tw', 'semua');
         $rekanan = Rekanan::findOrFail($id);
 
-        $dataBelanja = Belanja::with(['rekanan', 'rincis.rkas.kegiatan', 'rincis.rkas.korek', 'pajaks.masterPajak'])
+        $dataBelanja = Belanja::with(['anggaran', 'korek', 'rekanan', 'rincis.rkas.kegiatan', 'rincis.rkas.korek', 'pajaks.masterPajak'])
             ->where('anggaran_id', $anggaran->id)
             ->where('rekanan_id', $id)
             ->when($tw !== 'semua', fn ($q) => $q->where('tw', $tw))
@@ -389,7 +389,10 @@ class RealisasiController extends Controller
         $twText = $tw === 'semua' ? 'SEMUA_TW' : 'TW_'.$tw;
         $fileName = 'URK_Belanja_'.strtoupper($cleanName).'_'.$twText.'.xlsx';
 
-        return Excel::download(new RekananMultipleSheetExport($dataBelanja, $rekanan), $fileName);
+        return Excel::download(
+            new RekananMultipleSheetExport($dataBelanja, $rekanan, $anggaran, $tw),
+            $fileName
+        );
     }
 
     public function exportSemuaRekanan(Request $request)
@@ -408,7 +411,7 @@ class RealisasiController extends Controller
                 if ($tw !== 'semua') {
                     $q->where('tw', $tw);
                 }
-                $q->with(['rekanan', 'korek', 'surats.rincis.rkas', 'rincis.rkas.kegiatan', 'rincis.rkas.korek', 'pajaks.masterPajak'])
+                $q->with(['anggaran', 'rekanan', 'korek', 'surats.rincis.rkas', 'rincis.rkas.kegiatan', 'rincis.rkas.korek', 'pajaks.masterPajak'])
                     ->orderBy('tanggal', 'asc')
                     ->orderBy('no_bukti', 'asc');
             }])
@@ -421,7 +424,10 @@ class RealisasiController extends Controller
         $twText = $tw === 'semua' ? 'SEMUA_TW' : 'TW_'.$tw;
         $fileName = 'SELURUH_URK_REKANAN_'.$twText.'.xlsx';
 
-        return Excel::download(new SemuaRekananExport($daftarRekanan), $fileName);
+        return Excel::download(
+            new SemuaRekananExport($daftarRekanan, $anggaran, $tw),
+            $fileName
+        );
     }
 
     private function siapkanDataSpj($anggaran, $sekolah)

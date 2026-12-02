@@ -19,11 +19,14 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
 {
     protected $belanja;
 
+    protected $sumberDana;
+
     protected $rowNumber = 0;
 
-    public function __construct($belanja)
+    public function __construct($belanja, $sumberDana = null)
     {
         $this->belanja = $belanja;
+        $this->sumberDana = $sumberDana ?? $belanja->anggaran?->singkatan ?? '-';
         $this->rowNumber = 0;
     }
 
@@ -53,8 +56,9 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
             ['Rekanan : '.$this->belanja->rekanan->nama_rekanan ?? '-'],
             ['Kode Rekening : '.$this->belanja->korek->ket ?? '-'],
             ['Keterangan : '.$this->belanja->uraian ?? '-'],
-            [], // Jarak Baris 1
-            [], // Jarak Baris 2
+            ['Sumber Dana : '.$this->sumberDana],
+            [],
+            [],
             ['NO', 'KOMPONEN', 'SPESIFIKASI', 'QTY', 'SATUAN', 'HARGA SATUAN', 'TOTAL HARGA', 'HARGA PENAWARAN'],
         ];
     }
@@ -62,7 +66,7 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
     public function map($rinci): array
     {
         $this->rowNumber++;
-        $currentContentRow = 9 + $this->rowNumber;
+        $currentContentRow = 10 + $this->rowNumber;
 
         return [
             $this->rowNumber,
@@ -96,7 +100,7 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
                 $sheet = $event->sheet->getDelegate();
 
                 // --- 1. CONFIG BARIS ---
-                $startDataRow = 10;
+                $startDataRow = 11;
                 $countData = $this->belanja->rincis->count();
                 $lastDataRow = $startDataRow + $countData - 1;
                 $currentRow = $lastDataRow + 1;
@@ -213,7 +217,7 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
                 ]);
 
                 // Header Tabel
-                $sheet->getStyle('A9:H9')->applyFromArray([
+                $sheet->getStyle('A10:H10')->applyFromArray([
                     'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
                     'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '333333']],
                     'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
@@ -222,7 +226,7 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
                 // Pastikan Anda sudah import class Alignment di paling atas file:
                 // use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
-                $sheet->getStyle("A9:G{$transferRow}")->applyFromArray([
+                $sheet->getStyle("A10:G{$transferRow}")->applyFromArray([
                     // 1. Setting Border (Kode Lama Anda)
                     'borders' => [
                         'allBorders' => ['borderStyle' => Border::BORDER_THIN],
@@ -236,7 +240,7 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
                     ],
                 ]);
 
-                $sheet->getStyle("H9:H{$lastDataRow}")->applyFromArray([
+                $sheet->getStyle("H10:H{$lastDataRow}")->applyFromArray([
                     // 1. Setting Border (Kode Lama Anda)
                     'borders' => [
                         'allBorders' => ['borderStyle' => Border::BORDER_THIN],
@@ -251,7 +255,7 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
                 ]);
 
                 // Format Rupiah & Alignment
-                $sheet->getStyle("F9:G{$transferRow}")->getNumberFormat()->setFormatCode('#,##0');
+                $sheet->getStyle("F10:G{$transferRow}")->getNumberFormat()->setFormatCode('#,##0');
                 $sheet->getStyle("F{$subtotalRow}:F{$transferRow}")->getFont()->setBold(true);
                 $sheet->getStyle("G{$subtotalRow}:G{$transferRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
 

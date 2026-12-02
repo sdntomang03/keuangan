@@ -22,12 +22,18 @@ class RekapRekananSheet implements FromCollection, WithColumnWidths, WithCustomS
 
     protected $rekanan;
 
+    protected $sumberDana;
+
+    protected $periode;
+
     private $rowNumber = 0;
 
-    public function __construct($dataBelanja, $rekanan)
+    public function __construct($dataBelanja, $rekanan, $sumberDana, $periode)
     {
         $this->dataBelanja = $dataBelanja;
         $this->rekanan = $rekanan;
+        $this->sumberDana = $sumberDana;
+        $this->periode = $periode;
     }
 
     public function collection()
@@ -46,6 +52,11 @@ class RekapRekananSheet implements FromCollection, WithColumnWidths, WithCustomS
     public function title(): string
     {
         return 'REKAP';
+    }
+
+    public function headingText(): string
+    {
+        return 'REKAP BELANJA '.strtoupper($this->sumberDana).' '.$this->periode.' - '.strtoupper($this->rekanan->nama_rekanan);
     }
 
     public function headings(): array
@@ -118,7 +129,7 @@ class RekapRekananSheet implements FromCollection, WithColumnWidths, WithCustomS
                 // --- 1. STYLE JUDUL UTAMA (BIRU) ---
                 $sheet->mergeCells('A1:I1');
                 $sheet->getRowDimension('1')->setRowHeight(35);
-                $sheet->setCellValue('A1', 'REKAP BELANJA - '.strtoupper($this->rekanan->nama_rekanan));
+                $sheet->setCellValue('A1', $this->headingText());
                 $sheet->getStyle('A1:I1')->applyFromArray([
                     'font' => ['bold' => true, 'size' => 16, 'color' => ['rgb' => 'FFFFFF']],
                     'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F4E78']],
