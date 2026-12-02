@@ -48,7 +48,7 @@ class PajakController extends Controller
         }
 
         // 2. Cari data pajak
-        $pajak = Pajak::with('masterPajak')->findOrFail($id);
+        $pajak = Pajak::with(['masterPajak', 'belanja'])->findOrFail($id);
 
         try {
             DB::transaction(function () use ($pajak, $request, $anggaran) {
@@ -64,8 +64,8 @@ class PajakController extends Controller
                 // Urutan parameter: $tanggal, $no_bukti, $uraian, $debit, $kredit, $belanjaId, $pajakId, $anggaranId
                 Bku::catat(
                     $request->tanggal_setor,
-                    $ntpn,
-                    'Setor '.$pajak->masterPajak->nama_pajak.' - Bukti: '.$ntpn,
+                    $pajak->belanja->no_bukti,
+                    'Setor '.$pajak->masterPajak->nama_pajak.' - NTPN: '.$ntpn,
                     0,               // Debit
                     $pajak->nominal, // Kredit
                     $pajak->belanja_id,
