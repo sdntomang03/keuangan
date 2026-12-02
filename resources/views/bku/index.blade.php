@@ -68,8 +68,8 @@
         }
     }" {{-- Listener agar tombol $dispatch bisa memicu fungsi detail --}}
         @open-modal-detail.window="fetchDetail($event.detail.id)">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
+            <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
                 {{-- Alert Success Sederhana --}}
                 @if (session('success'))
                 <div class="mb-4 p-4 bg-emerald-100 border-l-4 border-emerald-500 text-emerald-700 rounded-r-xl shadow-sm flex items-center justify-between"
@@ -179,7 +179,7 @@
                                 <tr>
                                     <th class="px-6 py-4 text-center w-16">No</th>
                                     <th class="px-6 py-4">Tanggal</th>
-                                    <th class="px-6 py-4">No. Bukti</th>
+                                    <th class="w-40 px-6 py-4">No. Bukti</th>
                                     <th class="px-6 py-4">Uraian</th>
                                     <th class="px-6 py-4 text-right">Masuk</th>
                                     <th class="px-6 py-4 text-right">Keluar</th>
@@ -201,8 +201,10 @@
                                     <td class="px-6 py-4 whitespace-nowrap italic">
                                         {{ \Carbon\Carbon::parse($item->tanggal)->format('d/m/Y') }}
                                     </td>
-                                    <td class="px-6 py-4 font-bold text-blue-600 uppercase text-[11px] italic">
-                                        {{ $item->no_bukti }}
+                                    <td class="w-40 px-6 py-4 font-bold text-blue-600 uppercase text-[11px] italic">
+                                        <span class="block truncate" title="{{ $item->no_bukti }}">
+                                            {{ $item->no_bukti }}
+                                        </span>
                                     </td>
                                     <td class="px-6 py-4" x-data="{ expanded: false }">
                                         <div class="flex flex-col">
