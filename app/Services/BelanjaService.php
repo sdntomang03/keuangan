@@ -114,7 +114,9 @@ class BelanjaService
             \App\Models\Bku::catat(
                 now()->today()->format('Y-m-d'),
                 $belanja->no_bukti,
-                'Dibayar '.$belanja->uraian.' dari '.$sekolah->nama_sekolah.' kepada '.$belanja->rekanan->nama_rekanan,
+                'Dibayar '.$belanja->uraian.' dari '.$sekolah->nama_sekolah
+                    .' TW '.$belanja->tw.' tahun '.$anggaran->tahun
+                    .' kepada '.$belanja->rekanan->nama_rekanan,
                 0,
                 $belanja->subtotal + $belanja->ppn,
                 $belanja->id,
@@ -129,7 +131,10 @@ class BelanjaService
                 \App\Models\Bku::catat(
                     now()->today()->format('Y-m-d'),
                     $belanja->no_bukti,
-                    'Diterima '.$pajak->masterPajak->nama_pajak.' '.$belanja->uraian.' dari '.$sekolah->nama_sekolah.' kepada '.$belanja->rekanan->nama_rekanan,
+                    'Diterima '.$pajak->masterPajak->nama_pajak.' '.$belanja->uraian
+                        .' dari '.$sekolah->nama_sekolah
+                        .' TW '.$belanja->tw.' tahun '.$anggaran->tahun
+                        .' kepada '.$belanja->rekanan->nama_rekanan,
                     $pajak->nominal,
                     0,
                     $belanja->id,

@@ -63,19 +63,6 @@ class PajakSetorBkuTest extends TestCase
             'anggaran_id' => $anggaran->id,
             'tw' => 4,
         ]);
-        Bku::create([
-            'no_urut' => 1,
-            'tanggal' => '2026-04-15',
-            'no_bukti' => 'BUKTI-BELANJA-001',
-            'uraian' => 'Dibayar fotokopi Sumatif Akhir Semester 1 kelas rendah',
-            'debit' => 0,
-            'kredit' => 100000,
-            'belanja_id' => $belanja->id,
-            'pajak_id' => null,
-            'anggaran_id' => $anggaran->id,
-            'user_id' => $user->id,
-            'tw' => 4,
-        ]);
         $masterPajak = DasarPajak::create([
             'nama_pajak' => 'PPh 22',
             'persen' => 2,
@@ -87,6 +74,13 @@ class PajakSetorBkuTest extends TestCase
             'is_terima' => true,
             'is_setor' => false,
         ]);
+
+        $this->actingAs($user);
+        app(\App\Services\BelanjaService::class)->postingKeBku(
+            $belanja->load('pajaks.masterPajak', 'rekanan'),
+            $anggaran,
+            $sekolah
+        );
 
         $this->actingAs($user)
             ->post(route('pajak.proses-setor', $pajak->id), [
@@ -107,6 +101,14 @@ class PajakSetorBkuTest extends TestCase
             $bkuSetor->uraian
         );
         $this->assertStringNotContainsString('NTPN', $bkuSetor->uraian);
+        $this->assertSame(
+            'Dibayar fotokopi Sumatif Akhir Semester 1 kelas rendah dari SDN Uji TW 4 tahun 2026 kepada Toko Uji',
+            Bku::where('belanja_id', $belanja->id)->whereNull('pajak_id')->firstOrFail()->uraian
+        );
+        $this->assertSame(
+            'Diterima PPh 22 fotokopi Sumatif Akhir Semester 1 kelas rendah dari SDN Uji TW 4 tahun 2026 kepada Toko Uji',
+            Bku::where('belanja_id', $belanja->id)->where('pajak_id', $pajak->id)->where('debit', '>', 0)->firstOrFail()->uraian
+        );
 
         $this->actingAs($user)
             ->get(route('bku.index'))
