@@ -66,7 +66,7 @@ class PajakController extends Controller
                     $request->tanggal_setor,
                     $pajak->belanja->no_bukti,
                     'Disetor '.$pajak->masterPajak->nama_pajak
-                        .' atas SPJ Belanja '.$pajak->belanja->uraian
+                        .' atas SPJ '.$pajak->belanja->uraian
                         .' TW '.$pajak->belanja->tw
                         .' tahun '.$anggaran->tahun,
                     0,               // Debit
