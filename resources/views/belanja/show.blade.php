@@ -383,11 +383,9 @@
                             @foreach($belanja->pajaks as $pajak)
                             @php
                             $namaPajak = $pajak->masterPajak->nama_pajak ?? 'Pajak';
-                            $periodeBelanja = "TW {$belanja->tw} tahun ".($belanja->anggaran->tahun ?? '');
                             $uraianPajak = $pajak->is_setor
-                            ? "Disetor {$namaPajak} atas SPJ Belanja {$belanja->uraian} {$periodeBelanja}"
-                            : "Diterima {$namaPajak} {$belanja->uraian} {$periodeBelanja} dari {$sekolah->nama_sekolah} kepada ".($belanja->rekanan->nama_rekanan
-                            ?? '-');
+                            ? $bkuDescriptions->disetor($namaPajak, $belanja->uraian, $belanja->tw, $belanja->anggaran->tahun ?? null)
+                            : $bkuDescriptions->diterima($namaPajak, $belanja->uraian, $belanja->tw, $belanja->anggaran->tahun ?? null, $sekolah->nama_sekolah, $belanja->rekanan->nama_rekanan ?? null);
                             @endphp
                             <div
                                 class="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -536,7 +534,7 @@
                 copied: {},
 
                 transactionDescription(uraian, rekanan, sekolah, tw, tahun) {
-                    return `Dibayar ${uraian || ''} TW ${tw || ''} tahun ${tahun || ''} dari ${sekolah || ''} kepada ${rekanan || 'Pihak Ketiga'}`;
+                    return window.bkuDescriptions.dibayar({ uraian, rekanan, sekolah, tw, tahun });
                 },
 
                 async copyText(text, key) {

@@ -5,12 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Bku;
 use App\Models\Pajak;
 use App\Models\Sekolah;
+use App\Services\BkuDescriptionService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class PajakController extends Controller
 {
+    public function __construct(private BkuDescriptionService $bkuDescriptions) {}
+
     public function siapSetor(Request $request)
     {
         // 1. Ambil data anggaran aktif dari middleware
@@ -65,10 +68,12 @@ class PajakController extends Controller
                 Bku::catat(
                     $request->tanggal_setor,
                     $pajak->belanja->no_bukti,
-                    'Disetor '.$pajak->masterPajak->nama_pajak
-                        .' atas SPJ Belanja '.$pajak->belanja->uraian
-                        .' TW '.$pajak->belanja->tw
-                        .' tahun '.$anggaran->tahun,
+                    $this->bkuDescriptions->disetor(
+                        $pajak->masterPajak->nama_pajak,
+                        $pajak->belanja->uraian,
+                        $pajak->belanja->tw,
+                        $anggaran->tahun
+                    ),
                     0,               // Debit
                     $pajak->nominal, // Kredit
                     $pajak->belanja_id,

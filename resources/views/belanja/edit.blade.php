@@ -138,11 +138,11 @@
                             x-model="uraian" required>{{ old('uraian', $belanja->uraian) }}</textarea>
                         <div class="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-800">
                             <p class="font-bold uppercase tracking-wide">Pratinjau Uraian BKU</p>
-                            <p class="mt-1" x-text="`Dibayar ${uraian} TW ${tw} tahun ${tahunAnggaran} dari ${namaSekolah} kepada ${namaRekanan || 'Pihak Ketiga'}`"></p>
+                            <p class="mt-1" x-text="window.bkuDescriptions.dibayar({ uraian, tw, tahun: tahunAnggaran, sekolah: namaSekolah, rekanan: namaRekanan })"></p>
                             <template x-for="pajak in pajaks.filter(item => item.id_master && Number(item.nominal) > 0)"
                                 :key="pajak.id_master">
                                 <p class="mt-1"
-                                    x-text="`Diterima ${masterPajaks.find(master => master.id == pajak.id_master)?.nama_pajak || 'Pajak'} ${uraian} TW ${tw} tahun ${tahunAnggaran} dari ${namaSekolah} kepada ${namaRekanan || 'Pihak Ketiga'}`">
+                                    x-text="window.bkuDescriptions.diterima({ pajak: masterPajaks.find(master => master.id == pajak.id_master)?.nama_pajak, uraian, tw, tahun: tahunAnggaran, sekolah: namaSekolah, rekanan: namaRekanan })">
                                 </p>
                             </template>
                         </div>

@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class BelanjaService
 {
+    public function __construct(private BkuDescriptionService $bkuDescriptions) {}
+
     /**
      * Menyatukan logika validasi pagu yang sebelumnya ada di store, update, dan duplicate.
      */
@@ -114,10 +116,13 @@ class BelanjaService
             \App\Models\Bku::catat(
                 now()->today()->format('Y-m-d'),
                 $belanja->no_bukti,
-                'Dibayar '.$belanja->uraian
-                    .' TW '.$belanja->tw.' tahun '.$anggaran->tahun
-                    .' dari '.$sekolah->nama_sekolah
-                    .' kepada '.$belanja->rekanan->nama_rekanan,
+                $this->bkuDescriptions->dibayar(
+                    $belanja->uraian,
+                    $belanja->tw,
+                    $anggaran->tahun,
+                    $sekolah->nama_sekolah,
+                    $belanja->rekanan->nama_rekanan ?? null
+                ),
                 0,
                 $belanja->subtotal + $belanja->ppn,
                 $belanja->id,
@@ -132,10 +137,14 @@ class BelanjaService
                 \App\Models\Bku::catat(
                     now()->today()->format('Y-m-d'),
                     $belanja->no_bukti,
-                    'Diterima '.$pajak->masterPajak->nama_pajak.' '.$belanja->uraian
-                        .' TW '.$belanja->tw.' tahun '.$anggaran->tahun
-                        .' dari '.$sekolah->nama_sekolah
-                        .' kepada '.$belanja->rekanan->nama_rekanan,
+                    $this->bkuDescriptions->diterima(
+                        $pajak->masterPajak->nama_pajak,
+                        $belanja->uraian,
+                        $belanja->tw,
+                        $anggaran->tahun,
+                        $sekolah->nama_sekolah,
+                        $belanja->rekanan->nama_rekanan ?? null
+                    ),
                     $pajak->nominal,
                     0,
                     $belanja->id,

@@ -12,6 +12,7 @@ use App\Models\Rekanan;
 use App\Models\Rkas;
 use App\Models\Sekolah;
 use App\Services\BelanjaService;
+use App\Services\BkuDescriptionService;
 use App\Traits\FinancialContextTrait;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -23,10 +24,12 @@ class BelanjaController extends Controller
     use FinancialContextTrait;
 
     protected BelanjaService $belanjaService;
+    protected BkuDescriptionService $bkuDescriptions;
 
-    public function __construct(BelanjaService $belanjaService)
+    public function __construct(BelanjaService $belanjaService, BkuDescriptionService $bkuDescriptions)
     {
         $this->belanjaService = $belanjaService;
+        $this->bkuDescriptions = $bkuDescriptions;
     }
 
     public function create(Request $request)
@@ -328,7 +331,8 @@ class BelanjaController extends Controller
             $rinci->pagu_dana = $akbTw->sum('nominal');
         });
 
-        return view('belanja.show', compact('belanja', 'kegiatan', 'sekolah', 'persenPpn'));
+        return view('belanja.show', compact('belanja', 'kegiatan', 'sekolah', 'persenPpn'))
+            ->with('bkuDescriptions', $this->bkuDescriptions);
     }
 
     public function post($id, Request $request)
