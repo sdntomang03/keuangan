@@ -109,6 +109,9 @@ class PajakSetorBkuTest extends TestCase
             'Diterima PPh 22 fotokopi Sumatif Akhir Semester 1 kelas rendah dari SDN Uji TW 4 tahun 2026 kepada Toko Uji',
             Bku::where('belanja_id', $belanja->id)->where('pajak_id', $pajak->id)->where('debit', '>', 0)->firstOrFail()->uraian
         );
+        $this->get(route('belanja.json', $belanja->id))
+            ->assertOk()
+            ->assertJsonPath('belanja.anggaran.tahun', '2026');
 
         $this->actingAs($user)
             ->get(route('bku.index'))

@@ -595,7 +595,7 @@ class BelanjaController extends Controller
     public function getJson($id)
     {
         $belanja = $this->belanjaMilikSekolahQuery()
-            ->with(['rincis', 'rekanan', 'pajaks.masterPajak', 'korek', 'kegiatan', 'rkas'])
+            ->with(['rincis', 'rekanan', 'pajaks.masterPajak', 'korek', 'kegiatan', 'rkas', 'anggaran:id,tahun'])
             ->findOrFail($id);
 
         $bulanTw = $this->getBulanDariTw($belanja->tw); // Menggunakan Trait

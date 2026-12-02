@@ -624,10 +624,10 @@
                                                             class="text-[9px] font-black uppercase text-gray-400 tracking-wider">Uraian
                                                             Transaksi</label>
                                                         <div class="flex items-start gap-2 group cursor-pointer w-fit"
-                                                            @click="copyText('Dibayar ' + data.belanja.uraian + ' kepada ' + (data.belanja.rekanan?.nama_rekanan || 'Pihak Ketiga') + ' dari ' + data.sekolah.nama_sekolah).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+                                                            @click="copyText('Dibayar ' + data.belanja.uraian + ' dari ' + data.sekolah.nama_sekolah + ' TW ' + data.belanja.tw + ' tahun ' + (data.belanja.anggaran?.tahun || '') + ' kepada ' + (data.belanja.rekanan?.nama_rekanan || 'Pihak Ketiga')).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
                                                             title="Klik untuk menyalin">
                                                             <p class="text-sm font-bold text-gray-800 leading-snug group-hover:text-emerald-600 transition-colors"
-                                                                x-text="'Dibayar ' + data.belanja.uraian + ' kepada ' + (data.belanja.rekanan?.nama_rekanan || 'Pihak Ketiga') + ' dari ' + data.sekolah.nama_sekolah">
+                                                                x-text="'Dibayar ' + data.belanja.uraian + ' dari ' + data.sekolah.nama_sekolah + ' TW ' + data.belanja.tw + ' tahun ' + (data.belanja.anggaran?.tahun || '') + ' kepada ' + (data.belanja.rekanan?.nama_rekanan || 'Pihak Ketiga')">
                                                             </p>
                                                             <div
                                                                 class="mt-0.5 flex-shrink-0 flex items-center text-gray-400 group-hover:text-emerald-500 transition-colors">
@@ -805,8 +805,8 @@
                                                         :key="pjk.dasar_pajak_id">
                                                         <div x-data="{
                                                             teksUraian: pjk.is_setor == 1 ?
-                                                                `Disetor ${pjk.master_pajak?.nama_pajak || 'Pajak'} atas SPJ ${data.belanja?.uraian || ''}` :
-                                                                `Diterima ${pjk.master_pajak?.nama_pajak || 'Pajak'} atas SPJ ${data.belanja?.uraian || ''} dari ${data.belanja?.rekanan?.nama_rekanan || '-'}`
+                                                                `Disetor ${pjk.master_pajak?.nama_pajak || 'Pajak'} atas SPJ Belanja ${data.belanja?.uraian || ''} TW ${data.belanja?.tw || ''} tahun ${data.belanja?.anggaran?.tahun || ''}` :
+                                                                `Diterima ${pjk.master_pajak?.nama_pajak || 'Pajak'} ${data.belanja?.uraian || ''} dari ${data.sekolah?.nama_sekolah || ''} TW ${data.belanja?.tw || ''} tahun ${data.belanja?.anggaran?.tahun || ''} kepada ${data.belanja?.rekanan?.nama_rekanan || '-'}`
                                                         }"
                                                             class="flex justify-between items-center bg-white p-2.5 rounded-lg border border-red-50 shadow-sm">
 
