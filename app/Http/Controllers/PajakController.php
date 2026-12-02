@@ -65,7 +65,10 @@ class PajakController extends Controller
                 Bku::catat(
                     $request->tanggal_setor,
                     $pajak->belanja->no_bukti,
-                    'Setor '.$pajak->masterPajak->nama_pajak,
+                    'Disetor '.$pajak->masterPajak->nama_pajak
+                        .' atas SPJ Belanja '.$pajak->belanja->uraian
+                        .' TW '.$pajak->belanja->tw
+                        .' tahun '.$anggaran->tahun,
                     0,               // Debit
                     $pajak->nominal, // Kredit
                     $pajak->belanja_id,

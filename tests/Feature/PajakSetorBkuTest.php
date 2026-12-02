@@ -30,7 +30,7 @@ class PajakSetorBkuTest extends TestCase
             'nip_bendahara' => '456',
             'nama_pengurus_barang' => 'Pengurus',
             'nip_pengurus_barang' => '789',
-            'triwulan_aktif' => 2,
+            'triwulan_aktif' => 4,
         ]);
         $user->update(['sekolah_id' => $sekolah->id]);
         $user->givePermissionTo(
@@ -54,14 +54,14 @@ class PajakSetorBkuTest extends TestCase
             'rekanan_id' => $rekanan->id,
             'tanggal' => '2026-04-15',
             'no_bukti' => 'BUKTI-BELANJA-001',
-            'uraian' => 'Belanja uji',
+            'uraian' => 'fotokopi Sumatif Akhir Semester 1 kelas rendah',
             'subtotal' => 100000,
             'ppn' => 0,
             'pph' => 10000,
             'transfer' => 90000,
             'status' => Belanja::STATUS_POSTED,
             'anggaran_id' => $anggaran->id,
-            'tw' => 2,
+            'tw' => 4,
         ]);
         $masterPajak = DasarPajak::create([
             'nama_pajak' => 'PPh 22',
@@ -89,7 +89,10 @@ class PajakSetorBkuTest extends TestCase
         $this->assertSame('BUKTI-BELANJA-001', $bkuSetor->no_bukti);
         $this->assertSame('2026-04-20', $bkuSetor->tanggal);
         $this->assertSame(10000.0, (float) $bkuSetor->kredit);
-        $this->assertSame('Setor PPh 22', $bkuSetor->uraian);
+        $this->assertSame(
+            'Disetor PPh 22 atas SPJ Belanja fotokopi Sumatif Akhir Semester 1 kelas rendah TW 4 tahun 2026',
+            $bkuSetor->uraian
+        );
         $this->assertStringNotContainsString('NTPN', $bkuSetor->uraian);
     }
 }
