@@ -29,7 +29,7 @@ class BkuService
     public function getBkuWithBalance($anggaranId, $filterTw = null)
     {
         // 1. Ambil SEMUA data dulu (Supaya perhitungan saldo berjalan benar dari awal tahun)
-        $bkus = Bku::with(['belanja.kegiatan', 'belanja.rekanan', 'penerimaan'])
+        $bkus = Bku::with(['belanja.kegiatan', 'belanja.rekanan', 'belanja.pajaks', 'penerimaan'])
             ->where('anggaran_id', $anggaranId)
             ->orderBy('tanggal', 'asc')
             ->orderBy('no_urut', 'asc')

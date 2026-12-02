@@ -305,12 +305,12 @@
                                                     </svg>
                                                 </button>
 
+                                                @if ($item->belanja && !$item->belanja->pajaks->contains(fn ($pajak) => (bool) $pajak->is_setor))
                                                 <form action="{{ route('bku.unpost', $item->belanja_id) }}"
-                                                    method="POST" class="inline">
+                                                    method="POST" class="inline" onsubmit="confirmUnpost(event, this)">
                                                     @csrf
                                                     @method('PUT')
                                                     <button type="submit"
-                                                        onclick="return confirm('Batalkan posting belanja ini?')"
                                                         title="Batal Post (Kembalikan ke Draft)"
                                                         class="p-2 text-red-600 hover:bg-red-50 hover:text-red-800 rounded-lg border border-red-100 transition-all duration-200 shadow-sm">
                                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none"
@@ -321,6 +321,7 @@
                                                         </svg>
                                                     </button>
                                                 </form>
+                                                @endif
 
                                                 @if ($item->pajak_id)
                                                 <form action="{{ route('pajak.hapus_setor', $item->pajak_id) }}"
@@ -1055,4 +1056,37 @@
             {{-- Akhir modal --}}
         </div>
 
+    <script>
+        async function confirmUnpost(event, form) {
+            event.preventDefault();
+
+            const firstConfirmation = await Swal.fire({
+                title: 'Batalkan posting belanja?',
+                text: 'Transaksi akan dikembalikan ke status draft.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, lanjutkan',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#dc2626'
+            });
+
+            if (!firstConfirmation.isConfirmed) {
+                return;
+            }
+
+            const finalConfirmation = await Swal.fire({
+                title: 'Konfirmasi pembatalan',
+                text: 'Catatan BKU terkait akan dihapus. Pastikan seluruh setoran pajak sudah dihapus sebelum melanjutkan.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, batalkan posting',
+                cancelButtonText: 'Jangan batalkan',
+                confirmButtonColor: '#dc2626'
+            });
+
+            if (finalConfirmation.isConfirmed) {
+                form.submit();
+            }
+        }
+    </script>
 </x-app-layout>

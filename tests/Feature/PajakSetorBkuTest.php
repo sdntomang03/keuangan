@@ -94,5 +94,24 @@ class PajakSetorBkuTest extends TestCase
             $bkuSetor->uraian
         );
         $this->assertStringNotContainsString('NTPN', $bkuSetor->uraian);
+
+        $this->actingAs($user)
+            ->get(route('bku.index'))
+            ->assertOk()
+            ->assertDontSee(route('bku.unpost', $belanja->id));
+
+        $this->put(route('bku.unpost', $belanja->id))
+            ->assertSessionHas('error', 'Hapus semua setoran pajak terkait terlebih dahulu sebelum membatalkan posting belanja.');
+
+        $this->assertSame(Belanja::STATUS_POSTED, $belanja->fresh()->status);
+        $this->assertDatabaseHas('bkus', ['id' => $bkuSetor->id]);
+
+        $this->delete(route('pajak.hapus_setor', $pajak->id))
+            ->assertSessionHas('success');
+
+        $this->put(route('bku.unpost', $belanja->id))
+            ->assertSessionHas('success');
+
+        $this->assertSame(Belanja::STATUS_DRAFT, $belanja->fresh()->status);
     }
 }

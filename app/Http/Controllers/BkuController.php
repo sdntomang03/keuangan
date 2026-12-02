@@ -56,8 +56,7 @@ class BkuController extends Controller
         // Ambil data anggaran dari middleware (untuk memastikan sinkronisasi tahun anggaran)
         $anggaran = $request->anggaran_data;
         // 1. Cari data belanja dengan proteksi user_id dan relasi pajaks
-        $belanja = Belanja::with('pajaks')
-            ->where('anggaran_id', $anggaran->id)
+        $belanja = Belanja::where('anggaran_id', $anggaran->id)
             ->findOrFail($id);
 
         // 2. Validasi status
@@ -66,7 +65,12 @@ class BkuController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($belanja, $anggaran) {
+            $unposted = DB::transaction(function () use ($belanja, $anggaran) {
+                $pajaks = $belanja->pajaks()->lockForUpdate()->get();
+
+                if ($pajaks->contains(fn ($pajak) => (bool) $pajak->is_setor)) {
+                    return false;
+                }
 
                 // 3. Hapus semua catatan BKU yang terkait (Belanja Utama + Pajak-pajaknya)
                 DB::table('bkus')
@@ -75,14 +79,22 @@ class BkuController extends Controller
                     ->delete();
 
                 // 4. Kembalikan status pajak menjadi belum diterima
-                foreach ($belanja->pajaks as $pajak) {
-                    $pajak->update(['is_terima' => false]);
-                    $pajak->update(['is_setor' => false]);
+                foreach ($pajaks as $pajak) {
+                    $pajak->update([
+                        'is_terima' => false,
+                        'is_setor' => false,
+                    ]);
                 }
 
                 // 5. Kembalikan status belanja ke draft agar bisa diedit kembali
                 $belanja->update(['status' => 'draft']);
+
+                return true;
             });
+
+            if (! $unposted) {
+                return back()->with('error', 'Hapus semua setoran pajak terkait terlebih dahulu sebelum membatalkan posting belanja.');
+            }
 
             return back()->with('success', "Posting transaksi {$belanja->no_bukti} berhasil dibatalkan.");
 
