@@ -116,10 +116,51 @@
                                                 '-' }}</span>
                                             <span class="text-gray-300">•</span>
                                             <span class="font-mono">{{ $belanja->rekanan->no_rekening ?? '-' }}</span>
+                                            @if($belanja->rekanan?->no_rekening)
+                                            <button type="button"
+                                                @click="copyText(@js($belanja->rekanan->no_rekening), 'rekanan-rekening')"
+                                                title="Salin nomor rekening rekanan"
+                                                aria-label="Salin nomor rekening rekanan"
+                                                class="rounded p-1 text-blue-600 transition hover:bg-blue-50 hover:text-blue-800">
+                                                <svg x-show="!copied['rekanan-rekening']" class="h-4 w-4" fill="none"
+                                                    stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z">
+                                                    </path>
+                                                </svg>
+                                                <svg x-show="copied['rekanan-rekening']" x-cloak
+                                                    class="h-4 w-4 text-emerald-600" fill="none" stroke="currentColor"
+                                                    viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                                </svg>
+                                            </button>
+                                            @endif
                                         </p>
-                                        <p class="text-xs font-medium text-slate-400">NPWP: {{ $belanja->rekanan->npwp
-                                            ??
-                                            '-' }}</p>
+                                        <p class="flex items-center gap-1 text-xs font-medium text-slate-400">
+                                            <span>NPWP: {{ $belanja->rekanan->npwp ?? '-' }}</span>
+                                            @if($belanja->rekanan?->npwp)
+                                            <button type="button"
+                                                @click="copyText(@js($belanja->rekanan->npwp), 'rekanan-npwp')"
+                                                title="Salin NPWP rekanan" aria-label="Salin NPWP rekanan"
+                                                class="rounded p-1 text-blue-600 transition hover:bg-blue-50 hover:text-blue-800">
+                                                <svg x-show="!copied['rekanan-npwp']" class="h-4 w-4" fill="none"
+                                                    stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z">
+                                                    </path>
+                                                </svg>
+                                                <svg x-show="copied['rekanan-npwp']" x-cloak
+                                                    class="h-4 w-4 text-emerald-600" fill="none" stroke="currentColor"
+                                                    viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                                </svg>
+                                            </button>
+                                            @endif
+                                        </p>
                                     </div>
                                     <div class="mt-5 border-t border-slate-100 pt-4">
                                         <span
@@ -330,6 +371,7 @@
                                             class="px-6 py-5 text-right text-sm font-bold text-gray-700 whitespace-nowrap">
                                             <span class="block">Rp {{ number_format($rinci->harga_satuan, 0, ',', '.')
                                                 }}</span>
+                                            @if($belanja->ppn > 0)
                                             <span class="mt-1 block text-[9px] font-medium text-emerald-600">+ {{
                                                 rtrim(rtrim(number_format($persenPpn, 2, ',', '.'), '0'), ',') }}% PPN:
                                                 Rp {{ number_format($rinci->harga_satuan * (1 + $persenPpn / 100), 0,
@@ -354,6 +396,7 @@
                                                         stroke-width="3" d="M5 13l4 4L19 7"></path>
                                                 </svg>
                                             </button>
+                                            @endif
                                         </td>
                                         <td
                                             class="px-6 py-5 text-right text-sm font-black text-gray-900 whitespace-nowrap">
