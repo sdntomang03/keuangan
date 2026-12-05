@@ -62,6 +62,11 @@
                         class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
                         Filter
                     </button>
+                    <button type="submit" formmethod="GET"
+                        formaction="{{ route('rencana.komponen.download_json') }}"
+                        class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+                        Download JSON Korek
+                    </button>
                     <a href="{{ route('rencana.komponen') }}"
                         class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700">
                         Reset

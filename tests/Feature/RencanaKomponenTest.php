@@ -270,6 +270,8 @@ class RencanaKomponenTest extends TestCase
             ->assertDontSee('Komponen Terpilih 26')
             ->assertSee('Komponen Sekolah Lain')
             ->assertDontSee('Komponen Rekening Lain')
+            ->assertSee('Download JSON Korek')
+            ->assertSee(route('rencana.komponen.download_json'), false)
             ->assertDontSee('Import Komponen');
 
         $this->get(route('rencana.komponen', [
@@ -308,6 +310,58 @@ class RencanaKomponenTest extends TestCase
             ->assertOk()
             ->assertJsonCount(26)
             ->assertJsonMissing(['nama' => 'Komponen Rekening Lain']);
+    }
+
+    public function test_component_json_download_contains_all_components_for_the_selected_account_and_active_years(): void
+    {
+        $user = User::factory()->create([
+            'sekolah_id' => 101,
+            'tahun_perencanaan_aktif' => 2027,
+        ]);
+        $user->givePermissionTo(Permission::findOrCreate('view-anggaran', 'web'));
+        $rekeningDipilih = Korek::create([
+            'kode' => '5.1.01',
+            'uraian_singkat' => 'Belanja Pegawai',
+        ]);
+        $rekeningLain = Korek::create([
+            'kode' => '5.1.02',
+            'uraian_singkat' => 'Belanja Barang',
+        ]);
+
+        foreach ([
+            [$rekeningDipilih, 'KOMP-LEGACY', 0, 'Komponen Semua Tahun'],
+            [$rekeningDipilih, 'KOMP-2027', 2027, 'Komponen Tahun Aktif'],
+            [$rekeningDipilih, 'KOMP-2026', 2026, 'Komponen Tahun Lain'],
+            [$rekeningLain, 'KOMP-LAIN', 2027, 'Komponen Rekening Lain'],
+        ] as [$rekening, $id, $tahun, $nama]) {
+            KomponenManual::create([
+                'school_id' => 0,
+                'korek_id' => $rekening->id,
+                'id_komponen' => $id,
+                'tahun' => $tahun,
+                'nama' => $nama,
+                'spesifikasi' => 'Spesifikasi '.$nama,
+                'satuan' => 'Unit',
+                'harga' => 12500,
+            ]);
+        }
+
+        $response = $this->actingAs($user)
+            ->get(route('rencana.komponen.download_json', ['kode_rekening' => $rekeningDipilih->kode]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/json; charset=utf-8')
+            ->assertHeader('content-disposition', 'attachment; filename=komponen-5.1.01.json');
+
+        $payload = json_decode($response->streamedContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame(2027, $payload['tahun']);
+        $this->assertCount(2, $payload['data']);
+        $komponenTerekspor = collect($payload['data'])
+            ->flatMap(fn ($rekening) => $rekening['daftar_komponen'])
+            ->keyBy('id_komponen');
+        $this->assertEqualsCanonicalizing(['KOMP-LEGACY', 'KOMP-2027'], $komponenTerekspor->keys()->all());
+        $this->assertSame('Spesifikasi Komponen Tahun Aktif', $komponenTerekspor['KOMP-2027']['spesifikasi']);
+        $this->assertEquals(12500, $komponenTerekspor['KOMP-2027']['harga']);
     }
 
     public function test_component_submission_is_rejected_when_account_code_does_not_match(): void

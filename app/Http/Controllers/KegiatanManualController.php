@@ -263,6 +263,50 @@ class KegiatanManualController extends Controller
         return view('kegiatan.komponen', compact('koreks', 'komponen', 'kodeRekening', 'search', 'perPage', 'isPaginated', 'tahunPerencanaan'));
     }
 
+    public function downloadKomponenJson(Request $request)
+    {
+        $validated = $request->validate([
+            'kode_rekening' => 'required|string|max:50|exists:koreks,kode',
+        ]);
+        $tahunPerencanaan = $this->tahunPerencanaanAktif();
+        $korek = Korek::where('kode', $validated['kode_rekening'])->firstOrFail();
+        $komponenPerTahun = KomponenManual::query()
+            ->where('korek_id', $korek->id)
+            ->whereIn('id', $this->komponenGlobalIds($tahunPerencanaan))
+            ->orderBy('nama')
+            ->get(['id_komponen', 'nama', 'spesifikasi', 'satuan', 'harga', 'tahun'])
+            ->groupBy('tahun');
+
+        $data = $komponenPerTahun->map(function ($komponen, $tahun) use ($korek) {
+            return [
+                'kode_rekening' => $korek->kode,
+                'uraian_rekening' => $korek->uraian_singkat ?? '',
+                'tahun' => (int) $tahun,
+                'daftar_komponen' => $komponen->map(fn ($item) => [
+                    'id_komponen' => $item->id_komponen,
+                    'nama' => $item->nama,
+                    'spesifikasi' => $item->spesifikasi,
+                    'satuan' => $item->satuan,
+                    'harga' => $item->harga,
+                ])->values()->all(),
+            ];
+        })->values()->all();
+
+        $payload = [
+            'tahun' => $tahunPerencanaan ?? 0,
+            'data' => $data,
+        ];
+        $filenameKode = preg_replace('/[^A-Za-z0-9._-]/', '-', $korek->kode);
+
+        return response()->streamDownload(
+            static function () use ($payload) {
+                echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            },
+            'komponen-'.$filenameKode.'.json',
+            ['Content-Type' => 'application/json; charset=utf-8']
+        );
+    }
+
     public function storeKomponen(\Illuminate\Http\Request $request, $id)
     {
         $request->validate([

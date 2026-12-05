@@ -200,6 +200,7 @@ Route::middleware(['permission:view-anggaran|kelola-anggaran|input-belanja'])->g
         Route::get('/sumber-dana', [KegiatanManualController::class, 'indexSumberDana'])->name('sumber_dana.index');
         Route::get('/laporan/laporan-rkas', [KegiatanManualController::class, 'rekapAnggaran'])->name('laporan.index');
         Route::get('/dashboard', [KegiatanManualController::class, 'dashboard'])->name('dashboard');
+        Route::get('/komponen/download-json', [KegiatanManualController::class, 'downloadKomponenJson'])->name('komponen.download_json');
         Route::get('/komponen', [KegiatanManualController::class, 'komponen'])->name('komponen');
         Route::get('/api/komponen-by-korek', [KegiatanManualController::class, 'getKomponenByKorek'])->name('api.komponen_by_korek');
         Route::get('/ajax/sub-programs', [KegiatanManualController::class, 'getSubPrograms'])->name('ajax.sub_programs');
