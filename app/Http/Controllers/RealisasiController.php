@@ -453,16 +453,17 @@ class RealisasiController extends Controller
         return array_values(array_unique(array_map('strval', $validated['kodeakun'] ?? [])));
     }
 
-    private function rekananSpj(Request $request): ?int
+    private function rekananSpj(Request $request): array
     {
         $validated = $request->validate([
-            'rekanan_id' => 'sometimes|nullable|integer|exists:rekanans,id',
+            'rekanan_id' => 'sometimes|array',
+            'rekanan_id.*' => 'required|integer|exists:rekanans,id',
         ]);
 
-        return isset($validated['rekanan_id']) ? (int) $validated['rekanan_id'] : null;
+        return array_values(array_unique(array_map('strval', $validated['rekanan_id'] ?? [])));
     }
 
-    private function siapkanDataSpj($anggaran, $sekolah, array $kodeRekeningDipilih = [], ?int $rekananDipilih = null)
+    private function siapkanDataSpj($anggaran, $sekolah, array $kodeRekeningDipilih = [], array $rekananDipilih = [])
     {
         $queryBelanja = $this->queryBelanjaSpj($anggaran, $sekolah);
         $kodeRekeningSubquery = (clone $queryBelanja)
@@ -489,7 +490,7 @@ class RealisasiController extends Controller
         $dataBelanja = (clone $queryBelanja)
             ->with(['rekanan', 'pajaks.masterPajak', 'rincis.rkas.korek'])
             ->when($kodeRekeningDipilih !== [], fn ($query) => $query->whereIn('kodeakun', $kodeRekeningDipilih))
-            ->when($rekananDipilih !== null, fn ($query) => $query->where('rekanan_id', $rekananDipilih))
+            ->when($rekananDipilih !== [], fn ($query) => $query->whereIn('rekanan_id', $rekananDipilih))
             ->orderBy('tanggal', 'asc')
             ->orderBy('no_bukti', 'asc')
             ->get();

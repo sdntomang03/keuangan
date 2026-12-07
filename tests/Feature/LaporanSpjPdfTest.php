@@ -209,8 +209,8 @@ class LaporanSpjPdfTest extends TestCase
             ->assertViewHas('mappedData', function ($mappedData) {
                 return count($mappedData) === 3;
             })
-            ->assertViewHas('rekananDipilih', null)
-            ->assertSee('Semua Rekanan')
+            ->assertViewHas('rekananDipilih', [])
+            ->assertSee('name="rekanan_id[]" multiple', false)
             ->assertSee('Toko Uji')
             ->assertSee('Toko Lain');
 
@@ -228,20 +228,29 @@ class LaporanSpjPdfTest extends TestCase
             ->assertSee(route('realisasi.spj.pdf', $filters))
             ->assertViewHas('kodeRekeningDipilih', [$kodeRekeningA->id, $kodeRekeningC->id]);
 
-        $rekananFilters = $filters + ['rekanan_id' => $rekananLain->id];
+        $rekananFilters = $filters + ['rekanan_id' => [$rekananLain->id]];
         $rekananResponse = $this->get(route('realisasi.spj.view', $rekananFilters));
         $rekananResponse->assertOk()
             ->assertViewHas('mappedData', function ($mappedData) {
                 return array_column($mappedData, 'uraian') === ['Belanja Cetak terpilih'];
             })
-            ->assertViewHas('rekananDipilih', $rekananLain->id)
+            ->assertViewHas('rekananDipilih', [(string) $rekananLain->id])
             ->assertSee(route('realisasi.spj.pdf', $rekananFilters));
+
+        $multipleRekananFilters = $filters + ['rekanan_id' => [$rekanan->id, $rekananLain->id]];
+        $multipleRekananResponse = $this->get(route('realisasi.spj.view', $multipleRekananFilters));
+        $multipleRekananResponse->assertOk()
+            ->assertViewHas('mappedData', function ($mappedData) {
+                return array_column($mappedData, 'uraian') === ['Belanja ATK terpilih', 'Belanja Cetak terpilih'];
+            })
+            ->assertViewHas('rekananDipilih', [(string) $rekanan->id, (string) $rekananLain->id])
+            ->assertSee(route('realisasi.spj.pdf', $multipleRekananFilters));
 
         $pdfResponse = $this->get(route('realisasi.spj.pdf', $filters))
             ->assertDownload('Laporan_SPJ_BOS_TW2.pdf');
         $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());
 
-        $filteredPdfResponse = $this->get(route('realisasi.spj.pdf', $rekananFilters))
+        $filteredPdfResponse = $this->get(route('realisasi.spj.pdf', $multipleRekananFilters))
             ->assertDownload('Laporan_SPJ_BOS_TW2.pdf');
         $this->assertStringStartsWith('%PDF-', $filteredPdfResponse->getContent());
     }

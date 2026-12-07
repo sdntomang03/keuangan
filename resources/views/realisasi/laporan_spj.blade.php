@@ -6,7 +6,7 @@
             </h2>
             <a href="{{ route('realisasi.spj.pdf', array_filter([
                 'kodeakun' => $kodeRekeningDipilih !== [] ? $kodeRekeningDipilih : null,
-                'rekanan_id' => $rekananDipilih,
+                'rekanan_id' => $rekananDipilih !== [] ? $rekananDipilih : null,
             ], fn ($value) => $value !== null)) }}"
                 class="px-4 py-2 bg-rose-600 text-white rounded-lg text-sm font-bold shadow hover:bg-rose-700 flex items-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -35,12 +35,14 @@
                     <label for="rekanan_id" class="block text-sm font-bold text-slate-800 dark:text-slate-100">
                         Filter Rekanan
                     </label>
-                    <select id="rekanan_id" name="rekanan_id"
-                        class="mt-2 mb-5 block w-full max-w-md rounded-lg border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
-                        <option value="">Semua Rekanan</option>
+                    <p class="mt-1 mb-3 text-xs text-slate-500 dark:text-slate-400">
+                        Pilih satu atau beberapa rekanan. Tanpa pilihan, semua rekanan ditampilkan.
+                    </p>
+                    <select id="rekanan_id" name="rekanan_id[]" multiple size="5"
+                        class="mb-5 block w-full max-w-md rounded-lg border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
                         @foreach($rekananList as $rekanan)
                             <option value="{{ $rekanan->id }}"
-                                {{ (string) $rekananDipilih === (string) $rekanan->id ? 'selected' : '' }}>
+                                {{ in_array((string) $rekanan->id, $rekananDipilih, true) ? 'selected' : '' }}>
                                 {{ $rekanan->nama_rekanan }}
                             </option>
                         @endforeach
@@ -66,7 +68,7 @@
                             class="rounded-lg bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-sm font-bold text-white">
                             Terapkan Filter
                         </button>
-                        @if($kodeRekeningDipilih !== [] || $rekananDipilih !== null)
+                        @if($kodeRekeningDipilih !== [] || $rekananDipilih !== [])
                         <a href="{{ route('realisasi.spj.view') }}"
                             class="rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm font-bold text-slate-700 dark:text-slate-200">
                             Reset
