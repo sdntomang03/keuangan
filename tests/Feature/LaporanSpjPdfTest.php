@@ -149,6 +149,10 @@ class LaporanSpjPdfTest extends TestCase
             'sekolah_id' => $sekolah->id,
             'nama_rekanan' => 'Toko Uji',
         ]);
+        $rekananLain = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Toko Lain',
+        ]);
 
         $kodeRekeningA = Korek::create([
             'kode' => '5.1.02.01',
@@ -167,13 +171,13 @@ class LaporanSpjPdfTest extends TestCase
         ]);
 
         foreach ([
-            [$kodeRekeningA, 'Belanja ATK terpilih'],
-            [$kodeRekeningB, 'Belanja Jasa tidak terpilih'],
-            [$kodeRekeningC, 'Belanja Cetak terpilih'],
-        ] as $index => [$korek, $uraian]) {
+            [$kodeRekeningA, 'Belanja ATK terpilih', $rekanan],
+            [$kodeRekeningB, 'Belanja Jasa tidak terpilih', $rekanan],
+            [$kodeRekeningC, 'Belanja Cetak terpilih', $rekananLain],
+        ] as $index => [$korek, $uraian, $partner]) {
             $belanja = Belanja::create([
                 'user_id' => $user->id,
-                'rekanan_id' => $rekanan->id,
+                'rekanan_id' => $partner->id,
                 'tanggal' => '2026-04-'.str_pad((string) ($index + 10), 2, '0', STR_PAD_LEFT),
                 'no_bukti' => 'BUKTI-'.$index,
                 'uraian' => $uraian,
@@ -200,6 +204,16 @@ class LaporanSpjPdfTest extends TestCase
             ]);
         }
 
+        $allRekananResponse = $this->actingAs($user)->get(route('realisasi.spj.view'));
+        $allRekananResponse->assertOk()
+            ->assertViewHas('mappedData', function ($mappedData) {
+                return count($mappedData) === 3;
+            })
+            ->assertViewHas('rekananDipilih', null)
+            ->assertSee('Semua Rekanan')
+            ->assertSee('Toko Uji')
+            ->assertSee('Toko Lain');
+
         $filters = ['kodeakun' => [$kodeRekeningA->id, $kodeRekeningC->id]];
         $response = $this->actingAs($user)->get(route('realisasi.spj.view', $filters));
 
@@ -214,9 +228,22 @@ class LaporanSpjPdfTest extends TestCase
             ->assertSee(route('realisasi.spj.pdf', $filters))
             ->assertViewHas('kodeRekeningDipilih', [$kodeRekeningA->id, $kodeRekeningC->id]);
 
+        $rekananFilters = $filters + ['rekanan_id' => $rekananLain->id];
+        $rekananResponse = $this->get(route('realisasi.spj.view', $rekananFilters));
+        $rekananResponse->assertOk()
+            ->assertViewHas('mappedData', function ($mappedData) {
+                return array_column($mappedData, 'uraian') === ['Belanja Cetak terpilih'];
+            })
+            ->assertViewHas('rekananDipilih', $rekananLain->id)
+            ->assertSee(route('realisasi.spj.pdf', $rekananFilters));
+
         $pdfResponse = $this->get(route('realisasi.spj.pdf', $filters))
             ->assertDownload('Laporan_SPJ_BOS_TW2.pdf');
         $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());
+
+        $filteredPdfResponse = $this->get(route('realisasi.spj.pdf', $rekananFilters))
+            ->assertDownload('Laporan_SPJ_BOS_TW2.pdf');
+        $this->assertStringStartsWith('%PDF-', $filteredPdfResponse->getContent());
     }
 
     public function test_laporan_spj_downloads_a_formatted_pdf_for_the_active_budget(): void

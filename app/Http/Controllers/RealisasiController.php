@@ -453,7 +453,16 @@ class RealisasiController extends Controller
         return array_values(array_unique(array_map('strval', $validated['kodeakun'] ?? [])));
     }
 
-    private function siapkanDataSpj($anggaran, $sekolah, array $kodeRekeningDipilih = [])
+    private function rekananSpj(Request $request): ?int
+    {
+        $validated = $request->validate([
+            'rekanan_id' => 'sometimes|nullable|integer|exists:rekanans,id',
+        ]);
+
+        return isset($validated['rekanan_id']) ? (int) $validated['rekanan_id'] : null;
+    }
+
+    private function siapkanDataSpj($anggaran, $sekolah, array $kodeRekeningDipilih = [], ?int $rekananDipilih = null)
     {
         $queryBelanja = $this->queryBelanjaSpj($anggaran, $sekolah);
         $kodeRekeningSubquery = (clone $queryBelanja)
@@ -465,6 +474,14 @@ class RealisasiController extends Controller
             ->orderBy('singkat')
             ->orderBy('kode')
             ->get();
+        $rekananSubquery = (clone $queryBelanja)
+            ->whereNotNull('rekanan_id')
+            ->select('rekanan_id')
+            ->distinct();
+        $rekananList = Rekanan::query()
+            ->whereIn('id', $rekananSubquery)
+            ->orderBy('nama_rekanan')
+            ->get();
         $kodeRekeningTerpilih = $kodeRekeningList
             ->filter(fn (Korek $korek) => in_array((string) $korek->id, $kodeRekeningDipilih, true))
             ->values();
@@ -472,6 +489,7 @@ class RealisasiController extends Controller
         $dataBelanja = (clone $queryBelanja)
             ->with(['rekanan', 'pajaks.masterPajak', 'rincis.rkas.korek'])
             ->when($kodeRekeningDipilih !== [], fn ($query) => $query->whereIn('kodeakun', $kodeRekeningDipilih))
+            ->when($rekananDipilih !== null, fn ($query) => $query->where('rekanan_id', $rekananDipilih))
             ->orderBy('tanggal', 'asc')
             ->orderBy('no_bukti', 'asc')
             ->get();
@@ -537,7 +555,9 @@ class RealisasiController extends Controller
             'sekolah',
             'kodeRekeningList',
             'kodeRekeningDipilih',
-            'kodeRekeningTerpilih'
+            'kodeRekeningTerpilih',
+            'rekananList',
+            'rekananDipilih'
         );
     }
 
@@ -549,7 +569,12 @@ class RealisasiController extends Controller
         }
 
         $sekolah = Sekolah::find(auth()->user()->sekolah_id);
-        $data = $this->siapkanDataSpj($anggaran, $sekolah, $this->kodeRekeningSpj($request));
+        $data = $this->siapkanDataSpj(
+            $anggaran,
+            $sekolah,
+            $this->kodeRekeningSpj($request),
+            $this->rekananSpj($request)
+        );
 
         return view('realisasi.laporan_spj', $data);
     }
@@ -563,7 +588,8 @@ class RealisasiController extends Controller
 
         $sekolah = Sekolah::find(auth()->user()->sekolah_id);
         $kodeRekeningDipilih = $this->kodeRekeningSpj($request);
-        $data = $this->siapkanDataSpj($anggaran, $sekolah, $kodeRekeningDipilih);
+        $rekananDipilih = $this->rekananSpj($request);
+        $data = $this->siapkanDataSpj($anggaran, $sekolah, $kodeRekeningDipilih, $rekananDipilih);
         $data['isPdf'] = true;
 
         $kertasF4 = [0, 0, 595.28, 935.43];
