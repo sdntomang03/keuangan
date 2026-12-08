@@ -217,15 +217,15 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                    <div class="md:col-span-2 lg:col-span-3 -mb-2">
-                        <div class="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300">
+                <div class="grid w-full grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div class="col-span-1 md:col-span-2 -mb-2">
+                        <div class="w-full rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-6 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300">
                             <strong id="tahun-pejabat-label">Pejabat untuk Tahun Anggaran {{ $tahunAktif ?? '-' }}.</strong>
                             Nama dan NIP yang disimpan pada bagian ini akan digunakan untuk tahun anggaran aktif.
                         </div>
                     </div>
                     <div
-                        class="p-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition">
+                        class="col-span-1 p-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition">
                         <h3
                             class="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase mb-4 flex items-center border-b border-gray-100 dark:border-gray-700 pb-3">
                             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -253,7 +253,7 @@
                     </div>
 
                     <div
-                        class="p-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition">
+                        class="col-span-1 p-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition">
                         <h3
                             class="text-sm font-bold text-emerald-600 dark:text-emerald-400 uppercase mb-4 flex items-center border-b border-gray-100 dark:border-gray-700 pb-3">
                             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -298,7 +298,7 @@
                     </div>
 
                     <div
-                        class="p-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition">
+                        class="col-span-1 md:col-span-2 p-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition">
                         <h3
                             class="text-sm font-bold text-blue-600 dark:text-blue-400 uppercase mb-4 flex items-center border-b border-gray-100 dark:border-gray-700 pb-3">
                             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -382,8 +382,27 @@
                         data.bendahara.bank || '';
                     document.getElementById('no_rekening').value =
                         data.bendahara.no_rekening || '';
+
+                    const pejabatBelumTersedia =
+                        !data.kepala_sekolah.nama ||
+                        !data.bendahara.nama;
+
+                    Swal.fire({
+                        icon: pejabatBelumTersedia ? 'warning' : 'info',
+                        title: `Tahun anggaran berubah menjadi ${data.tahun}`,
+                        html: pejabatBelumTersedia
+                            ? '<b>Silakan cek dan lengkapi nama serta NIP pejabat</b> untuk tahun anggaran ini sebelum menyimpan.'
+                            : 'Silakan <b>cek nama kepala sekolah dan bendahara</b> pada input sebelum menyimpan.',
+                        confirmButtonText: 'Saya Cek',
+                        confirmButtonColor: '#4f46e5'
+                    });
                 } catch (error) {
-                    alert(error.message);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal mengambil data pejabat',
+                        text: 'Silakan cek kembali pilihan tahun anggaran.',
+                        confirmButtonText: 'Tutup'
+                    });
                 }
             });
         }
