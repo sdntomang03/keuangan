@@ -663,6 +663,22 @@ class KegiatanManualController extends Controller
         $user->tahun_perencanaan_aktif = $validated['tahun'];
         $user->save();
 
+        $schoolId = $user->sekolah_id ?? $user->school_id;
+        $anggaran = \App\Models\Anggaran::where('sekolah_id', $schoolId)
+            ->where('tahun', $validated['tahun'])
+            ->orderBy('id')
+            ->first();
+
+        if ($anggaran) {
+            \App\Models\Anggaran::where('sekolah_id', $schoolId)->update(['is_aktif' => false]);
+            $anggaran->update(['is_aktif' => true]);
+
+            $sekolah = $user->sekolah;
+            if ($sekolah) {
+                $sekolah->update(['anggaran_id_aktif' => $anggaran->id]);
+            }
+        }
+
         return redirect()->route('rencana.dashboard')
             ->with('success', "Tahun {$validated['tahun']} ditetapkan sebagai tahun aktif perencanaan.");
     }

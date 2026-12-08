@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Anggaran;
+use App\Models\PejabatTahunan;
 use App\Models\Sekolah;
 use App\Models\Sudin;
 use Illuminate\Http\Request;
@@ -23,8 +24,9 @@ class SekolahController extends Controller
         // Ambil anggaran melalui relasi sekolah
         $anggarans = $setting->anggarans;
         $sudins = Sudin::orderBy('nama', 'asc')->get();
+        $tahunAktif = $setting->tahunAnggaranAktif();
 
-        return view('sekolah.index', compact('setting', 'anggarans', 'sudins'));
+        return view('sekolah.index', compact('setting', 'anggarans', 'sudins', 'tahunAktif'));
     }
 
     public function store(Request $request)
@@ -83,6 +85,28 @@ class SekolahController extends Controller
             ['id' => $sekolahId], // Kunci pencarian: Cari sekolah yang ID-nya ini
             $data                 // Data yang akan diupdate/diisi
         );
+
+        $anggaranAktif = Anggaran::find($request->anggaran_id_aktif);
+        if ($anggaranAktif) {
+            $tahunAktif = (int) $anggaranAktif->tahun;
+
+            PejabatTahunan::updateOrCreate(
+                ['sekolah_id' => $sekolah->id, 'tahun' => $tahunAktif, 'jabatan' => 'kepala_sekolah'],
+                ['nama' => $request->nama_kepala_sekolah, 'nip' => $request->nip_kepala_sekolah]
+            );
+
+            PejabatTahunan::updateOrCreate(
+                ['sekolah_id' => $sekolah->id, 'tahun' => $tahunAktif, 'jabatan' => 'bendahara'],
+                [
+                    'nama' => $request->nama_bendahara,
+                    'nip' => $request->nip_bendahara,
+                    'bank' => $request->bank_bendahara,
+                    'no_rekening' => $request->no_rekening,
+                ]
+            );
+
+            Auth::user()->update(['tahun_perencanaan_aktif' => $tahunAktif]);
+        }
 
         // 2. Update user (pastikan foreign key sinkron)
         Auth::user()->update([

@@ -216,6 +216,12 @@
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                    <div class="md:col-span-2 lg:col-span-3 -mb-2">
+                        <div class="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300">
+                            <strong>Pejabat untuk Tahun Anggaran {{ $tahunAktif ?? '-' }}.</strong>
+                            Nama dan NIP yang disimpan pada bagian ini akan digunakan untuk tahun anggaran aktif.
+                        </div>
+                    </div>
                     <div
                         class="p-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition">
                         <h3

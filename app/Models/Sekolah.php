@@ -58,6 +58,70 @@ class Sekolah extends Model
         return $this->hasMany(Anggaran::class);
     }
 
+    public function pejabatTahunans(): HasMany
+    {
+        return $this->hasMany(PejabatTahunan::class);
+    }
+
+    public function pejabatUntukTahun(int $tahun, ?string $jabatan = null)
+    {
+        $query = $this->pejabatTahunans()->where('tahun', $tahun);
+
+        return $jabatan ? $query->where('jabatan', $jabatan)->first() : $query->get()->keyBy('jabatan');
+    }
+
+    public function tahunAnggaranAktif(): ?int
+    {
+        $anggaran = $this->anggaranAktif;
+
+        if (! $anggaran) {
+            $anggaran = $this->anggarans()->where('is_aktif', true)->first();
+        }
+
+        return $anggaran ? (int) $anggaran->tahun : null;
+    }
+
+    protected function pejabatAktif(?string $jabatan)
+    {
+        $tahun = $this->tahunAnggaranAktif();
+
+        if (! $tahun) {
+            return null;
+        }
+
+        return $this->pejabatUntukTahun($tahun, $jabatan);
+    }
+
+    public function getNamaKepalaSekolahAttribute($value)
+    {
+        return $this->pejabatAktif('kepala_sekolah')?->nama;
+    }
+
+    public function getNipKepalaSekolahAttribute($value)
+    {
+        return $this->pejabatAktif('kepala_sekolah')?->nip;
+    }
+
+    public function getNamaBendaharaAttribute($value)
+    {
+        return $this->pejabatAktif('bendahara')?->nama;
+    }
+
+    public function getNipBendaharaAttribute($value)
+    {
+        return $this->pejabatAktif('bendahara')?->nip;
+    }
+
+    public function getBankBendaharaAttribute($value)
+    {
+        return $this->pejabatAktif('bendahara')?->bank;
+    }
+
+    public function getNoRekeningAttribute($value)
+    {
+        return $this->pejabatAktif('bendahara')?->no_rekening;
+    }
+
     /**
      * Relasi ke Anggaran yang sedang aktif dipilih
      */

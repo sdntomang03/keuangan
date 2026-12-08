@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Anggaran;
+use App\Models\PejabatTahunan;
 use App\Models\Sekolah;
 use App\Models\Sudin; // <-- 1. PASTIKAN MODEL SUDIN DI-IMPORT
 use Illuminate\Http\Request;
@@ -50,6 +51,21 @@ class SekolahController extends Controller
         $data['user_id'] = Auth::id();
 
         $sekolah = Sekolah::create($data);
+
+        $tahun = (int) $request->tahun;
+        PejabatTahunan::updateOrCreate(
+            ['sekolah_id' => $sekolah->id, 'tahun' => $tahun, 'jabatan' => 'kepala_sekolah'],
+            ['nama' => $request->nama_kepala_sekolah, 'nip' => $request->nip_kepala_sekolah]
+        );
+        PejabatTahunan::updateOrCreate(
+            ['sekolah_id' => $sekolah->id, 'tahun' => $tahun, 'jabatan' => 'bendahara'],
+            [
+                'nama' => $request->nama_bendahara,
+                'nip' => $request->nip_bendahara,
+                'bank' => $request->bank_bendahara ?? null,
+                'no_rekening' => $request->no_rekening ?? null,
+            ]
+        );
 
         if ($request->hasFile('logo')) {
             $path = $request->file('logo')->store('logos', 'public');
@@ -107,6 +123,25 @@ class SekolahController extends Controller
 
         $data = $request->except(['logo', '_token', '_method']);
         $sekolah->update($data);
+
+        $anggaranAktif = Anggaran::find($request->anggaran_id_aktif);
+        if ($anggaranAktif) {
+            $tahunAktif = (int) $anggaranAktif->tahun;
+
+            PejabatTahunan::updateOrCreate(
+                ['sekolah_id' => $sekolah->id, 'tahun' => $tahunAktif, 'jabatan' => 'kepala_sekolah'],
+                ['nama' => $request->nama_kepala_sekolah, 'nip' => $request->nip_kepala_sekolah]
+            );
+            PejabatTahunan::updateOrCreate(
+                ['sekolah_id' => $sekolah->id, 'tahun' => $tahunAktif, 'jabatan' => 'bendahara'],
+                [
+                    'nama' => $request->nama_bendahara,
+                    'nip' => $request->nip_bendahara,
+                    'bank' => $request->bank_bendahara ?? null,
+                    'no_rekening' => $request->no_rekening ?? null,
+                ]
+            );
+        }
 
         if ($request->hasFile('logo')) {
             if ($sekolah->logo && \Illuminate\Support\Facades\Storage::disk('public')->exists($sekolah->logo)) {
