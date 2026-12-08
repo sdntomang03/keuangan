@@ -217,8 +217,8 @@
                     </div>
                 </div>
 
-                <div class="grid w-full grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                    <div class="col-span-1 md:col-span-2 -mb-2">
+                <div class="grid w-full grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="col-span-1 md:col-span-3 -mb-2">
                         <div class="w-full rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-6 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300">
                             <strong id="tahun-pejabat-label">Pejabat untuk Tahun Anggaran {{ $tahunAktif ?? '-' }}.</strong>
                             Nama dan NIP yang disimpan pada bagian ini akan digunakan untuk tahun anggaran aktif.
@@ -270,22 +270,22 @@
                                     required
                                     class="w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 focus:ring-emerald-500 focus:border-emerald-500">
                             </div>
-                            <div class="grid grid-cols-2 gap-3">
-                                <div class="col-span-2">
+                            <div class="space-y-4">
+                                <div>
                                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">NIP</label>
                                     <input type="text" name="nip_bendahara" value="{{ $setting->nip_bendahara ?? '' }}"
                                         id="nip_bendahara"
                                         required
                                         class="w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 focus:ring-emerald-500 focus:border-emerald-500 font-mono">
                                 </div>
-                                <div class="col-span-1">
+                                <div>
                                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Bank</label>
                                     <input type="text" name="bank_bendahara"
                                         id="bank_bendahara"
                                         value="{{ $setting->bank_bendahara ?? '' }}" required
                                         class="w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 focus:ring-emerald-500 focus:border-emerald-500">
                                 </div>
-                                <div class="col-span-1">
+                                <div>
                                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">No.
                                         Rekening</label>
                                     <input type="text" name="no_rekening" value="{{ $setting->no_rekening ?? '' }}"
@@ -298,7 +298,7 @@
                     </div>
 
                     <div
-                        class="col-span-1 md:col-span-2 p-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition">
+                        class="col-span-1 p-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition">
                         <h3
                             class="text-sm font-bold text-blue-600 dark:text-blue-400 uppercase mb-4 flex items-center border-b border-gray-100 dark:border-gray-700 pb-3">
                             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
