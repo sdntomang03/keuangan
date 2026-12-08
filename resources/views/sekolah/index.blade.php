@@ -177,10 +177,12 @@
                         <div>
                             <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Anggaran Aktif</label>
                             <select name="anggaran_id_aktif" required
+                                id="anggaran_id_aktif"
+                                data-pejabat-url="{{ route('sekolah.pejabat', ['anggaran' => 0]) }}"
                                 class="w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 focus:ring-indigo-500 focus:border-indigo-500">
                                 <option value="">-- Pilih Anggaran --</option>
                                 @foreach($anggarans as $anggaran)
-                                <option value="{{ $anggaran->id }}" {{ $anggaran->is_aktif ? 'selected' : '' }}>
+                                <option value="{{ $anggaran->id }}" data-tahun="{{ $anggaran->tahun }}" {{ $anggaran->is_aktif ? 'selected' : '' }}>
                                     {{ $anggaran->tahun }} - {{ strtoupper($anggaran->singkatan) }}
                                 </option>
                                 @endforeach
@@ -218,7 +220,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
                     <div class="md:col-span-2 lg:col-span-3 -mb-2">
                         <div class="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300">
-                            <strong>Pejabat untuk Tahun Anggaran {{ $tahunAktif ?? '-' }}.</strong>
+                            <strong id="tahun-pejabat-label">Pejabat untuk Tahun Anggaran {{ $tahunAktif ?? '-' }}.</strong>
                             Nama dan NIP yang disimpan pada bagian ini akan digunakan untuk tahun anggaran aktif.
                         </div>
                     </div>
@@ -236,12 +238,14 @@
                             <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Nama Lengkap</label>
                                 <input type="text" name="nama_kepala_sekolah"
+                                    id="nama_kepala_sekolah"
                                     value="{{ $setting->nama_kepala_sekolah ?? '' }}" required
                                     class="w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 focus:ring-indigo-500 focus:border-indigo-500">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase mb-1">NIP</label>
                                 <input type="text" name="nip_kepala_sekolah"
+                                    id="nip_kepala_sekolah"
                                     value="{{ $setting->nip_kepala_sekolah ?? '' }}" required
                                     class="w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 focus:ring-indigo-500 focus:border-indigo-500 font-mono">
                             </div>
@@ -262,6 +266,7 @@
                             <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Nama Lengkap</label>
                                 <input type="text" name="nama_bendahara" value="{{ $setting->nama_bendahara ?? '' }}"
+                                    id="nama_bendahara"
                                     required
                                     class="w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 focus:ring-emerald-500 focus:border-emerald-500">
                             </div>
@@ -269,12 +274,14 @@
                                 <div class="col-span-2">
                                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">NIP</label>
                                     <input type="text" name="nip_bendahara" value="{{ $setting->nip_bendahara ?? '' }}"
+                                        id="nip_bendahara"
                                         required
                                         class="w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 focus:ring-emerald-500 focus:border-emerald-500 font-mono">
                                 </div>
                                 <div class="col-span-1">
                                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Bank</label>
                                     <input type="text" name="bank_bendahara"
+                                        id="bank_bendahara"
                                         value="{{ $setting->bank_bendahara ?? '' }}" required
                                         class="w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 focus:ring-emerald-500 focus:border-emerald-500">
                                 </div>
@@ -282,6 +289,7 @@
                                     <label class="block text-xs font-bold text-gray-500 uppercase mb-1">No.
                                         Rekening</label>
                                     <input type="text" name="no_rekening" value="{{ $setting->no_rekening ?? '' }}"
+                                        id="no_rekening"
                                         required
                                         class="w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 focus:ring-emerald-500 focus:border-emerald-500 font-mono">
                                 </div>
@@ -331,6 +339,55 @@
     </div>
 
     <script>
+        const anggaranAktifSelect = document.getElementById('anggaran_id_aktif');
+
+        if (anggaranAktifSelect) {
+            anggaranAktifSelect.addEventListener('change', async function () {
+                const anggaranId = this.value;
+                if (!anggaranId) {
+                    return;
+                }
+
+                const selectedOption = this.options[this.selectedIndex];
+                const tahun = selectedOption.dataset.tahun;
+                document.getElementById('tahun-pejabat-label').textContent =
+                    `Pejabat untuk Tahun Anggaran ${tahun}.`;
+
+                const urlTemplate = this.dataset.pejabatUrl;
+                const url = urlTemplate.replace('/0', `/${anggaranId}`);
+
+                try {
+                    const response = await fetch(url, {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Gagal mengambil data pejabat');
+                    }
+
+                    const data = await response.json();
+
+                    document.getElementById('nama_kepala_sekolah').value =
+                        data.kepala_sekolah.nama || '';
+                    document.getElementById('nip_kepala_sekolah').value =
+                        data.kepala_sekolah.nip || '';
+                    document.getElementById('nama_bendahara').value =
+                        data.bendahara.nama || '';
+                    document.getElementById('nip_bendahara').value =
+                        data.bendahara.nip || '';
+                    document.getElementById('bank_bendahara').value =
+                        data.bendahara.bank || '';
+                    document.getElementById('no_rekening').value =
+                        data.bendahara.no_rekening || '';
+                } catch (error) {
+                    alert(error.message);
+                }
+            });
+        }
+
         function previewImage(input) {
             const preview = document.getElementById('preview-logo');
             if (input.files && input.files[0]) {

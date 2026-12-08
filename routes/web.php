@@ -222,6 +222,7 @@ Route::middleware(['permission:kelola-anggaran'])->group(function () {
 
     // Profil Sekolah
     Route::get('/settings', [SekolahController::class, 'index'])->name('sekolah.index');
+    Route::get('/settings/pejabat/{anggaran}', [SekolahController::class, 'pejabatByAnggaran'])->name('sekolah.pejabat');
     Route::post('/settings', [SekolahController::class, 'store'])->name('sekolah.store');
 
     // RKAS & AKB Master (Import & Update)

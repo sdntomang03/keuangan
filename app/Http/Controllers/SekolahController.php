@@ -29,6 +29,33 @@ class SekolahController extends Controller
         return view('sekolah.index', compact('setting', 'anggarans', 'sudins', 'tahunAktif'));
     }
 
+    public function pejabatByAnggaran(Anggaran $anggaran)
+    {
+        $sekolah = Auth::user()->sekolah;
+
+        if (! $sekolah || (int) $anggaran->sekolah_id !== (int) $sekolah->id) {
+            abort(404);
+        }
+
+        $tahun = (int) $anggaran->tahun;
+        $kepalaSekolah = $sekolah->pejabatUntukTahun($tahun, 'kepala_sekolah');
+        $bendahara = $sekolah->pejabatUntukTahun($tahun, 'bendahara');
+
+        return response()->json([
+            'tahun' => $tahun,
+            'kepala_sekolah' => [
+                'nama' => $kepalaSekolah->nama ?? '',
+                'nip' => $kepalaSekolah->nip ?? '',
+            ],
+            'bendahara' => [
+                'nama' => $bendahara->nama ?? '',
+                'nip' => $bendahara->nip ?? '',
+                'bank' => $bendahara->bank ?? '',
+                'no_rekening' => $bendahara->no_rekening ?? '',
+            ],
+        ]);
+    }
+
     public function store(Request $request)
     {
         $request->validate([
