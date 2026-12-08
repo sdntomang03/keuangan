@@ -221,7 +221,7 @@
                     <div class="col-span-1 md:col-span-3 -mb-2">
                         <div class="w-full rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-6 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300">
                             <strong id="tahun-pejabat-label">Pejabat untuk Tahun Anggaran {{ $tahunAktif ?? '-' }}.</strong>
-                            Nama dan NIP yang disimpan pada bagian ini akan digunakan untuk tahun anggaran aktif.
+                            Nama, NIP, bank, dan nomor rekening bendahara di bawah ini disimpan untuk tahun anggaran yang dipilih.
                         </div>
                     </div>
                     <div
@@ -385,14 +385,16 @@
 
                     const pejabatBelumTersedia =
                         !data.kepala_sekolah.nama ||
-                        !data.bendahara.nama;
+                        !data.bendahara.nama ||
+                        !data.bendahara.bank ||
+                        !data.bendahara.no_rekening;
 
                     Swal.fire({
                         icon: pejabatBelumTersedia ? 'warning' : 'info',
                         title: `Tahun anggaran berubah menjadi ${data.tahun}`,
                         html: pejabatBelumTersedia
-                            ? '<b>Silakan cek dan lengkapi nama serta NIP pejabat</b> untuk tahun anggaran ini sebelum menyimpan.'
-                            : 'Silakan <b>cek nama kepala sekolah dan bendahara</b> pada input sebelum menyimpan.',
+                            ? '<b>Silakan cek dan lengkapi nama/NIP pejabat serta bank dan nomor rekening bendahara</b> untuk tahun anggaran ini sebelum menyimpan.'
+                            : 'Silakan <b>cek nama kepala sekolah, bendahara, bank, dan nomor rekening</b> pada input sebelum menyimpan.',
                         confirmButtonText: 'Saya Cek',
                         confirmButtonColor: '#4f46e5'
                     });
