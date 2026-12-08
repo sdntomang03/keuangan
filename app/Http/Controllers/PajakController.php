@@ -70,9 +70,7 @@ class PajakController extends Controller
                     $pajak->belanja->no_bukti,
                     $this->bkuDescriptions->disetor(
                         $pajak->masterPajak->nama_pajak,
-                        $pajak->belanja->uraian,
-                        $pajak->belanja->tw,
-                        $anggaran->tahun
+                        $pajak->belanja->uraian
                     ),
                     0,               // Debit
                     $pajak->nominal, // Kredit

@@ -118,8 +118,6 @@ class BelanjaService
                 $belanja->no_bukti,
                 $this->bkuDescriptions->dibayar(
                     $belanja->uraian,
-                    $belanja->tw,
-                    $anggaran->tahun,
                     $sekolah->nama_sekolah,
                     $belanja->rekanan->nama_rekanan ?? null
                 ),
@@ -140,8 +138,6 @@ class BelanjaService
                     $this->bkuDescriptions->diterima(
                         $pajak->masterPajak->nama_pajak,
                         $belanja->uraian,
-                        $belanja->tw,
-                        $anggaran->tahun,
                         $sekolah->nama_sekolah,
                         $belanja->rekanan->nama_rekanan ?? null
                     ),

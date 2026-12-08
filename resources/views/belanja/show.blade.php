@@ -74,10 +74,10 @@
                                             <div
                                                 class="mt-3 flex items-start justify-between gap-3 rounded-lg bg-slate-50 p-3">
                                                 <p class="text-xs leading-relaxed text-slate-700"
-                                                    x-text="transactionDescription(@js($belanja->uraian), @js($belanja->rekanan->nama_rekanan ?? 'Pihak Ketiga'), @js($sekolah->nama_sekolah ?? ''), @js($belanja->tw), @js($belanja->anggaran->tahun ?? ''))">
+                                                    x-text="transactionDescription(@js($belanja->uraian), @js($belanja->rekanan->nama_rekanan ?? 'Pihak Ketiga'), @js($sekolah->nama_sekolah ?? ''))">
                                                 </p>
                                                 <button type="button"
-                                                    @click="copyText(transactionDescription(@js($belanja->uraian), @js($belanja->rekanan->nama_rekanan ?? 'Pihak Ketiga'), @js($sekolah->nama_sekolah ?? ''), @js($belanja->tw), @js($belanja->anggaran->tahun ?? '')), 'keterangan').then(success => copied = success)"
+                                                    @click="copyText(transactionDescription(@js($belanja->uraian), @js($belanja->rekanan->nama_rekanan ?? 'Pihak Ketiga'), @js($sekolah->nama_sekolah ?? '')), 'keterangan').then(success => copied = success)"
                                                     title="Salin keterangan transaksi"
                                                     aria-label="Salin keterangan transaksi"
                                                     class="shrink-0 rounded-md p-1.5 text-blue-600 transition hover:bg-blue-100 hover:text-blue-800">
@@ -576,8 +576,8 @@
             return {
                 copied: {},
 
-                transactionDescription(uraian, rekanan, sekolah, tw, tahun) {
-                    return window.bkuDescriptions.dibayar({ uraian, rekanan, sekolah, tw, tahun });
+                transactionDescription(uraian, rekanan, sekolah) {
+                    return window.bkuDescriptions.dibayar({ uraian, rekanan, sekolah });
                 },
 
                 async copyText(text, key) {

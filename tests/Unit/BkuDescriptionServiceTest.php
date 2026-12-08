@@ -12,25 +12,25 @@ class BkuDescriptionServiceTest extends TestCase
         $descriptions = new BkuDescriptionService;
 
         $this->assertSame(
-            'Dibayar Fotokopi TW 4 tahun 2026 dari SDN Uji kepada Toko Uji',
-            $descriptions->dibayar('Fotokopi', 4, '2026', 'SDN Uji', 'Toko Uji')
+            'Dibayar Fotokopi dari SDN Uji kepada Toko Uji',
+            $descriptions->dibayar('Fotokopi', 'SDN Uji', 'Toko Uji')
         );
         $this->assertSame(
-            'Diterima PPh 22 Fotokopi TW 4 tahun 2026 dari SDN Uji kepada Toko Uji',
-            $descriptions->diterima('PPh 22', 'Fotokopi', 4, '2026', 'SDN Uji', 'Toko Uji')
+            'Diterima PPh 22 Fotokopi dari SDN Uji kepada Toko Uji',
+            $descriptions->diterima('PPh 22', 'Fotokopi', 'SDN Uji', 'Toko Uji')
         );
         $this->assertSame(
-            'Disetor PPh 22 atas SPJ Belanja Fotokopi TW 4 tahun 2026',
-            $descriptions->disetor('PPh 22', 'Fotokopi', 4, '2026')
+            'Disetor PPh 22 atas SPJ Belanja Fotokopi',
+            $descriptions->disetor('PPh 22', 'Fotokopi')
         );
     }
 
     public function test_it_uses_a_consistent_fallback_for_missing_rekanan(): void
     {
-        $description = (new BkuDescriptionService)->dibayar('Fotokopi', 4, 2026, 'SDN Uji', null);
+        $description = (new BkuDescriptionService)->dibayar('Fotokopi', 'SDN Uji', null);
 
         $this->assertSame(
-            'Dibayar Fotokopi TW 4 tahun 2026 dari SDN Uji kepada Pihak Ketiga',
+            'Dibayar Fotokopi dari SDN Uji kepada Pihak Ketiga',
             $description
         );
     }

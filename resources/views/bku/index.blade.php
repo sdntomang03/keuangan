@@ -626,10 +626,10 @@
                                                             class="text-[9px] font-black uppercase text-gray-400 tracking-wider">Uraian
                                                             Transaksi</label>
                                                         <div class="flex items-start gap-2 group cursor-pointer w-fit"
-                                                            @click="copyText(window.bkuDescriptions.dibayar({ uraian: data.belanja.uraian, tw: data.belanja.tw, tahun: data.belanja.anggaran?.tahun, sekolah: data.sekolah.nama_sekolah, rekanan: data.belanja.rekanan?.nama_rekanan })).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+                                                            @click="copyText(window.bkuDescriptions.dibayar({ uraian: data.belanja.uraian, sekolah: data.sekolah.nama_sekolah, rekanan: data.belanja.rekanan?.nama_rekanan })).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
                                                             title="Klik untuk menyalin">
                                                             <p class="text-sm font-bold text-gray-800 leading-snug group-hover:text-emerald-600 transition-colors"
-                                                                x-text="window.bkuDescriptions.dibayar({ uraian: data.belanja.uraian, tw: data.belanja.tw, tahun: data.belanja.anggaran?.tahun, sekolah: data.sekolah.nama_sekolah, rekanan: data.belanja.rekanan?.nama_rekanan })">
+                                                                x-text="window.bkuDescriptions.dibayar({ uraian: data.belanja.uraian, sekolah: data.sekolah.nama_sekolah, rekanan: data.belanja.rekanan?.nama_rekanan })">
                                                             </p>
                                                             <div
                                                                 class="mt-0.5 flex-shrink-0 flex items-center text-gray-400 group-hover:text-emerald-500 transition-colors">
@@ -807,8 +807,8 @@
                                                         :key="pjk.dasar_pajak_id">
                                                         <div x-data="{
                                                             teksUraian: pjk.is_setor == 1 ?
-                                                                window.bkuDescriptions.disetor({ pajak: pjk.master_pajak?.nama_pajak, uraian: data.belanja?.uraian, tw: data.belanja?.tw, tahun: data.belanja?.anggaran?.tahun }) :
-                                                                window.bkuDescriptions.diterima({ pajak: pjk.master_pajak?.nama_pajak, uraian: data.belanja?.uraian, tw: data.belanja?.tw, tahun: data.belanja?.anggaran?.tahun, sekolah: data.sekolah?.nama_sekolah, rekanan: data.belanja?.rekanan?.nama_rekanan })
+                                                                window.bkuDescriptions.disetor({ pajak: pjk.master_pajak?.nama_pajak, uraian: data.belanja?.uraian }) :
+                                                                window.bkuDescriptions.diterima({ pajak: pjk.master_pajak?.nama_pajak, uraian: data.belanja?.uraian, sekolah: data.sekolah?.nama_sekolah, rekanan: data.belanja?.rekanan?.nama_rekanan })
                                                         }"
                                                             class="flex justify-between items-center bg-white p-2.5 rounded-lg border border-red-50 shadow-sm">
 
