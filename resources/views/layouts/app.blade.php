@@ -5,6 +5,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+        try {
+            document.documentElement.classList.toggle('dark', localStorage.getItem('theme') === 'dark');
+        } catch (error) {
+            console.warn('Preferensi tema tidak dapat dibaca dari penyimpanan browser.', error);
+        }
+    </script>
 
     <title>Sistem Keuangan Sekolah</title>
 
@@ -75,6 +82,7 @@
 
                 <!-- Kanan: Pilihan Anggaran & Profil User -->
                 <div class="flex items-center space-x-3 sm:space-x-5">
+                    <x-theme-toggle />
 
                     <!-- Switcher Anggaran (Sembunyi di HP, Pindah ke Sidebar kalau di HP) -->
                     @if(isset($anggaranAktif) && $anggaranAktif)

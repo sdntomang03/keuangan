@@ -5,6 +5,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+        try {
+            document.documentElement.classList.toggle('dark', localStorage.getItem('theme') === 'dark');
+        } catch (error) {
+            console.warn('Preferensi tema tidak dapat dibaca dari penyimpanan browser.', error);
+        }
+    </script>
 
     <title>{{ config('app.name', 'SI-KEUANGAN') }} - Perencanaan Manual</title>
 
@@ -28,13 +35,17 @@
                     <span
                         class="font-bold text-lg text-indigo-600 uppercase tracking-widest leading-none">SI-KEUANGAN</span>
                 </div>
-                <button id="mobile-menu-btn"
-                    class="p-2 rounded-md text-slate-500 hover:bg-slate-100 focus:outline-none dark:hover:bg-slate-700">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M4 6h16M4 12h16M4 18h16"></path>
-                    </svg>
-                </button>
+                <div class="flex items-center gap-2">
+                    <x-theme-toggle />
+                    <button id="mobile-menu-btn"
+                        class="p-2 rounded-md text-slate-500 hover:bg-slate-100 focus:outline-none dark:hover:bg-slate-700"
+                        aria-label="Buka menu">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                </div>
             </header>
 
             <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">

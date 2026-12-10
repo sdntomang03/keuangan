@@ -4,6 +4,13 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <script>
+            try {
+                document.documentElement.classList.toggle('dark', localStorage.getItem('theme') === 'dark');
+            } catch (error) {
+                console.warn('Preferensi tema tidak dapat dibaca dari penyimpanan browser.', error);
+            }
+        </script>
 
         <title>{{ config('app.name', 'Laravel') }}</title>
 
@@ -15,6 +22,9 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans text-gray-900 antialiased">
+        <div class="fixed top-4 right-4 z-10">
+            <x-theme-toggle />
+        </div>
         <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100 dark:bg-gray-900">
             <div>
                 <a href="/">
