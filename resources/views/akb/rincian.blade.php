@@ -55,23 +55,23 @@
                 </div>
 
                 <div
-                    class="overflow-x-auto border rounded-lg shadow-sm print:border-none print:shadow-none print:overflow-visible">
-                    <table class="min-w-[1400px] print:min-w-0 print:w-full divide-y divide-gray-200 dark:divide-gray-700 text-[11px] print:text-[10px] dark:[&_th]:border-gray-700 dark:[&_td]:border-gray-700 print:!text-black">
+                    class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm print:border-none print:shadow-none print:overflow-visible">
+                    <table class="min-w-[1400px] print:min-w-0 print:w-full divide-y divide-gray-200 dark:divide-gray-700 border-collapse text-[11px] print:text-[10px] dark:[&_th]:border-gray-700 dark:[&_td]:border-gray-700 print:!text-black">
                         <thead class="bg-gray-100 dark:bg-gray-700 font-bold text-gray-700 dark:text-gray-200 uppercase print:bg-gray-200 print:text-black">
                             <tr>
                                 <th class="px-3 py-3 border-r sticky left-0 bg-gray-100 dark:bg-gray-700 print:bg-gray-200 z-10"
                                     style="min-width: 250px;">Kegiatan & Komponen</th>
-                                <th class="px-2 py-3 border-r">Akun</th>
-                                <th class="px-2 py-3 border-r bg-indigo-50 dark:bg-indigo-900/40 dark:text-indigo-200 print:bg-indigo-100 print:text-black">Total RKAS</th>
+                                <th class="px-2 py-3 border-r dark:border-gray-600">Akun</th>
+                                <th class="px-2 py-3 border-r dark:border-gray-600 bg-indigo-50 dark:bg-indigo-900/40 dark:text-indigo-200 print:bg-indigo-100 print:text-black">Total RKAS</th>
                                 @for($i = 1; $i <= 12; $i++)
-                                <th class="px-2 py-3 border-r w-24">Bulan {{ $i }}</th>
+                                <th class="px-2 py-3 border-r dark:border-gray-600 w-24">Bulan {{ $i }}</th>
                                     @endfor
                                     <th class="px-2 py-3 bg-green-50 dark:bg-green-900/30 dark:text-green-200 print:bg-green-100 print:text-black">Sisa</th>
                             </tr>
                         </thead>
                         <tbody class="bg-white dark:bg-gray-800 print:!bg-white divide-y divide-gray-200 dark:divide-gray-700">
                             @forelse($data as $item)
-                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
+                            <tr class="bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
                                 <td
                                     class="px-3 py-2 border-r sticky left-0 bg-white dark:bg-gray-800 z-10 shadow-sm print:bg-white print:shadow-none border-b">
                                     <div class="font-bold text-indigo-700 dark:text-indigo-300">{{ $item->kegiatan?->snp ?? 'SNP' }}</div>
@@ -79,10 +79,10 @@
                                         title="{{ $item->namakomponen }}">
                                         {{ $item->namakomponen }}
                                     </div>
-                                    <div class="text-[9px] text-gray-400 italic">{{ $item->spek }}</div>
+                                    <div class="text-[9px] text-gray-400 dark:text-gray-500 italic">{{ $item->spek }}</div>
                                 </td>
 
-                                <td class="px-2 py-2 border-r text-center font-bold text-green-700 border-b">
+                                <td class="px-2 py-2 border-r dark:border-gray-700 text-center font-bold text-green-700 dark:text-green-300 border-b">
                                     {{ $item->korek?->singkat ?? '-' }}
                                 </td>
 
@@ -93,7 +93,7 @@
 
                                 @for($i = 1; $i <= 12; $i++) @php $val=$item->akb?->{"bulan$i"} ?? 0; @endphp
                                     <td
-                                        class="px-2 py-2 border-r text-right border-b {{ $val > 0 ? 'text-blue-600 dark:text-blue-300 font-semibold' : 'text-gray-300 dark:text-gray-600' }}">
+                                        class="px-2 py-2 border-r dark:border-gray-700 text-right border-b {{ $val > 0 ? 'bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-300 font-semibold' : 'bg-white dark:bg-gray-800 text-gray-300 dark:text-gray-500' }}">
                                         {{ $val > 0 ? number_format($val, 0, ',', '.') : '-' }}
                                     </td>
                                     @endfor
