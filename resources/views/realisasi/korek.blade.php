@@ -2,10 +2,10 @@
     <x-slot name="header">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between">
             <div class="print:hidden">
-                <h2 class="font-black text-2xl text-gray-800 leading-tight tracking-tight uppercase">
+                <h2 class="font-black text-2xl text-gray-800 dark:text-gray-200 leading-tight tracking-tight uppercase">
                     {{ __('Realisasi Ringkasan Rekening') }}
                 </h2>
-                <p class="text-sm text-gray-500 font-medium italic">
+                <p class="text-sm text-gray-500 dark:text-gray-400 font-medium italic">
                     Sumber Dana: {{ $anggaran->nama_anggaran }} — TA {{ $anggaran->tahun }}
                 </p>
             </div>
@@ -23,7 +23,7 @@
         </div>
     </x-slot>
 
-    <div class="py-6">
+    <div class="py-6 bookkeeping-dark-mode">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
             {{-- 1. HITUNG TOTAL DI AWAL UNTUK SUMMARY --}}

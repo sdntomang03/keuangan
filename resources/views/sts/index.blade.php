@@ -20,7 +20,7 @@
 
     <!-- 2. KONTEN UTAMA (Wrapper Alpine.js) -->
     <!-- Menangkap event 'buka-modal-create' dari tombol di atas menggunakan @buka-modal-create.window -->
-    <div class="py-12" x-data="stsManager(@js($stss))" @buka-modal-create.window="openCreate()">
+    <div class="py-12 bookkeeping-dark-mode" x-data="stsManager(@js($stss))" @buka-modal-create.window="openCreate()">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
             <!-- Alert Notifikasi (AJAX) -->

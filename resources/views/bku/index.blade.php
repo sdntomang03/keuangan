@@ -5,7 +5,7 @@
         }
     </style>
     {{-- Container Utama dengan x-data --}}
-    <div class="py-12 bg-gray-50" x-data="{
+    <div class="py-12 bg-gray-50 bookkeeping-dark-mode" x-data="{
         // State untuk Modal Tambah (jika ada)
         openModal: false,
     
@@ -479,7 +479,7 @@
                         <div class="fixed inset-0 bg-gray-900 bg-opacity-60 backdrop-blur-sm transition-opacity"
                             @click="openEditModal = false"></div>
                         <div
-                            class="relative bg-white rounded-3xl shadow-2xl max-w-lg w-full p-8 overflow-hidden transform transition-all border border-gray-100">
+                            class="relative bg-white bookkeeping-dark-mode rounded-3xl shadow-2xl max-w-lg w-full p-8 overflow-hidden transform transition-all border border-gray-100">
                             <div class="flex justify-between items-center mb-6">
                                 <h3 class="text-xl font-black text-blue-600 uppercase tracking-tight">Edit Penerimaan
                                 </h3>
@@ -543,7 +543,7 @@
 
                             {{-- Modal Content --}}
                             <div
-                                class="relative bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden transform transition-all border border-gray-100">
+                                class="relative bg-white bookkeeping-dark-mode rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden transform transition-all border border-gray-100">
 
                                 {{-- Accent Line --}}
                                 <div class="h-1.5 w-full bg-emerald-500"></div>

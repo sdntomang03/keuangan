@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="py-12 bg-gray-50">
+    <div class="py-12 bg-gray-50 bookkeeping-dark-mode">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
             <div class="flex items-center justify-between mb-8">

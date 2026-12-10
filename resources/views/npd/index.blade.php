@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight flex items-center gap-2">
+            <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight flex items-center gap-2">
                 <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M9 17v-2m3 2v-4m3 2v-6m-9-9H7c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V7l-5-5z">
@@ -60,7 +60,7 @@
         </div>
     </x-slot>
 
-    <div class="py-12 bg-gray-50">
+    <div class="py-12 bg-gray-50 bookkeeping-dark-mode">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
             {{-- Alert Success --}}

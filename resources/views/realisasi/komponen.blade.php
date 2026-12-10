@@ -2,23 +2,23 @@
     <x-slot name="header">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between print:hidden">
             <div>
-                <h2 class="font-black text-2xl text-gray-800 leading-tight tracking-tight uppercase">
+                <h2 class="font-black text-2xl text-gray-800 dark:text-gray-200 leading-tight tracking-tight uppercase">
                     Laporan Realisasi {{ $anggaran->singkatan }}
                 </h2>
-                <p class="text-sm text-gray-500 font-medium">
+                <p class="text-sm text-gray-500 dark:text-gray-400 font-medium">
                     Tahun Anggaran {{ $anggaran->tahun }} — {{ $sekolah->nama_sekolah }}
                 </p>
             </div>
             <div class="mt-2 md:mt-0 flex items-center gap-3">
                 <span
-                    class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold {{ $anggaran->singkatan == 'BOS' ? 'bg-indigo-100 text-indigo-800' : 'bg-emerald-100 text-emerald-800' }}">
+                    class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold {{ $anggaran->singkatan == 'BOS' ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200' }}">
                     Mode Aktif: {{ $anggaran->nama_anggaran }}
                 </span>
             </div>
         </div>
     </x-slot>
 
-    <div class="py-6">
+    <div class="py-6 bookkeeping-dark-mode">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
             {{-- KOP LAPORAN (Khusus Print) --}}

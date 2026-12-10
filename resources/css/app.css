@@ -1,3 +1,138 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@media screen {
+    .dark .bookkeeping-dark-mode {
+        background-color: #111827;
+        color: #e5e7eb;
+    }
+
+    .dark .bookkeeping-dark-mode.bg-white,
+    .dark .bookkeeping-dark-mode .bg-white {
+        background-color: #1f2937;
+    }
+
+    .dark .bookkeeping-dark-mode.bg-gray-50,
+    .dark .bookkeeping-dark-mode .bg-gray-50,
+    .dark .bookkeeping-dark-mode .bg-gray-50\/50,
+    .dark .bookkeeping-dark-mode .bg-gray-100,
+    .dark .bookkeeping-dark-mode .bg-gray-100\/80,
+    .dark .bookkeeping-dark-mode .bg-slate-50 {
+        background-color: #374151;
+    }
+
+    .dark .bookkeeping-dark-mode .bg-gray-200 {
+        background-color: #4b5563;
+    }
+
+    .dark .bookkeeping-dark-mode .bg-indigo-50,
+    .dark .bookkeeping-dark-mode .bg-indigo-50\/50,
+    .dark .bookkeeping-dark-mode .bg-indigo-50\/20,
+    .dark .bookkeeping-dark-mode .bg-indigo-50\/80 {
+        background-color: #312e81;
+    }
+
+    .dark .bookkeeping-dark-mode .bg-blue-50,
+    .dark .bookkeeping-dark-mode .bg-blue-50\/50 {
+        background-color: #1e3a8a;
+    }
+
+    .dark .bookkeeping-dark-mode .bg-emerald-50,
+    .dark .bookkeeping-dark-mode .bg-emerald-50\/60,
+    .dark .bookkeeping-dark-mode .bg-green-50,
+    .dark .bookkeeping-dark-mode .bg-emerald-100,
+    .dark .bookkeeping-dark-mode .bg-green-100 {
+        background-color: #064e3b;
+    }
+
+    .dark .bookkeeping-dark-mode .bg-red-50,
+    .dark .bookkeeping-dark-mode .bg-red-50\/20,
+    .dark .bookkeeping-dark-mode .bg-red-50\/40,
+    .dark .bookkeeping-dark-mode .bg-red-100 {
+        background-color: #7f1d1d;
+    }
+
+    .dark .bookkeeping-dark-mode .bg-yellow-50,
+    .dark .bookkeeping-dark-mode .bg-amber-50 {
+        background-color: #78350f;
+    }
+
+    .dark .bookkeeping-dark-mode .hover\:bg-gray-50:hover,
+    .dark .bookkeeping-dark-mode .hover\:bg-gray-100:hover,
+    .dark .bookkeeping-dark-mode .hover\:bg-indigo-50:hover {
+        background-color: #4b5563;
+    }
+
+    .dark .bookkeeping-dark-mode .text-gray-900,
+    .dark .bookkeeping-dark-mode .text-gray-800,
+    .dark .bookkeeping-dark-mode .text-slate-900,
+    .dark .bookkeeping-dark-mode .text-slate-800 {
+        color: #f3f4f6;
+    }
+
+    .dark .bookkeeping-dark-mode .text-gray-700,
+    .dark .bookkeeping-dark-mode .text-gray-600,
+    .dark .bookkeeping-dark-mode .text-slate-700,
+    .dark .bookkeeping-dark-mode .text-slate-600 {
+        color: #d1d5db;
+    }
+
+    .dark .bookkeeping-dark-mode .text-gray-500,
+    .dark .bookkeeping-dark-mode .text-slate-500 {
+        color: #9ca3af;
+    }
+
+    .dark .bookkeeping-dark-mode .text-gray-400,
+    .dark .bookkeeping-dark-mode .text-slate-400 {
+        color: #9ca3af;
+    }
+
+    .dark .bookkeeping-dark-mode .text-indigo-900,
+    .dark .bookkeeping-dark-mode .text-indigo-800,
+    .dark .bookkeeping-dark-mode .text-indigo-700,
+    .dark .bookkeeping-dark-mode .text-indigo-600,
+    .dark .bookkeeping-dark-mode .text-blue-800,
+    .dark .bookkeeping-dark-mode .text-blue-700,
+    .dark .bookkeeping-dark-mode .text-blue-600 {
+        color: #c7d2fe;
+    }
+
+    .dark .bookkeeping-dark-mode .text-green-800,
+    .dark .bookkeeping-dark-mode .text-green-700,
+    .dark .bookkeeping-dark-mode .text-green-600,
+    .dark .bookkeeping-dark-mode .text-emerald-800,
+    .dark .bookkeeping-dark-mode .text-emerald-700,
+    .dark .bookkeeping-dark-mode .text-emerald-600 {
+        color: #a7f3d0;
+    }
+
+    .dark .bookkeeping-dark-mode .text-red-700 {
+        color: #fecaca;
+    }
+
+    .dark .bookkeeping-dark-mode .text-orange-600,
+    .dark .bookkeeping-dark-mode .text-amber-700 {
+        color: #fcd34d;
+    }
+
+    .dark .bookkeeping-dark-mode .border-gray-100,
+    .dark .bookkeeping-dark-mode .border-gray-200,
+    .dark .bookkeeping-dark-mode .border-gray-300,
+    .dark .bookkeeping-dark-mode .border-slate-200 {
+        border-color: #4b5563;
+    }
+
+    .dark .bookkeeping-dark-mode .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+    .dark .bookkeeping-dark-mode .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+        border-color: #4b5563;
+    }
+
+    .dark .bookkeeping-dark-mode input:not([type="checkbox"]):not([type="radio"]),
+    .dark .bookkeeping-dark-mode select,
+    .dark .bookkeeping-dark-mode textarea {
+        background-color: #111827;
+        border-color: #4b5563;
+        color: #f3f4f6;
+    }
+}

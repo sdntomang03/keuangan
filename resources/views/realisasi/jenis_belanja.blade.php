@@ -2,16 +2,16 @@
     <x-slot name="header">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-                <h2 class="font-black text-2xl text-gray-800 leading-tight tracking-tight uppercase">
+                <h2 class="font-black text-2xl text-gray-800 dark:text-gray-200 leading-tight tracking-tight uppercase">
                     Realisasi per Jenis Belanja
                 </h2>
-                <p class="text-sm text-gray-500 font-medium mt-1">
+                <p class="text-sm text-gray-500 dark:text-gray-400 font-medium mt-1">
                     Tahun Anggaran {{ $anggaran->tahun }} — {{ strtoupper($sekolah->nama_sekolah) }}
                 </p>
             </div>
             <div class="flex items-center gap-2">
                 <span
-                    class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 border border-indigo-200 text-indigo-700 shadow-sm uppercase">
+                    class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 dark:bg-indigo-900 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-200 shadow-sm uppercase">
                     <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -31,7 +31,7 @@
         </div>
     </x-slot>
 
-    <div class="py-6">
+    <div class="py-6 bookkeeping-dark-mode">
         <div class="max-w-full mx-auto sm:px-6 lg:px-8">
 
             <div class="mb-4 flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm print:hidden sm:flex-row sm:items-center sm:justify-between">

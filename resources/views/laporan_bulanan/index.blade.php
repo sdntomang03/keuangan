@@ -2,8 +2,8 @@
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h2 class="font-black text-xl text-gray-800 leading-tight">Laporan Bulanan</h2>
-                <p class="mt-1 text-sm text-gray-500">{{ $anggaran->nama_anggaran }} · Tahun {{ $anggaran->tahun }}</p>
+                <h2 class="font-black text-xl text-gray-800 dark:text-gray-200 leading-tight">Laporan Bulanan</h2>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $anggaran->nama_anggaran }} · Tahun {{ $anggaran->tahun }}</p>
             </div>
             @can('kelola-anggaran')
             <a href="{{ route('laporan-bulanan.create') }}"
@@ -14,7 +14,7 @@
         </div>
     </x-slot>
 
-    <div class="py-8">
+    <div class="py-8 bookkeeping-dark-mode">
         <div class="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
             @if(session('success'))
             <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
