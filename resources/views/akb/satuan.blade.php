@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
+            <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
                 {{ __('Rincian AKB - ') . ($anggaran->tahun ?? '-') }}
             </h2>
             {{-- Tombol Export Excel (Opsional) --}}
@@ -14,62 +14,62 @@
 
     <div class="py-12">
         <div class="max-w-8xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 bg-white border-b border-gray-200">
+            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
+                <div class="p-4 sm:p-6 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
 
                     <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200 text-xs border border-gray-300">
-                            <thead class="bg-gray-50">
+                        <table class="min-w-[1600px] divide-y divide-gray-200 dark:divide-gray-700 text-xs border border-gray-300 dark:border-gray-700 dark:[&_th]:border-gray-600 dark:[&_td]:border-gray-700 dark:[&_tbody_td]:text-gray-200">
+                            <thead class="bg-gray-50 dark:bg-gray-700">
                                 <tr>
                                     <th
-                                        class="px-3 py-3 text-left font-medium text-gray-500 uppercase tracking-wider border">
+                                        class="px-3 py-3 text-left font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border">
                                         Program</th>
                                     <th
-                                        class="px-3 py-3 text-left font-medium text-gray-500 uppercase tracking-wider border">
+                                        class="px-3 py-3 text-left font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border">
                                         Kegiatan</th>
                                     <th
-                                        class="px-3 py-3 text-left font-medium text-gray-500 uppercase tracking-wider border">
+                                        class="px-3 py-3 text-left font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border">
                                         Sub Kegiatan</th>
                                     <th
-                                        class="px-3 py-3 text-left font-medium text-gray-500 uppercase tracking-wider border">
+                                        class="px-3 py-3 text-left font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border">
                                         Keterangan</th>
                                     <th
-                                        class="px-3 py-3 text-left font-medium text-gray-500 uppercase tracking-wider border">
+                                        class="px-3 py-3 text-left font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border">
                                         Kode Rekening</th>
                                     <th
-                                        class="px-3 py-3 text-left font-medium text-gray-500 uppercase tracking-wider border">
+                                        class="px-3 py-3 text-left font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border">
                                         Nama Komponen</th>
                                     <th
-                                        class="px-3 py-3 text-left font-medium text-gray-500 uppercase tracking-wider border">
+                                        class="px-3 py-3 text-left font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border">
                                         Spesifikasi</th>
                                     <th
-                                        class="px-3 py-3 text-center font-medium text-gray-500 uppercase tracking-wider border">
+                                        class="px-3 py-3 text-center font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border">
                                         Satuan</th>
                                     <th
-                                        class="px-3 py-3 text-right font-medium text-gray-500 uppercase tracking-wider border">
+                                        class="px-3 py-3 text-right font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border">
                                         Harga</th>
                                     <th
-                                        class="px-3 py-3 text-center font-medium text-gray-500 uppercase tracking-wider border">
+                                        class="px-3 py-3 text-center font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border">
                                         Pajak</th>
 
                                     {{-- Loop Header Bulan 1-12 --}}
                                     @for ($i = 1; $i <= 12; $i++) <th
-                                        class="px-2 py-3 text-center font-medium text-blue-600 uppercase tracking-wider border bg-blue-50">
+                                        class="px-2 py-3 text-center font-medium text-blue-600 dark:text-blue-300 uppercase tracking-wider border bg-blue-50 dark:bg-blue-900/30">
                                         Bln {{ $i }}</th>
                                         @endfor
 
                                         <th
-                                            class="px-3 py-3 text-center font-medium text-gray-500 uppercase tracking-wider border bg-gray-100">
+                                            class="px-3 py-3 text-center font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border bg-gray-100 dark:bg-gray-700">
                                             Tot Vol</th>
                                         <th
-                                            class="px-3 py-3 text-right font-medium text-gray-500 uppercase tracking-wider border bg-gray-100">
+                                            class="px-3 py-3 text-right font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border bg-gray-100 dark:bg-gray-700">
                                             Total Harga</th>
                                         <th
-                                            class="px-3 py-3 text-center font-medium text-gray-500 uppercase tracking-wider border">
+                                            class="px-3 py-3 text-center font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider border">
                                             Status</th>
                                 </tr>
                             </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
+                            <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                                 @forelse($rkas as $item)
                                 {{-- LOGIC PHP (Sama seperti di Export Class) --}}
                                 @php
@@ -96,7 +96,7 @@
                                 }
                                 @endphp
 
-                                <tr class="hover:bg-gray-50">
+                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
                                     <td class="px-3 py-2 whitespace-nowrap border">{{ $item->kegiatan->snp ?? '-' }}
                                     </td>
                                     <td class="px-3 py-2 border min-w-[150px]">{{ $item->kegiatan->namagiat }}</td>
@@ -125,15 +125,15 @@
                                         $valBulan = $rowBulan ? $rowBulan->volume : 0;
                                         @endphp
                                         <td
-                                            class="px-2 py-2 text-center border {{ $valBulan > 0 ? 'font-bold bg-blue-50 text-blue-700' : 'text-gray-300' }}">
+                                            class="px-2 py-2 text-center border {{ $valBulan > 0 ? 'font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200' : 'text-gray-300 dark:text-gray-600' }}">
                                             {{ $valBulan }}
                                         </td>
                                         @endfor
 
-                                        <td class="px-3 py-2 text-center font-bold border bg-gray-50">
+                                        <td class="px-3 py-2 text-center font-bold border bg-gray-50 dark:bg-gray-700">
                                             {{ $totalVolRinci }}
                                         </td>
-                                        <td class="px-3 py-2 text-right font-bold border bg-gray-50 whitespace-nowrap">
+                                        <td class="px-3 py-2 text-right font-bold border bg-gray-50 dark:bg-gray-700 whitespace-nowrap">
                                             {{ number_format($item->totalharga, 0, ',', '.') }}
                                         </td>
                                         <td class="px-3 py-2 text-center border">
@@ -145,7 +145,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="25" class="px-6 py-4 text-center text-gray-500">
+                                    <td colspan="25" class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
                                         Tidak ada data rincian AKB untuk anggaran ini.
                                     </td>
                                 </tr>

@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex justify-between items-center">
+        <div class="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
             <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
                 {{ __('Halaman RKAS') }}
             </h2>
@@ -85,7 +85,7 @@
             {{-- ========================================================= --}}
             <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900 dark:text-gray-100">
-                    <div class="flex justify-between items-center mb-4">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center mb-4">
                         <h3 class="text-lg font-bold">Daftar Data RKAS (Via API)</h3>
 
                         <!-- Tombol untuk trigger Fetch API -->
@@ -102,7 +102,7 @@
 
                     <div class="overflow-x-auto">
                         <table
-                            class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 border dark:border-gray-700 rounded-lg">
+                            class="w-full min-w-[800px] divide-y divide-gray-200 dark:divide-gray-700 border dark:border-gray-700 rounded-lg">
                             <thead class="bg-gray-50 dark:bg-gray-700">
                                 <tr>
                                     <th
