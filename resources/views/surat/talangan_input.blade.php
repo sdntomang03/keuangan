@@ -1,9 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-black text-xl text-gray-800 leading-tight uppercase tracking-widest">
+        <h2 class="font-black text-xl text-gray-800 dark:text-gray-100 leading-tight uppercase tracking-widest">
             Pembuatan Surat Talangan
         </h2>
-        <p class="text-sm text-gray-500 font-medium">
+        <p class="text-sm text-gray-500 dark:text-gray-400 font-medium">
             Triwulan {{ $triwulanAktif }} — {{ $sekolah->nama_sekolah }}
         </p>
     </x-slot>
@@ -13,7 +13,7 @@
 
             @if(session('success'))
             <div
-                class="mb-4 bg-emerald-100 border-l-4 border-emerald-500 text-emerald-700 p-4 rounded-r shadow-sm font-bold text-sm">
+                class="mb-4 bg-emerald-100 dark:bg-emerald-900/30 border-l-4 border-emerald-500 text-emerald-700 dark:text-emerald-200 p-4 rounded-r shadow-sm font-bold text-sm">
                 {{ session('success') }}
             </div>
             @endif
@@ -21,29 +21,29 @@
             {{-- FORM INPUT --}}
             <form action="{{ route('surat.talangan.store') }}" method="POST">
                 @csrf
-                <div class="bg-white shadow-sm sm:rounded-xl border border-gray-200 mb-8 overflow-hidden">
-                    <div class="p-6 bg-gray-50 border-b border-gray-200">
-                        <h3 class="text-lg font-black text-gray-800">1. Pengaturan Surat</h3>
+                <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-xl border border-gray-200 dark:border-gray-700 mb-8 overflow-hidden">
+                    <div class="p-4 sm:p-6 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
+                        <h3 class="text-lg font-black text-gray-800 dark:text-gray-100">1. Pengaturan Surat</h3>
                     </div>
 
-                    <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-2">Nomor Surat</label>
+                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">Nomor Surat</label>
                             <input type="text" name="nomor_surat" required placeholder="Contoh: 025/UD.02.02"
-                                class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                                class="w-full border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                         </div>
 
                         <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-2">Tanggal Surat</label>
+                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">Tanggal Surat</label>
                             <input type="date" name="tanggal_surat" required value="{{ date('Y-m-d') }}"
-                                class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                                class="w-full border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                         </div>
 
                         <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-2">Filter Kode Rekening
+                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">Filter Kode Rekening
                                 Belanja</label>
                             <select id="pilihRekening"
-                                class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm font-bold text-indigo-700">
+                                class="w-full border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-indigo-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm font-bold text-indigo-700">
                                 <option value="">-- Pilih Rekening --</option>
                                 @foreach($listRekening as $rek)
                                 <option value="{{ $rek['kodeakun'] }}">{{ $rek['kodeakun'] }} - {{ $rek['nama_rekening']
@@ -54,9 +54,9 @@
                     </div>
                 </div>
 
-                <div class="bg-white shadow-sm sm:rounded-xl border border-gray-200 mb-8 overflow-hidden" id="areaTabel"
+                <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-xl border border-gray-200 dark:border-gray-700 mb-8 overflow-hidden" id="areaTabel"
                     style="display: none;">
-                    <div class="p-6 bg-gray-800 border-b border-gray-700 flex justify-between items-center">
+                    <div class="p-4 sm:p-6 bg-gray-800 border-b border-gray-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <h3 class="text-md font-bold text-white tracking-widest uppercase">2. Pilih Transaksi yang
                             Ditalangi</h3>
                         <button type="submit"
@@ -66,8 +66,8 @@
                     </div>
 
                     <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200 text-sm">
-                            <thead class="bg-gray-100 text-gray-600 font-bold uppercase text-[10px] tracking-wider">
+                        <table class="min-w-[760px] divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                            <thead class="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold uppercase text-[10px] tracking-wider">
                                 <tr>
                                     <th class="px-4 py-3 text-center w-10">Pilih</th>
                                     <th class="px-4 py-3 text-left">Tanggal & Uraian Belanja</th>
@@ -83,15 +83,15 @@
             </form>
 
             {{-- TABEL RIWAYAT --}}
-            <div class="bg-white shadow-sm sm:rounded-xl border border-gray-200">
-                <div class="p-6 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
-                    <h3 class="text-lg font-black text-gray-800 uppercase tracking-tight">
+            <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                <div class="p-4 sm:p-6 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <h3 class="text-lg font-black text-gray-800 dark:text-gray-100 uppercase tracking-tight">
                         Riwayat Surat Talangan TW {{ $triwulanAktif }}
                     </h3>
 
                     <a href="{{ route('surat.regenerate_all') }}"
                         onclick="return confirm('PERINGATAN: Proses ini akan mengurutkan ulang SELURUH nomor surat di database berdasarkan tanggal. Lanjutkan?')"
-                        class="group relative flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[10px] font-bold rounded-xl shadow-lg shadow-orange-200 transition-all hover:-translate-y-0.5 hover:shadow-orange-300 overflow-hidden">
+                        class="group relative flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[10px] font-bold rounded-xl shadow-lg shadow-orange-200 transition-all hover:-translate-y-0.5 hover:shadow-orange-300 overflow-hidden sm:self-auto self-stretch">
 
                         <div
                             class="absolute inset-0 w-full h-full bg-white/10 group-hover:bg-white/20 transition-colors">
@@ -107,9 +107,9 @@
                         <span class="relative tracking-widest uppercase">Reset Nomor</span>
                     </a>
                 </div>
-                <div class="p-0">
-                    <table class="min-w-full divide-y divide-gray-200 text-sm">
-                        <thead class="bg-gray-100 text-gray-600 font-bold uppercase text-[10px] tracking-wider">
+                <div class="overflow-x-auto">
+                    <table class="min-w-[850px] divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                        <thead class="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold uppercase text-[10px] tracking-wider">
                             <tr>
                                 <th class="px-6 py-4 text-left">Nomor Surat</th>
                                 <th class="px-6 py-4 text-left">Rekening Tagihan</th>
@@ -118,7 +118,7 @@
                                 <th class="px-6 py-4 text-center">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white divide-y divide-gray-100">
+                        <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-100 dark:divide-gray-700">
                             @forelse($riwayatTalangan as $suratId => $grupTalangan)
                             @php
                             // Ambil data surat dari relasi di record pertama grup
@@ -127,19 +127,20 @@
                             $kumpulanBulan = $grupTalangan->pluck('bulan')->filter()->unique()->toArray();
                             $teksBulan = implode(', ', $kumpulanBulan);
                             @endphp
-                            <tr class="hover:bg-gray-50">
+                            <tr class="text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
                                 <td class="px-6 py-4">
-                                    <div class="font-bold text-indigo-900">{{ $dataSurat->nomor_surat ?? 'N/A' }}</div>
-                                    <div class="text-[10px] text-gray-400">
+                                    <div class="font-bold text-indigo-900 dark:text-indigo-300">{{ $dataSurat->nomor_surat ?? 'N/A' }}</div>
+                                    <div class="text-[10px] text-gray-400 dark:text-gray-500">
                                         {{ optional($dataSurat)->tanggal_surat ?
                                         \Carbon\Carbon::parse($dataSurat->tanggal_surat)->format('d/m/Y') : '-' }}
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">{{ $grupTalangan->first()->korek->ket ?? '-' }}</td>
-                                <td class="px-6 py-4 italic text-gray-500">{{ $teksBulan ?: '-' }}</td>
+                                <td class="px-6 py-4 italic text-gray-500 dark:text-gray-400">{{ $teksBulan ?: '-' }}</td>
                                 <td class="px-6 py-4 text-right font-mono font-bold">{{ number_format($totalRupiah, 0,
                                     ',', '.') }}</td>
-                                <td class="px-6 py-4 text-center flex justify-center gap-2">
+                                <td class="px-6 py-4 text-center">
+                                    <div class="flex flex-wrap justify-center gap-2">
 
 
                                     {{-- Tombol Hapus (Opsional - Jika Anda membuat route destroy) --}}
@@ -157,11 +158,12 @@
                                         class="inline-flex items-center px-3 py-1.5 bg-gray-800 text-white rounded text-xs font-bold hover:bg-black transition">
                                         Cetak PDF
                                     </a>
+                                    </div>
                                 </td>
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="5" class="px-6 py-8 text-center text-gray-400">Belum ada riwayat.</td>
+                                <td colspan="5" class="px-6 py-8 text-center text-gray-400 dark:text-gray-500">Belum ada riwayat.</td>
                             </tr>
                             @endforelse
                         </tbody>
@@ -199,21 +201,21 @@
 
                 filtered.forEach(b => {
                     const row = `
-                        <tr class="hover:bg-indigo-50/50 transition">
+                        <tr class="text-gray-800 dark:text-gray-200 hover:bg-indigo-50/50 dark:hover:bg-gray-700 transition">
                             <td class="px-4 py-3 text-center">
                                 <input type="checkbox" name="items[${b.id}][selected]" value="1" class="w-5 h-5 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500 cursor-pointer">
                             </td>
                             <td class="px-4 py-3">
-                                <div class="text-[10px] text-gray-400 font-mono">${b.tanggal}</div>
-                                <div class="font-bold text-gray-800">${b.uraian}</div>
+                                <div class="text-[10px] text-gray-400 dark:text-gray-500 font-mono">${b.tanggal}</div>
+                                <div class="font-bold text-gray-800 dark:text-gray-100">${b.uraian}</div>
                             </td>
                             <td class="px-4 py-3">
-                                <input type="text" name="items[${b.id}][kodepelanggan]" placeholder="ID Pelanggan" class="w-full border-gray-300 rounded text-sm p-1.5 focus:ring-indigo-500 focus:border-indigo-500">
+                                <input type="text" name="items[${b.id}][kodepelanggan]" placeholder="ID Pelanggan" class="w-full border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded text-sm p-1.5 focus:ring-indigo-500 focus:border-indigo-500">
                             </td>
                             <td class="px-4 py-3">
-                                <input type="text" name="items[${b.id}][bulan]" placeholder="Bulan" class="w-full border-gray-300 rounded text-sm p-1.5 focus:ring-indigo-500 focus:border-indigo-500">
+                                <input type="text" name="items[${b.id}][bulan]" placeholder="Bulan" class="w-full border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded text-sm p-1.5 focus:ring-indigo-500 focus:border-indigo-500">
                             </td>
-                            <td class="px-4 py-3 text-right font-mono font-bold text-indigo-700">
+                            <td class="px-4 py-3 text-right font-mono font-bold text-indigo-700 dark:text-indigo-300">
                                 ${new Intl.NumberFormat('id-ID').format(b.jumlah)}
                                 <input type="hidden" name="items[${b.id}][jumlah]" value="${b.jumlah}">
                             </td>
