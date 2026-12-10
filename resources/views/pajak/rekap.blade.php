@@ -1,6 +1,6 @@
 <x-app-layout>
     <div class="py-12 bg-gray-50 bookkeeping-dark-mode">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             <div class="flex items-center justify-between mb-8">
                 <div>
@@ -24,11 +24,12 @@
                     <label for="periode" class="mb-1.5 block text-sm font-bold text-gray-700">Periode Rekap</label>
                     <select id="periode" name="periode"
                         class="w-full rounded-xl border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                        <option value="tahun" {{ $periode === 'tahun' ? 'selected' : '' }}>Tahunan (Semua Triwulan)</option>
-                        <option value="tw1" {{ $periode === 'tw1' ? 'selected' : '' }}>Triwulan I (Jan-Mar)</option>
-                        <option value="tw2" {{ $periode === 'tw2' ? 'selected' : '' }}>Triwulan II (Apr-Jun)</option>
-                        <option value="tw3" {{ $periode === 'tw3' ? 'selected' : '' }}>Triwulan III (Jul-Sep)</option>
-                        <option value="tw4" {{ $periode === 'tw4' ? 'selected' : '' }}>Triwulan IV (Okt-Des)</option>
+                        <option value="tahun" {{ $periode==='tahun' ? 'selected' : '' }}>Tahunan (Semua Triwulan)
+                        </option>
+                        <option value="tw1" {{ $periode==='tw1' ? 'selected' : '' }}>Triwulan I (Jan-Mar)</option>
+                        <option value="tw2" {{ $periode==='tw2' ? 'selected' : '' }}>Triwulan II (Apr-Jun)</option>
+                        <option value="tw3" {{ $periode==='tw3' ? 'selected' : '' }}>Triwulan III (Jul-Sep)</option>
+                        <option value="tw4" {{ $periode==='tw4' ? 'selected' : '' }}>Triwulan IV (Okt-Des)</option>
                     </select>
                 </div>
                 <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">

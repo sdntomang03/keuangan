@@ -1,7 +1,7 @@
 <x-app-layout>
 
 
-    <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-screen-2xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
 
         {{-- Header --}}
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-2">
@@ -12,7 +12,8 @@
                 <p class="text-sm text-gray-500 mt-1">
                     {{ $sekolah->nama_sekolah ?? $sekolah->name ?? '' }}
                     @if ($anggaran)
-                    <span class="mx-1">&middot;</span> Anggaran aktif: {{ $anggaran->nama_anggaran }} {{ $anggaran->tahun }}
+                    <span class="mx-1">&middot;</span> Anggaran aktif: {{ $anggaran->nama_anggaran }} {{
+                    $anggaran->tahun }}
                     @endif
                 </p>
             </div>
@@ -69,11 +70,13 @@
                         class="space-y-4">
                         @csrf
                         <div>
-                            <label for="anggaran_id" class="block text-sm font-semibold text-gray-700 mb-1">Tahun anggaran</label>
+                            <label for="anggaran_id" class="block text-sm font-semibold text-gray-700 mb-1">Tahun
+                                anggaran</label>
                             <select id="anggaran_id" name="anggaran_id" required
                                 class="block w-full text-sm border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                                 @foreach ($anggarans as $pilihanAnggaran)
-                                <option value="{{ $pilihanAnggaran->id }}" {{ (string) old('anggaran_id', $anggaran?->id) === (string) $pilihanAnggaran->id ? 'selected' : '' }}>
+                                <option value="{{ $pilihanAnggaran->id }}" {{ (string) old('anggaran_id', $anggaran?->
+                                    id) === (string) $pilihanAnggaran->id ? 'selected' : '' }}>
                                     {{ $pilihanAnggaran->nama_anggaran }} · {{ $pilihanAnggaran->tahun }}
                                 </option>
                                 @endforeach
@@ -94,11 +97,13 @@
                         </div>
 
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Lampiran (opsional, maks. 10 berkas)</label>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Lampiran (opsional, maks. 10
+                                berkas)</label>
                             <input type="file" name="files[]" multiple
                                 accept="image/png, image/jpeg, image/webp, application/pdf"
                                 class="block w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 @error('file') border-rose-500 @enderror">
-                            <p class="mt-1 text-xs text-gray-500">PDF atau gambar JPG, PNG, WEBP; maksimal 5 MB per berkas.</p>
+                            <p class="mt-1 text-xs text-gray-500">PDF atau gambar JPG, PNG, WEBP; maksimal 5 MB per
+                                berkas.</p>
                             @error('files')
                             <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
                             @enderror
@@ -115,7 +120,9 @@
                         </label>
 
                         <button type="submit" {{ $anggarans->isEmpty() ? 'disabled' : '' }}
-                            class="w-full inline-flex justify-center items-center px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors duration-200">
+                            class="w-full inline-flex justify-center items-center px-4 py-2.5 bg-blue-600
+                            hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors
+                            duration-200">
                             <i class="fa fa-save mr-2"></i> Simpan Catatan
                         </button>
                     </form>
@@ -135,9 +142,11 @@
                             <label for="filter-anggaran" class="text-sm text-gray-600 whitespace-nowrap">Tahun:</label>
                             <select id="filter-anggaran" name="anggaran" onchange="this.form.submit()"
                                 class="block w-44 pl-3 pr-8 py-2 text-sm border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
-                                <option value="semua" {{ $filterAnggaran === 'semua' ? 'selected' : '' }}>Semua tahun</option>
+                                <option value="semua" {{ $filterAnggaran==='semua' ? 'selected' : '' }}>Semua tahun
+                                </option>
                                 @foreach ($anggarans as $pilihanAnggaran)
-                                <option value="{{ $pilihanAnggaran->id }}" {{ $filterAnggaran === (string) $pilihanAnggaran->id ? 'selected' : '' }}>
+                                <option value="{{ $pilihanAnggaran->id }}" {{ $filterAnggaran===(string)
+                                    $pilihanAnggaran->id ? 'selected' : '' }}>
                                     {{ $pilihanAnggaran->nama_anggaran }} · {{ $pilihanAnggaran->tahun }}
                                 </option>
                                 @endforeach
@@ -197,7 +206,7 @@
                                     @php
                                     $lampiranPaths = $catatan->lampirans->pluck('file_path');
                                     if ($catatan->file_path) {
-                                        $lampiranPaths->prepend($catatan->file_path);
+                                    $lampiranPaths->prepend($catatan->file_path);
                                     }
                                     @endphp
                                     @if ($lampiranPaths->isNotEmpty())
@@ -213,7 +222,8 @@
                                             <img src="{{ asset('storage/'.$path) }}" alt="Lampiran catatan"
                                                 class="h-full w-full object-cover">
                                             @else
-                                            <span class="flex flex-col items-center gap-1 text-xs font-bold uppercase text-blue-600">
+                                            <span
+                                                class="flex flex-col items-center gap-1 text-xs font-bold uppercase text-blue-600">
                                                 <i class="fa fa-file-pdf text-2xl"></i>{{ $ext }}
                                             </span>
                                             @endif
@@ -224,7 +234,8 @@
                                 </div>
 
                                 {{-- Footer Aksi (Tombol TL & Hapus Sejajar) --}}
-                                <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-gray-50 mt-auto">
+                                <div
+                                    class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-gray-50 mt-auto">
                                     <form action="{{ route('catatan.toggle-tl', $catatan) }}" method="POST">
                                         @csrf
                                         @method('PATCH')
@@ -252,15 +263,15 @@
                                 </div>
                             </div>
 
-                            <div x-show="editOpen" x-cloak
-                                @keydown.escape.window="editOpen = false"
+                            <div x-show="editOpen" x-cloak @keydown.escape.window="editOpen = false"
                                 class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true"
                                 aria-labelledby="edit-catatan-title-{{ $catatan->id }}">
                                 <div class="flex min-h-screen items-center justify-center px-4 py-8">
                                     <div class="fixed inset-0 bg-gray-900/60" @click="editOpen = false"></div>
                                     <div class="relative z-10 w-full max-w-2xl rounded-xl bg-white p-6 shadow-2xl">
                                         <div class="mb-5 flex items-center justify-between">
-                                            <h3 id="edit-catatan-title-{{ $catatan->id }}" class="text-lg font-bold text-gray-900">
+                                            <h3 id="edit-catatan-title-{{ $catatan->id }}"
+                                                class="text-lg font-bold text-gray-900">
                                                 Edit Catatan
                                             </h3>
                                             <button type="button" @click="editOpen = false"
@@ -272,15 +283,18 @@
                                             <h4 class="text-sm font-semibold text-gray-700">Lampiran saat ini</h4>
                                             @if ($catatan->file_path)
                                             <div class="flex items-center justify-between gap-3 rounded-lg border p-3">
-                                                <a href="{{ asset('storage/'.$catatan->file_path) }}" target="_blank" rel="noopener"
+                                                <a href="{{ asset('storage/'.$catatan->file_path) }}" target="_blank"
+                                                    rel="noopener"
                                                     class="truncate text-sm text-blue-700 hover:underline">
                                                     {{ basename($catatan->file_path) }}
                                                 </a>
-                                                <form action="{{ route('catatan.lampiran-lama.destroy', $catatan) }}" method="POST"
+                                                <form action="{{ route('catatan.lampiran-lama.destroy', $catatan) }}"
+                                                    method="POST"
                                                     onsubmit="return confirm('Hapus lampiran ini? Berkas akan dihapus permanen.');">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" class="shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">
+                                                    <button type="submit"
+                                                        class="shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">
                                                         <i class="fa fa-trash mr-1"></i> Hapus
                                                     </button>
                                                 </form>
@@ -288,15 +302,19 @@
                                             @endif
                                             @foreach ($catatan->lampirans as $lampiran)
                                             <div class="flex items-center justify-between gap-3 rounded-lg border p-3">
-                                                <a href="{{ asset('storage/'.$lampiran->file_path) }}" target="_blank" rel="noopener"
+                                                <a href="{{ asset('storage/'.$lampiran->file_path) }}" target="_blank"
+                                                    rel="noopener"
                                                     class="truncate text-sm text-blue-700 hover:underline">
                                                     {{ basename($lampiran->file_path) }}
                                                 </a>
-                                                <form action="{{ route('catatan.lampiran.destroy', [$catatan, $lampiran]) }}" method="POST"
+                                                <form
+                                                    action="{{ route('catatan.lampiran.destroy', [$catatan, $lampiran]) }}"
+                                                    method="POST"
                                                     onsubmit="return confirm('Hapus lampiran ini? Berkas akan dihapus permanen.');">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" class="shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">
+                                                    <button type="submit"
+                                                        class="shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">
                                                         <i class="fa fa-trash mr-1"></i> Hapus
                                                     </button>
                                                 </form>
@@ -309,29 +327,38 @@
                                             @csrf
                                             @method('PATCH')
                                             <div>
-                                                <label class="mb-1 block text-sm font-semibold text-gray-700">Tahun anggaran</label>
-                                                <select name="anggaran_id" required class="block w-full rounded-lg border-gray-300 text-sm">
+                                                <label class="mb-1 block text-sm font-semibold text-gray-700">Tahun
+                                                    anggaran</label>
+                                                <select name="anggaran_id" required
+                                                    class="block w-full rounded-lg border-gray-300 text-sm">
                                                     @foreach ($anggarans as $pilihanAnggaran)
-                                                    <option value="{{ $pilihanAnggaran->id }}" {{ (int) $catatan->anggaran_id === (int) $pilihanAnggaran->id ? 'selected' : '' }}>
-                                                        {{ $pilihanAnggaran->nama_anggaran }} · {{ $pilihanAnggaran->tahun }}
+                                                    <option value="{{ $pilihanAnggaran->id }}" {{ (int) $catatan->
+                                                        anggaran_id === (int) $pilihanAnggaran->id ? 'selected' : '' }}>
+                                                        {{ $pilihanAnggaran->nama_anggaran }} · {{
+                                                        $pilihanAnggaran->tahun }}
                                                     </option>
                                                     @endforeach
                                                 </select>
                                             </div>
                                             <div>
-                                                <label class="mb-1 block text-sm font-semibold text-gray-700">Isi catatan</label>
+                                                <label class="mb-1 block text-sm font-semibold text-gray-700">Isi
+                                                    catatan</label>
                                                 <textarea name="catatan" rows="4" required
                                                     class="block w-full rounded-lg border-gray-300 text-sm">{{ $catatan->catatan }}</textarea>
                                             </div>
                                             <label class="flex items-center gap-2 text-sm text-gray-700">
-                                                <input type="checkbox" name="is_tl" value="1" {{ $catatan->is_tl ? 'checked' : '' }}>
+                                                <input type="checkbox" name="is_tl" value="1" {{ $catatan->is_tl ?
+                                                'checked' : '' }}>
                                                 Tandai sebagai Tindak Lanjut
                                             </label>
                                             <div>
-                                                <label class="mb-1 block text-sm font-semibold text-gray-700">Tambah lampiran</label>
-                                                <input type="file" name="files[]" multiple accept="image/png,image/jpeg,image/webp,application/pdf"
+                                                <label class="mb-1 block text-sm font-semibold text-gray-700">Tambah
+                                                    lampiran</label>
+                                                <input type="file" name="files[]" multiple
+                                                    accept="image/png,image/jpeg,image/webp,application/pdf"
                                                     class="block w-full text-sm text-gray-600">
-                                                <p class="mt-1 text-xs text-gray-500">PDF atau gambar JPG, PNG, WEBP; maksimal 5 MB per berkas.</p>
+                                                <p class="mt-1 text-xs text-gray-500">PDF atau gambar JPG, PNG, WEBP;
+                                                    maksimal 5 MB per berkas.</p>
                                                 @error('files.*')
                                                 <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                                                 @enderror

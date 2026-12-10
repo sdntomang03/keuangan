@@ -24,7 +24,7 @@
     </x-slot>
 
     <div class="py-6 bookkeeping-dark-mode">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             {{-- 1. HITUNG TOTAL DI AWAL UNTUK SUMMARY --}}
             @php
@@ -35,7 +35,8 @@
             $grandPersen = $grandAnggaran > 0 ? ($grandRealisasi / $grandAnggaran) * 100 : 0;
             @endphp
 
-            <div class="mb-6 flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm print:hidden sm:flex-row sm:items-center sm:justify-between">
+            <div
+                class="mb-6 flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm print:hidden sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h3 class="text-sm font-bold text-gray-800">Filter Periode</h3>
                     <p class="mt-1 text-xs text-gray-500">Pilih tahunan atau satu atau beberapa triwulan.</p>
@@ -45,30 +46,35 @@
                         <button type="button" @click="open = !open"
                             class="flex w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-left text-sm shadow-sm transition hover:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             <span class="truncate font-medium text-gray-700">{{ $periodeText }}</span>
-                            <svg class="ml-2 h-4 w-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            <svg class="ml-2 h-4 w-4 shrink-0 text-gray-400" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
                             </svg>
                         </button>
                         <div x-show="open" x-cloak x-transition
                             class="absolute right-0 mt-2 w-full rounded-xl border border-gray-200 bg-white p-4 shadow-xl sm:w-[26rem]">
-                            <label class="flex cursor-pointer items-center gap-3 rounded-lg border-b border-gray-100 p-2.5 hover:bg-gray-50">
+                            <label
+                                class="flex cursor-pointer items-center gap-3 rounded-lg border-b border-gray-100 p-2.5 hover:bg-gray-50">
                                 <input type="checkbox" name="periode[]" value="tahun"
                                     @change="if ($event.target.checked) $el.form.querySelectorAll('input[name=&quot;periode[]&quot;]:not([value=&quot;tahun&quot;])').forEach(input => input.checked = false);"
-                                    class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                                    {{ in_array('tahun', $periode, true) ? 'checked' : '' }}>
+                                    class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" {{
+                                    in_array('tahun', $periode, true) ? 'checked' : '' }}>
                                 <span class="text-sm font-semibold text-gray-800">Tahunan (Semua)</span>
                             </label>
                             <div class="space-y-1 pt-2">
-                                <p class="px-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">Triwulan</p>
+                                <p class="px-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">Triwulan
+                                </p>
                                 @php
-                                    $triwulans = ['tw1' => 'Triwulan I (Jan-Mar)', 'tw2' => 'Triwulan II (Apr-Jun)', 'tw3' => 'Triwulan III (Jul-Sep)', 'tw4' => 'Triwulan IV (Okt-Des)'];
+                                $triwulans = ['tw1' => 'Triwulan I (Jan-Mar)', 'tw2' => 'Triwulan II (Apr-Jun)', 'tw3'
+                                => 'Triwulan III (Jul-Sep)', 'tw4' => 'Triwulan IV (Okt-Des)'];
                                 @endphp
                                 @foreach ($triwulans as $value => $label)
                                 <label class="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-gray-50">
                                     <input type="checkbox" name="periode[]" value="{{ $value }}"
                                         @change="if ($event.target.checked) $el.form.querySelector('input[name=&quot;periode[]&quot;][value=&quot;tahun&quot;]').checked = false;"
-                                        class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                                        {{ in_array($value, $periode, true) ? 'checked' : '' }}>
+                                        class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" {{
+                                        in_array($value, $periode, true) ? 'checked' : '' }}>
                                     <span class="text-sm text-gray-700">{{ $label }}</span>
                                 </label>
                                 @endforeach
@@ -103,7 +109,8 @@
             {{-- Menampilkan ringkasan Pagu, Realisasi, dan Sisa secara mencolok --}}
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
                 <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-blue-500">
-                    <div class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Pagu ({{ $periodeText }})</div>
+                    <div class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Pagu ({{ $periodeText
+                        }})</div>
                     <div class="mt-1 text-lg font-black text-gray-800 font-mono">
                         {{ number_format($grandAnggaran, 0, ',', '.') }}
                     </div>
@@ -383,7 +390,7 @@
                 padding-bottom: 0 !important;
             }
 
-            .max-w-7xl {
+            .max-w-screen-2xl {
                 max-width: 100% !important;
                 width: 100% !important;
                 margin: 0 !important;

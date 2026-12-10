@@ -47,7 +47,7 @@
         </x-slot>
 
         <div class="py-6 sm:py-8">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
 
                 {{-- ALERTS --}}
                 @if(session('success'))

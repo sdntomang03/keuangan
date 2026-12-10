@@ -24,7 +24,7 @@
             })
         }
     }">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             {{-- ALERT SUCCESS --}}
             @if(session('success'))
@@ -42,7 +42,8 @@
             @endif
 
             @if(session('error'))
-            <div class="mb-4 bg-red-50 border-l-4 border-red-500 p-4 rounded-xl shadow-sm text-sm font-bold text-red-700">
+            <div
+                class="mb-4 bg-red-50 border-l-4 border-red-500 p-4 rounded-xl shadow-sm text-sm font-bold text-red-700">
                 {{ session('error') }}
             </div>
             @endif
@@ -576,8 +577,8 @@
 
                                     // Tentukan default value (format Y-m-d wajib untuk input type="date")
                                     $defaultTanggal = $suratBapb
-                                        ? $suratBapb->tanggal_surat->format('Y-m-d')
-                                        : \Carbon\Carbon::parse($belanja->tanggal)->format('Y-m-d');
+                                    ? $suratBapb->tanggal_surat->format('Y-m-d')
+                                    : \Carbon\Carbon::parse($belanja->tanggal)->format('Y-m-d');
                                     @endphp
 
                                     <input type="date" name="tanggal_bast_foto"

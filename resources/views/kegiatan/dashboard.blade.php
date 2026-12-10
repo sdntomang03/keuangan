@@ -1,9 +1,10 @@
 <x-manual-layout>
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <h1 class="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">Dashboard Perencanaan
+                <h1 class="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">Dashboard
+                    Perencanaan
                 </h1>
                 <p class="text-slate-500 text-sm mt-1">Ringkasan data perencanaan keuangan SDN Tomang 03 Pagi.</p>
             </div>
@@ -14,14 +15,14 @@
         </div>
 
         @if (session('success'))
-            <div class="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
-                {{ session('success') }}
-            </div>
+        <div class="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
+            {{ session('success') }}
+        </div>
         @endif
         @if ($errors->any())
-            <div class="mb-6 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-800">
-                {{ $errors->first() }}
-            </div>
+        <div class="mb-6 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-800">
+            {{ $errors->first() }}
+        </div>
         @endif
 
         <form action="{{ route('rencana.tahun_aktif') }}" method="POST"
@@ -35,9 +36,9 @@
                     class="w-full rounded-lg border-slate-300 text-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-900">
                     <option value="">Pilih tahun anggaran</option>
                     @foreach ($tahunTersedia as $tahun)
-                        <option value="{{ $tahun }}" {{ (int) $tahunPerencanaan === (int) $tahun ? 'selected' : '' }}>
-                            Tahun Anggaran {{ $tahun }}
-                        </option>
+                    <option value="{{ $tahun }}" {{ (int) $tahunPerencanaan===(int) $tahun ? 'selected' : '' }}>
+                        Tahun Anggaran {{ $tahun }}
+                    </option>
                     @endforeach
                 </select>
                 <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
@@ -45,7 +46,8 @@
                 </p>
             </div>
             <button type="submit" @disabled($tahunTersedia->isEmpty())
-                class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
+                class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700
+                disabled:cursor-not-allowed disabled:opacity-50">
                 Terapkan Anggaran
             </button>
         </form>

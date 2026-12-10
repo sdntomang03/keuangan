@@ -3,7 +3,8 @@
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h2 class="font-black text-xl text-gray-800 dark:text-gray-200 leading-tight">Laporan Bulanan</h2>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $anggaran->nama_anggaran }} · Tahun {{ $anggaran->tahun }}</p>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $anggaran->nama_anggaran }} · Tahun {{
+                    $anggaran->tahun }}</p>
             </div>
             @can('kelola-anggaran')
             <a href="{{ route('laporan-bulanan.create') }}"
@@ -15,7 +16,7 @@
     </x-slot>
 
     <div class="py-8 bookkeeping-dark-mode">
-        <div class="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-screen-2xl space-y-4 px-4 sm:px-6 lg:px-8">
             @if(session('success'))
             <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
                 {{ session('success') }}
@@ -39,15 +40,20 @@
                             @forelse($laporans as $laporan)
                             <tr>
                                 <td class="whitespace-nowrap px-5 py-4 font-semibold text-gray-800">
-                                    {{ \Carbon\Carbon::createFromDate($laporan->tahun, $laporan->bulan, 1)->locale('id')->translatedFormat('F Y') }}
+                                    {{ \Carbon\Carbon::createFromDate($laporan->tahun, $laporan->bulan,
+                                    1)->locale('id')->translatedFormat('F Y') }}
                                 </td>
                                 <td class="px-5 py-4 text-gray-600">{{ $laporan->nomor_surat ?: '—' }}</td>
-                                <td class="whitespace-nowrap px-5 py-4 text-right">{{ number_format($laporan->jumlah_penerimaan, 0, ',', '.') }}</td>
-                                <td class="whitespace-nowrap px-5 py-4 text-right">{{ number_format($laporan->jumlah_pengeluaran, 0, ',', '.') }}</td>
-                                <td class="whitespace-nowrap px-5 py-4 text-right font-bold">{{ number_format($laporan->sisa_dana, 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap px-5 py-4 text-right">{{
+                                    number_format($laporan->jumlah_penerimaan, 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap px-5 py-4 text-right">{{
+                                    number_format($laporan->jumlah_pengeluaran, 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap px-5 py-4 text-right font-bold">{{
+                                    number_format($laporan->sisa_dana, 0, ',', '.') }}</td>
                                 <td class="whitespace-nowrap px-5 py-4 text-right">
                                     @if($laporan->belanja_belum_diatur)
-                                    <span title="Atur jenis belanja Korek sebelum cetak" class="mr-3 text-xs font-bold text-amber-700">Korek belum lengkap</span>
+                                    <span title="Atur jenis belanja Korek sebelum cetak"
+                                        class="mr-3 text-xs font-bold text-amber-700">Korek belum lengkap</span>
                                     @endif
                                     <a href="{{ route('laporan-bulanan.print', $laporan->id) }}" target="_blank"
                                         class="font-semibold text-indigo-600 hover:text-indigo-800">Cetak</a>
@@ -56,8 +62,8 @@
                                     @can('kelola-anggaran')
                                     <a href="{{ route('laporan-bulanan.edit', $laporan->id) }}"
                                         class="ml-3 font-semibold text-amber-600 hover:text-amber-800">Ubah</a>
-                                    <form action="{{ route('laporan-bulanan.destroy', $laporan->id) }}" method="POST" class="ml-3 inline"
-                                        onsubmit="return confirm('Hapus laporan bulan ini?')">
+                                    <form action="{{ route('laporan-bulanan.destroy', $laporan->id) }}" method="POST"
+                                        class="ml-3 inline" onsubmit="return confirm('Hapus laporan bulan ini?')">
                                         @csrf
                                         @method('DELETE')
                                         <button class="font-semibold text-red-600 hover:text-red-800">Hapus</button>

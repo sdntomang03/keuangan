@@ -33,7 +33,7 @@
             }
 
             /* Memaksa kontainer menggunakan 100% lebar kertas */
-            .max-w-7xl {
+            .max-w-screen-2xl {
                 max-width: 100% !important;
                 width: 100% !important;
                 margin: 0 !important;
@@ -80,7 +80,7 @@
 
     {{-- Filter Form (Disembunyikan saat print) --}}
     <div
-        class="bg-white dark:bg-gray-800 p-4 mb-6 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 mt-6 mx-auto max-w-7xl sm:px-6 lg:px-8 print:hidden">
+        class="bg-white dark:bg-gray-800 p-4 mb-6 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 mt-6 mx-auto max-w-screen-2xl sm:px-6 lg:px-8 print:hidden">
         <form action="{{ route('akb.rincian') }}" method="GET" class="flex flex-wrap items-end gap-4">
             <div class="w-full sm:w-auto">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">Pilih Triwulan</label>
@@ -107,10 +107,10 @@
                 <label class="block text-sm font-bold text-indigo-600 dark:text-indigo-300">Rincian Bulanan</label>
                 <select name="jenis_nilai"
                     class="mt-1 block w-full sm:w-40 rounded-md border-indigo-500 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm bg-indigo-50 dark:bg-gray-900 dark:text-gray-100">
-                    <option value="nominal" {{ request('jenis_nilai', 'nominal') == 'nominal' ? 'selected' : '' }}>
+                    <option value="nominal" {{ request('jenis_nilai', 'nominal' )=='nominal' ? 'selected' : '' }}>
                         Nominal
                     </option>
-                    <option value="volume" {{ request('jenis_nilai') == 'volume' ? 'selected' : '' }}>
+                    <option value="volume" {{ request('jenis_nilai')=='volume' ? 'selected' : '' }}>
                         Volume
                     </option>
                 </select>
@@ -154,7 +154,7 @@
     @endphp
 
     <div class="py-4">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 print:px-0">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8 print:px-0">
             <div
                 class="bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-sm sm:rounded-lg p-4 overflow-x-auto print:shadow-none print:p-0 print:overflow-visible">
 
@@ -174,16 +174,21 @@
                     </p>
                 </div>
 
-                <table class="w-full min-w-[1100px] print:min-w-0 print:w-full border-collapse border border-gray-300 dark:border-gray-600 text-[11px] dark:[&_th]:border-gray-600 dark:[&_td]:border-gray-600">
-                    <thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-100 font-bold print:bg-gray-200">
+                <table
+                    class="w-full min-w-[1100px] print:min-w-0 print:w-full border-collapse border border-gray-300 dark:border-gray-600 text-[11px] dark:[&_th]:border-gray-600 dark:[&_td]:border-gray-600">
+                    <thead
+                        class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-100 font-bold print:bg-gray-200">
                         <tr>
-                            <th rowspan="2" class="border border-gray-300 dark:border-gray-600 px-3 py-2 align-middle text-left w-64">
+                            <th rowspan="2"
+                                class="border border-gray-300 dark:border-gray-600 px-3 py-2 align-middle text-left w-64">
                                 Komponen & Spesifikasi
                             </th>
-                            <th rowspan="2" class="border border-gray-300 dark:border-gray-600 px-2 py-2 align-middle text-center w-16">
+                            <th rowspan="2"
+                                class="border border-gray-300 dark:border-gray-600 px-2 py-2 align-middle text-center w-16">
                                 Satuan
                             </th>
-                            <th rowspan="2" class="border border-gray-300 dark:border-gray-600 px-2 py-2 align-middle text-right w-24">
+                            <th rowspan="2"
+                                class="border border-gray-300 dark:border-gray-600 px-2 py-2 align-middle text-right w-24">
                                 Harga Satuan
                             </th>
                             <th rowspan="2"
@@ -206,7 +211,8 @@
                         <tr>
                             @if($tampilan == 'triwulan')
                             @foreach($targetQuarters as $tw)
-                            <th class="border border-gray-300 dark:border-gray-600 px-1 py-1 text-center w-28">TW {{ $tw }}</th>
+                            <th class="border border-gray-300 dark:border-gray-600 px-1 py-1 text-center w-28">TW {{ $tw
+                                }}</th>
                             @endforeach
                             @else
                             @foreach ($targetMonths as $m)
@@ -229,7 +235,8 @@
 
                         {{-- 1. HEADER BARIS KEGIATAN --}}
                         <tr class="bg-indigo-100 dark:bg-indigo-900/50 print:bg-gray-300">
-                            <td colspan="{{ $totalKolom }}" class="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                            <td colspan="{{ $totalKolom }}"
+                                class="border border-gray-300 dark:border-gray-600 px-3 py-2">
                                 <span
                                     class="font-black text-indigo-900 dark:text-indigo-100 print:text-black uppercase text-[11px] tracking-wide">
                                     KEGIATAN: {{ $namaKegiatan }}
@@ -244,8 +251,10 @@
 
                         {{-- 2. HEADER BARIS KODE REKENING --}}
                         <tr class="bg-indigo-50/70 dark:bg-indigo-900/30 print:bg-gray-100">
-                            <td colspan="{{ $totalKolom }}" class="border border-gray-300 dark:border-gray-600 px-3 py-1.5 pl-6">
-                                <span class="font-bold text-indigo-800 dark:text-indigo-200 print:text-gray-800 text-[10px] uppercase">
+                            <td colspan="{{ $totalKolom }}"
+                                class="border border-gray-300 dark:border-gray-600 px-3 py-1.5 pl-6">
+                                <span
+                                    class="font-bold text-indigo-800 dark:text-indigo-200 print:text-gray-800 text-[10px] uppercase">
                                     REKENING: {{ $kodeKorek }} - {{ $namaKorek }}
                                 </span>
                             </td>
@@ -256,10 +265,12 @@
                         <tr class="text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
                             <td class="border border-gray-300 dark:border-gray-600 px-3 py-1.5 pl-10">
                                 <div class="font-bold text-gray-800 dark:text-gray-100">{{ $rkas->namakomponen }}</div>
-                                <div class="text-[9px] text-gray-500 dark:text-gray-400 italic mt-0.5">Spesifikasi: {{ $rkas->spek ?? '-'
+                                <div class="text-[9px] text-gray-500 dark:text-gray-400 italic mt-0.5">Spesifikasi: {{
+                                    $rkas->spek ?? '-'
                                     }}</div>
                             </td>
-                            <td class="border border-gray-300 dark:border-gray-600 px-2 py-1.5 text-center text-gray-600 dark:text-gray-300">
+                            <td
+                                class="border border-gray-300 dark:border-gray-600 px-2 py-1.5 text-center text-gray-600 dark:text-gray-300">
                                 {{ $rkas->satuan ?? '-' }}
                             </td>
                             <td
@@ -293,7 +304,8 @@
 
                         {{-- 4. BARIS SUB TOTAL KEGIATAN --}}
                         @if($jenisNilai !== 'volume')
-                        <tr class="bg-blue-50 dark:bg-blue-900/30 border-y-2 border-blue-200 dark:border-blue-800 print:bg-blue-100 print:border-black">
+                        <tr
+                            class="bg-blue-50 dark:bg-blue-900/30 border-y-2 border-blue-200 dark:border-blue-800 print:bg-blue-100 print:border-black">
                             <td colspan="3"
                                 class="border border-gray-300 dark:border-gray-600 px-3 py-2 text-right text-[10px] font-black text-blue-900 dark:text-blue-100 print:text-black uppercase tracking-widest">
                                 Sub Total Kegiatan
@@ -308,7 +320,8 @@
                             <td
                                 class="border border-gray-300 dark:border-gray-600 px-2 py-2 text-right font-bold text-blue-900 dark:text-blue-100 print:text-black">
                                 @php $propTw = "tw_$tw"; $subTotalTw = $itemsByKegiatan->sum($propTw); @endphp
-                                {{ $jenisNilai == 'volume' || $subTotalTw > 0 ? number_format($subTotalTw, $presisi, ',', '.') : '-' }}
+                                {{ $jenisNilai == 'volume' || $subTotalTw > 0 ? number_format($subTotalTw, $presisi,
+                                ',', '.') : '-' }}
                             </td>
                             @endforeach
                             @else
@@ -316,7 +329,8 @@
                             <td
                                 class="border border-gray-300 dark:border-gray-600 px-1 py-2 text-right font-bold text-blue-900 dark:text-blue-100 print:text-black">
                                 @php $propBln = "bln_$m"; $subTotalBln = $itemsByKegiatan->sum($propBln); @endphp
-                                {{ $jenisNilai == 'volume' || $subTotalBln > 0 ? number_format($subTotalBln, $presisi, ',', '.') : '-' }}
+                                {{ $jenisNilai == 'volume' || $subTotalBln > 0 ? number_format($subTotalBln, $presisi,
+                                ',', '.') : '-' }}
                             </td>
                             @endforeach
                             @endif
@@ -324,7 +338,8 @@
                         @endif
                         @empty
                         <tr>
-                            <td colspan="{{ $totalKolom }}" class="text-center py-8 text-gray-500 dark:text-gray-400 font-medium">
+                            <td colspan="{{ $totalKolom }}"
+                                class="text-center py-8 text-gray-500 dark:text-gray-400 font-medium">
                                 Tidak ada data untuk periode terpilih.
                             </td>
                         </tr>
@@ -348,14 +363,16 @@
                             @foreach($targetQuarters as $tw)
                             <td class="border border-gray-700 px-2 py-3 text-right text-gray-100 print:text-white">
                                 @php $propTw = "tw_$tw"; $grandTotalTw = $filteredRkas->sum($propTw); @endphp
-                                {{ $jenisNilai == 'volume' || $grandTotalTw > 0 ? number_format($grandTotalTw, $presisi, ',', '.') : '-' }}
+                                {{ $jenisNilai == 'volume' || $grandTotalTw > 0 ? number_format($grandTotalTw, $presisi,
+                                ',', '.') : '-' }}
                             </td>
                             @endforeach
                             @else
                             @foreach ($targetMonths as $m)
                             <td class="border border-gray-700 px-1 py-3 text-right text-gray-100 print:text-white">
                                 @php $propBln = "bln_$m"; $grandTotalBln = $filteredRkas->sum($propBln); @endphp
-                                {{ $jenisNilai == 'volume' || $grandTotalBln > 0 ? number_format($grandTotalBln, $presisi, ',', '.') : '-' }}
+                                {{ $jenisNilai == 'volume' || $grandTotalBln > 0 ? number_format($grandTotalBln,
+                                $presisi, ',', '.') : '-' }}
                             </td>
                             @endforeach
                             @endif

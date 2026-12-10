@@ -14,7 +14,7 @@
 
     <div class="py-12 bg-gray-50 dark:bg-gray-900"
         x-data="{ showSuratLainnyaModal: {{ $errors->any() ? 'true' : 'false' }} }">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             {{-- KOTAK FILTER --}}
             <div
@@ -25,7 +25,8 @@
 
                     {{-- BAGIAN KIRI: Filter (Label & Select) --}}
                     <div class="flex items-center gap-2">
-                        <label class="whitespace-nowrap text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        <label
+                            class="whitespace-nowrap text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                             Filter:
                         </label>
 
@@ -144,7 +145,8 @@
             </div>
 
             @if(session('success') || session('error') || $errors->any())
-            <div class="mb-6 rounded-xl border p-4 text-sm font-bold {{ session('error') || $errors->any() ? 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200' : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-200' }}">
+            <div
+                class="mb-6 rounded-xl border p-4 text-sm font-bold {{ session('error') || $errors->any() ? 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200' : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-200' }}">
                 @if(session('success'))
                 <p>{{ session('success') }}</p>
                 @endif
@@ -161,7 +163,8 @@
             <div
                 class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-2xl border border-gray-200 dark:border-gray-700">
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm text-gray-700 dark:text-gray-300">
+                    <table
+                        class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm text-gray-700 dark:text-gray-300">
                         <thead
                             class="bg-gray-100 dark:bg-gray-900/50 text-gray-600 dark:text-gray-400 uppercase text-[10px] font-bold tracking-widest">
                             <tr>
@@ -177,14 +180,16 @@
                             @forelse($listBelanja as $belanja)
 
                             <tr class="hover:bg-indigo-50/50 dark:hover:bg-gray-700/50 transition duration-150 group">
-                                <td class="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400 font-mono">{{ $loop->iteration }}
+                                <td class="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400 font-mono">{{
+                                    $loop->iteration }}
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400 font-mono">
                                     {{ \Carbon\Carbon::parse($belanja->tanggal)->format('d M Y') }}
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="font-bold text-gray-900 dark:text-gray-100">{{ $belanja->uraian }}</div>
-                                    <div class="text-[10px] text-gray-400 dark:text-gray-500">Rekanan: {{ $belanja->rekanan->nama_rekanan
+                                    <div class="text-[10px] text-gray-400 dark:text-gray-500">Rekanan: {{
+                                        $belanja->rekanan->nama_rekanan
                                         ?? '-' }}
                                     </div>
                                 </td>
@@ -289,10 +294,12 @@
                                             d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
                                         </path>
                                     </svg>
-                                    <p class="text-sm font-bold text-gray-500 dark:text-gray-400">Tidak ada data belanja yang ditemukan.
+                                    <p class="text-sm font-bold text-gray-500 dark:text-gray-400">Tidak ada data belanja
+                                        yang ditemukan.
                                     </p>
                                     @if(request('kode_rekening'))
-                                    <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Coba pilih kode rekening lain atau reset
+                                    <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Coba pilih kode rekening
+                                        lain atau reset
                                         filter.</p>
                                     @endif
                                 </td>
@@ -309,13 +316,12 @@
             </div>
 
             @if((int) $selectedTw === (int) $twAktif)
-            <div x-show="showSuratLainnyaModal" style="display: none;"
-                class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true"
-                aria-labelledby="surat-lainnya-modal-title" @keydown.escape.window="showSuratLainnyaModal = false">
+            <div x-show="showSuratLainnyaModal" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto"
+                role="dialog" aria-modal="true" aria-labelledby="surat-lainnya-modal-title"
+                @keydown.escape.window="showSuratLainnyaModal = false">
                 <div class="fixed inset-0 bg-gray-900/60" @click="showSuratLainnyaModal = false"></div>
                 <div class="relative flex min-h-full items-center justify-center p-4">
-                    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-800 shadow-2xl"
-                        @click.stop>
+                    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-800 shadow-2xl" @click.stop>
                         <form action="{{ route('surat.lainnya.store') }}" method="POST">
                             @csrf
                             <div class="border-b border-gray-200 dark:border-gray-700 px-6 py-5">
@@ -328,16 +334,19 @@
                             <div class="space-y-4 px-6 py-5">
                                 <div>
                                     <label for="tanggal_surat_lainnya"
-                                        class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Tanggal Surat</label>
+                                        class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Tanggal
+                                        Surat</label>
                                     <input id="tanggal_surat_lainnya" type="date" name="tanggal_surat"
                                         value="{{ old('tanggal_surat', now()->format('Y-m-d')) }}" required
                                         class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
                                 </div>
                                 <div>
                                     <label for="keterangan_surat_lainnya"
-                                        class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Keterangan / Perihal</label>
+                                        class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Keterangan
+                                        / Perihal</label>
                                     <input id="keterangan_surat_lainnya" type="text" name="keterangan" maxlength="255"
-                                        value="{{ old('keterangan') }}" placeholder="Contoh: Surat Pembatalan Transfer" required
+                                        value="{{ old('keterangan') }}" placeholder="Contoh: Surat Pembatalan Transfer"
+                                        required
                                         class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
                                 </div>
                             </div>

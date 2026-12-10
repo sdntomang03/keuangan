@@ -19,7 +19,7 @@
     </x-slot>
 
     <div class="py-6 bookkeeping-dark-mode">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             {{-- KOP LAPORAN (Khusus Print) --}}
             <div class="hidden print:block text-center mb-6 border-b pb-4">
@@ -381,7 +381,7 @@
             html,
             main,
             .py-6,
-            .max-w-7xl,
+            .max-w-screen-2xl,
             .sm\:px-6,
             .lg\:px-8 {
                 width: 100% !important;

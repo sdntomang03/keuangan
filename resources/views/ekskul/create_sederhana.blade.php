@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="max-w-7xl mx-auto flex justify-between items-center">
+        <div class="max-w-screen-2xl mx-auto flex justify-between items-center">
             <h2 class="font-bold text-2xl text-gray-800 dark:text-gray-200 leading-tight">
                 {{ __('Input Massal Laporan (Simple)') }}
             </h2>
@@ -12,7 +12,7 @@
     </x-slot>
 
     <div class="py-10 bg-gray-50/50 min-h-screen">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
             {{-- HEADER INFO SPJ --}}
             <div

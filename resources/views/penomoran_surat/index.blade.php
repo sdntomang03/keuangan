@@ -1,11 +1,12 @@
 <x-app-layout>
     <div class="py-12 bg-gray-50 document-dark-mode">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             {{-- Header --}}
             <div class="mb-6">
                 <h2 class="text-2xl font-black text-gray-800 tracking-tight uppercase">Pengaturan Nomor Surat</h2>
-                <p class="text-sm text-gray-500">Pengaturan hanya dapat diubah untuk Triwulan aktif. Nomor akhir dihitung otomatis dari nomor surat yang sudah digunakan.</p>
+                <p class="text-sm text-gray-500">Pengaturan hanya dapat diubah untuk Triwulan aktif. Nomor akhir
+                    dihitung otomatis dari nomor surat yang sudah digunakan.</p>
             </div>
 
             {{-- Alerts --}}
@@ -54,7 +55,8 @@
                             </div>
 
                             <div>
-                                <span class="block text-xs font-black uppercase text-gray-500 mb-1">Triwulan Aktif</span>
+                                <span class="block text-xs font-black uppercase text-gray-500 mb-1">Triwulan
+                                    Aktif</span>
                                 <p class="rounded-xl bg-indigo-50 px-3 py-2 font-bold text-indigo-700">
                                     Triwulan {{ $twAktif }}
                                 </p>
@@ -103,7 +105,8 @@
                                         {{ str_pad($item->nomor_awal, 3, '0', STR_PAD_LEFT) }}
                                     </td>
                                     <td class="px-6 py-4 text-center font-mono font-bold text-emerald-700">
-                                        {{ $item->nomor_akhir !== null ? str_pad($item->nomor_akhir, 3, '0', STR_PAD_LEFT) : 'Belum ada' }}
+                                        {{ $item->nomor_akhir !== null ? str_pad($item->nomor_akhir, 3, '0',
+                                        STR_PAD_LEFT) : 'Belum ada' }}
                                     </td>
                                     <td class="px-6 py-4 text-center">
                                         @if((int) $item->triwulan === (int) $twAktif)

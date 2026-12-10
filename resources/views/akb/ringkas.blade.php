@@ -7,7 +7,7 @@
 
     {{-- Inisialisasi Alpine Data dengan ID Anggaran --}}
     <div x-data="rincianPage({{ $anggaran->id }})" x-init="init()" class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             {{-- 1. INFO ANGGARAN --}}
             <div class="bg-blue-50 border-l-4 border-blue-400 p-4 mb-6 shadow-sm">

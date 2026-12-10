@@ -1,5 +1,5 @@
 <x-manual-layout>
-    <div class="max-w-7xl mx-auto">
+    <div class="max-w-screen-2xl mx-auto">
         <div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
                 <h2 class="text-2xl font-bold text-slate-800 dark:text-white uppercase tracking-tight">Daftar Kegiatan
@@ -132,7 +132,8 @@
 
                             <td class="px-6 py-4">
                                 <div class="flex items-center justify-center gap-2">
-                                    <a href="{{ route('rencana.kegiatan.tambah_komponen', $item->id) }}" title="Susun RKAS"
+                                    <a href="{{ route('rencana.kegiatan.tambah_komponen', $item->id) }}"
+                                        title="Susun RKAS"
                                         class="inline-flex items-center p-2 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-md hover:bg-indigo-600 hover:text-white transition-all shadow-sm">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -200,13 +201,15 @@
                             <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Sumber Dana
                                 <span class="text-rose-500">*</span></label>
                             @if ($tahunPerencanaan)
-                                <p class="mb-2 text-xs text-slate-500">Tahun aktif: {{ $tahunPerencanaan }}. Kegiatan dibatasi oleh tahun dan sekolah; pilih sumber dana sebagai klasifikasi.</p>
+                            <p class="mb-2 text-xs text-slate-500">Tahun aktif: {{ $tahunPerencanaan }}. Kegiatan
+                                dibatasi oleh tahun dan sekolah; pilih sumber dana sebagai klasifikasi.</p>
                             @endif
                             <select name="sumber_dana_id" required
                                 class="w-full rounded-lg border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm p-2.5">
                                 <option value="">-- Pilih Sumber Dana --</option>
                                 @foreach($sumberDanas as $sd)
-                                <option value="{{ $sd->id }}" @selected(old('sumber_dana_id') == $sd->id)>[{{ $sd->kode }}] - {{ $sd->nama }} ({{ $sd->tahun }})</option>
+                                <option value="{{ $sd->id }}" @selected(old('sumber_dana_id')==$sd->id)>[{{ $sd->kode
+                                    }}] - {{ $sd->nama }} ({{ $sd->tahun }})</option>
                                 @endforeach
                             </select>
                         </div>

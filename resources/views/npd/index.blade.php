@@ -61,7 +61,7 @@
     </x-slot>
 
     <div class="py-12 bg-gray-50 bookkeeping-dark-mode">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             {{-- Alert Success --}}
             @if(session('success'))

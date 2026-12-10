@@ -1,6 +1,6 @@
 <x-app-layout>
     <div class="min-h-screen bg-slate-50 py-6 sm:py-10" x-data="belanjaDetail()">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
 
             <div class="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -427,8 +427,11 @@
                             @php
                             $namaPajak = $pajak->masterPajak->nama_pajak ?? 'Pajak';
                             $uraianPajak = $pajak->is_setor
-                            ? $bkuDescriptions->disetor($namaPajak, $belanja->uraian, $belanja->tw, $belanja->anggaran->tahun ?? null)
-                            : $bkuDescriptions->diterima($namaPajak, $belanja->uraian, $belanja->tw, $belanja->anggaran->tahun ?? null, $sekolah->nama_sekolah, $belanja->rekanan->nama_rekanan ?? null);
+                            ? $bkuDescriptions->disetor($namaPajak, $belanja->uraian, $belanja->tw,
+                            $belanja->anggaran->tahun ?? null)
+                            : $bkuDescriptions->diterima($namaPajak, $belanja->uraian, $belanja->tw,
+                            $belanja->anggaran->tahun ?? null, $sekolah->nama_sekolah, $belanja->rekanan->nama_rekanan
+                            ?? null);
                             @endphp
                             <div
                                 class="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">

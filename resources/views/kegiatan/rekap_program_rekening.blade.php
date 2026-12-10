@@ -1,8 +1,9 @@
 <x-manual-layout>
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         <nav class="flex mb-4 text-xs font-semibold uppercase tracking-widest text-slate-400 print:hidden">
-            <a href="{{ route('rencana.kegiatan.index') }}" class="hover:text-indigo-600 transition-colors">Perencanaan</a>
+            <a href="{{ route('rencana.kegiatan.index') }}"
+                class="hover:text-indigo-600 transition-colors">Perencanaan</a>
             <span class="mx-2">/</span>
             <span class="text-slate-600 dark:text-slate-300">Rekap Anggaran</span>
         </nav>
@@ -34,7 +35,8 @@
         </div>
 
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 mb-6 print:hidden">
-            <form method="GET" action="{{ route('rencana.laporan.index') }}" class="flex flex-col sm:flex-row gap-4 items-end">
+            <form method="GET" action="{{ route('rencana.laporan.index') }}"
+                class="flex flex-col sm:flex-row gap-4 items-end">
                 <div class="w-full sm:w-1/2 md:w-1/3">
                     <label for="sumber_dana_id" class="block text-xs font-bold text-slate-500 uppercase mb-2">Pilih
                         Sumber Dana</label>

@@ -58,8 +58,7 @@
         </div>
     </x-slot>
 
-    <div class="py-12"
-        x-data="{
+    <div class="py-12" x-data="{
             receiptModalOpen: @js((bool) ($errors->has('no_bukti') && old('belanja_id'))),
             receiptId: @js(old('belanja_id', '')),
             receiptNumber: @js(old('no_bukti', '')),
@@ -69,7 +68,7 @@
                 this.receiptModalOpen = true;
             }
         }">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
             @if (session('success') || session('error'))
             <div class="mb-5 rounded-xl border p-4 text-sm font-medium {{ session('success') ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800' }}"
                 role="status">
@@ -370,33 +369,35 @@
                 </div>
             </div>
 
-            <div x-show="receiptModalOpen" x-cloak
-                @keydown.escape.window="receiptModalOpen = false"
+            <div x-show="receiptModalOpen" x-cloak @keydown.escape.window="receiptModalOpen = false"
                 class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4"
                 @click.self="receiptModalOpen = false">
-                <div x-show="receiptModalOpen" x-transition
-                    class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+                <div x-show="receiptModalOpen" x-transition class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
                     <div class="mb-5 flex items-start justify-between gap-4">
                         <div>
                             <h3 class="text-lg font-bold text-gray-900">Ubah Nomor Bukti</h3>
-                            <p class="mt-1 text-sm text-gray-500">Transaksi sudah diposting. Hanya nomor bukti yang dapat diubah.</p>
+                            <p class="mt-1 text-sm text-gray-500">Transaksi sudah diposting. Hanya nomor bukti yang
+                                dapat diubah.</p>
                         </div>
                         <button type="button" @click="receiptModalOpen = false"
                             class="rounded-lg p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
                             aria-label="Tutup modal">
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"></path>
                             </svg>
                         </button>
                     </div>
 
-                    <form method="POST" :action="'{{ route('belanja.update-no-bukti', ['id' => '__ID__']) }}'.replace('__ID__', receiptId)"
+                    <form method="POST"
+                        :action="'{{ route('belanja.update-no-bukti', ['id' => '__ID__']) }}'.replace('__ID__', receiptId)"
                         class="space-y-5">
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="belanja_id" :value="receiptId">
                         <div>
-                            <label for="posted-no-bukti" class="mb-1.5 block text-sm font-semibold text-gray-700">Nomor Bukti</label>
+                            <label for="posted-no-bukti" class="mb-1.5 block text-sm font-semibold text-gray-700">Nomor
+                                Bukti</label>
                             <input id="posted-no-bukti" type="text" name="no_bukti" x-model="receiptNumber"
                                 value="{{ old('no_bukti') }}" required
                                 class="w-full rounded-xl border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">

@@ -6,28 +6,36 @@
     </x-slot>
 
     <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-4 sm:p-6 text-gray-900 dark:text-gray-100">
 
                     {{-- TABEL UTAMA --}}
                     <div class="overflow-x-auto">
-                        <table class="min-w-[900px] divide-y divide-gray-200 dark:divide-gray-700 border dark:border-gray-700 text-sm dark:[&_tbody_td]:text-gray-200">
+                        <table
+                            class="min-w-[900px] divide-y divide-gray-200 dark:divide-gray-700 border dark:border-gray-700 text-sm dark:[&_tbody_td]:text-gray-200">
                             <thead class="bg-gray-50 dark:bg-gray-700">
                                 <tr>
-                                    <th class="px-4 py-3 text-left font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th
+                                        class="px-4 py-3 text-left font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Kegiatan</th>
-                                    <th class="px-4 py-3 text-left font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th
+                                        class="px-4 py-3 text-left font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Kode Rekening</th>
-                                    <th class="px-4 py-3 text-left font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th
+                                        class="px-4 py-3 text-left font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Komponen</th>
-                                    <th class="px-4 py-3 text-right font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th
+                                        class="px-4 py-3 text-right font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Harga Satuan</th>
-                                    <th class="px-4 py-3 text-center font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th
+                                        class="px-4 py-3 text-center font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Satuan</th>
-                                    <th class="px-4 py-3 text-right font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th
+                                        class="px-4 py-3 text-right font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Total Pagu</th>
-                                    <th class="px-4 py-3 text-center font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                    <th
+                                        class="px-4 py-3 text-center font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Aksi</th>
                                     <th></th>
                                 </tr>
@@ -46,13 +54,15 @@
                                     </td>
                                     <td class="px-4 py-3 text-gray-700 dark:text-gray-300 align-top">
                                         <div class="font-semibold">{{ $rkas->korek->kode ?? '-' }}</div>
-                                        <div class="text-xs text-gray-500 dark:text-gray-400">{{ $rkas->korek->uraian_singkat ?? '' }}
+                                        <div class="text-xs text-gray-500 dark:text-gray-400">{{
+                                            $rkas->korek->uraian_singkat ?? '' }}
                                         </div>
                                     </td>
                                     <td class="px-4 py-3 text-gray-900 dark:text-gray-100 font-medium align-top">
                                         {{ $rkas->namakomponen }}
                                     </td>
-                                    <td class="px-4 py-3 text-gray-700 dark:text-gray-300 text-right align-top whitespace-nowrap">
+                                    <td
+                                        class="px-4 py-3 text-gray-700 dark:text-gray-300 text-right align-top whitespace-nowrap">
                                         Rp {{ number_format($rkas->hargasatuan, 0, ',', '.') }}
                                     </td>
                                     <td class="px-4 py-3 text-gray-700 dark:text-gray-300 text-center align-top">
@@ -139,8 +149,7 @@
 
                 {{-- Body Modal --}}
                 <div class="bg-white dark:bg-gray-800 px-4 pt-5 pb-4 sm:p-6">
-                    <div
-                        id="modal-status-container-{{ $rkas->id }}"
+                    <div id="modal-status-container-{{ $rkas->id }}"
                         class="{{ $rkas->arkasChecklist?->status ? 'bg-green-100 border-green-200 dark:bg-green-900/30 dark:border-green-800' : 'bg-yellow-50 border-yellow-200 dark:bg-yellow-900/30 dark:border-yellow-800' }} rounded p-3 mb-4 flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-3">
                             <input type="checkbox" id="cb-modal-{{ $rkas->id }}" onchange="toggleArkas({{ $rkas->id }})"
@@ -157,7 +166,8 @@
                         </span>
                     </div>
                     {{-- Detail Atas --}}
-                    <div class="bg-indigo-50 dark:bg-indigo-900/30 p-4 rounded-lg border border-indigo-100 dark:border-indigo-800 mb-6 text-sm">
+                    <div
+                        class="bg-indigo-50 dark:bg-indigo-900/30 p-4 rounded-lg border border-indigo-100 dark:border-indigo-800 mb-6 text-sm">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold">Kegiatan</p>
@@ -166,22 +176,27 @@
                                     }}</p>
                             </div>
                             <div>
-                                <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold">Kode Rekening</p>
-                                <p class="font-semibold text-gray-800 dark:text-gray-100">{{ $rkas->korek->kode ?? '-' }} <span
-                                        class="font-normal text-gray-600 dark:text-gray-300">({{ $rkas->korek->uraian_singkat ?? ''
+                                <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold">Kode Rekening
+                                </p>
+                                <p class="font-semibold text-gray-800 dark:text-gray-100">{{ $rkas->korek->kode ?? '-'
+                                    }} <span class="font-normal text-gray-600 dark:text-gray-300">({{
+                                        $rkas->korek->uraian_singkat ?? ''
                                         }})</span></p>
                             </div>
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold">Komponen</p>
-                                <p class="font-semibold text-gray-800 dark:text-gray-100 break-words">{{ $rkas->namakomponen }}</p>
+                                <p class="font-semibold text-gray-800 dark:text-gray-100 break-words">{{
+                                    $rkas->namakomponen }}</p>
                             </div>
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold">Spesifikasi</p>
-                                <p class="font-semibold text-gray-800 dark:text-gray-100 break-words">{{ $rkas->spek }}</p>
+                                <p class="font-semibold text-gray-800 dark:text-gray-100 break-words">{{ $rkas->spek }}
+                                </p>
                             </div>
 
                             <div>
-                                <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold">Harga & Pajak</p>
+                                <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold">Harga & Pajak
+                                </p>
                                 <div class="flex flex-wrap gap-4">
                                     <span>Harga Satuan: <strong>Rp {{ number_format($rkas->hargasatuan, 0, ',', '.')
                                             }}</strong></span>
@@ -195,7 +210,8 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-2">
-                                <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold shrink-0">Id Komponen</p>
+                                <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold shrink-0">Id
+                                    Komponen</p>
                                 <input type="text" id="input-idkomponen-{{ $rkas->id }}" value="{{ $rkas->idkomponen }}"
                                     class="min-w-0 text-sm border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded px-2 py-1 w-full md:w-1/2 focus:ring-indigo-500 focus:border-indigo-500"
                                     placeholder="Masukkan ID Komponen...">
@@ -221,7 +237,9 @@
                     </div>
 
                     {{-- Grid Bulanan (3 Kolom) --}}
-                    <h4 class="font-bold text-gray-700 dark:text-gray-200 mb-3 border-b border-gray-200 dark:border-gray-700 pb-2">Rincian Anggaran Kas (AKB)</h4>
+                    <h4
+                        class="font-bold text-gray-700 dark:text-gray-200 mb-3 border-b border-gray-200 dark:border-gray-700 pb-2">
+                        Rincian Anggaran Kas (AKB)</h4>
                     <div
                         class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-[400px] overflow-y-auto pr-1">
                         @foreach(range(1,12) as $bulan)
@@ -269,7 +287,8 @@
                 </div>
 
                 {{-- Footer Modal --}}
-                <div class="bg-gray-50 dark:bg-gray-700 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse border-t border-gray-200 dark:border-gray-600">
+                <div
+                    class="bg-gray-50 dark:bg-gray-700 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse border-t border-gray-200 dark:border-gray-600">
                     <button type="button"
                         class="w-full inline-flex justify-center rounded-md border border-gray-300 dark:border-gray-600 shadow-sm px-4 py-2 bg-white dark:bg-gray-800 text-base font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm transition"
                         onclick="closeModal('modal-rinci-{{ $rkas->id }}')">

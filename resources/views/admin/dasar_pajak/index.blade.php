@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="py-12 bg-gray-50 min-h-screen"
         x-data="{ createModal: false, editModal: false, deleteModal: false, selectedData: {} }">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             {{-- Alert Success / Error --}}
             @if (session('success'))

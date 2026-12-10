@@ -1,5 +1,5 @@
 <x-manual-layout>
-    <div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="max-w-screen-2xl mx-auto px-4 py-8">
         <div class="mb-6 flex justify-between items-center">
             <div>
                 <h2 class="text-2xl font-bold text-slate-800 uppercase tracking-tight">Rekonsiliasi Data Dinas</h2>

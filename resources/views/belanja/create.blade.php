@@ -44,7 +44,7 @@
     </div>
     @endif
     <div class="py-12 bg-gray-50 min-h-screen" x-data="belanjaForm()" x-init="init()">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             <div
                 class="mb-6 p-5 rounded-2xl shadow-lg text-white flex justify-between items-center

@@ -44,7 +44,7 @@
             }
 
             /* Memastikan tabel mengambil lebar penuh kertas */
-            .max-w-7xl {
+            .max-w-screen-2xl {
                 max-width: 100% !important;
                 width: 100% !important;
                 margin: 0 !important;
@@ -72,7 +72,7 @@
     </x-slot>
 
     <div class="py-8 bg-gray-50 document-dark-mode">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             <div class="mb-6 no-print">
                 <div

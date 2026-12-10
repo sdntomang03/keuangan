@@ -1,7 +1,8 @@
 <x-manual-layout>
-    <div class="max-w-7xl mx-auto">
+    <div class="max-w-screen-2xl mx-auto">
         <nav class="flex mb-4 text-xs font-semibold uppercase tracking-widest text-slate-400">
-            <a href="{{ route('rencana.kegiatan.index') }}" class="hover:text-indigo-600 transition-colors">Daftar Kegiatan</a>
+            <a href="{{ route('rencana.kegiatan.index') }}" class="hover:text-indigo-600 transition-colors">Daftar
+                Kegiatan</a>
             <span class="mx-2">/</span>
             <span class="text-slate-600 dark:text-slate-300">Rincian RKAS</span>
         </nav>
@@ -114,7 +115,8 @@
                         class="text-xs font-bold text-rose-500 hover:underline">&larr; Kembali</button>
                 </div>
 
-                <form action="{{ route('rencana.kegiatan.store_komponen', $kegiatan->id) }}" method="POST" id="form-multi">
+                <form action="{{ route('rencana.kegiatan.store_komponen', $kegiatan->id) }}" method="POST"
+                    id="form-multi">
                     @csrf
 
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm mb-6">
@@ -317,7 +319,7 @@
                         Ditemukan';
                         $subtotalRincian = $rincianGroup->sum('total_akhir');
                         $rekeningGroups = $rincianGroup->groupBy('korek_id')
-                            ->sortBy(fn ($rekeningGroup) => $rekeningGroup->first()->korek->kode ?? '');
+                        ->sortBy(fn ($rekeningGroup) => $rekeningGroup->first()->korek->kode ?? '');
                         @endphp
 
                         <tr class="bg-slate-50/80">
@@ -346,9 +348,11 @@
                             <td colspan="7" class="px-5 py-2 pl-16">
                                 <div class="flex justify-between items-center">
                                     <span class="text-[11px] font-bold text-indigo-700">
-                                        {{ $korek->kode ?? '-' }} · {{ $korek->uraian_singkat ?? $korek->singkat ?? $korek->ket ?? 'Rekening tidak ditemukan' }}
+                                        {{ $korek->kode ?? '-' }} · {{ $korek->uraian_singkat ?? $korek->singkat ??
+                                        $korek->ket ?? 'Rekening tidak ditemukan' }}
                                     </span>
-                                    <span class="text-[11px] font-semibold text-indigo-600">Rp {{ number_format($subtotalRekening, 0, ',', '.') }}</span>
+                                    <span class="text-[11px] font-semibold text-indigo-600">Rp {{
+                                        number_format($subtotalRekening, 0, ',', '.') }}</span>
                                 </div>
                             </td>
                         </tr>
@@ -378,7 +382,8 @@
                             <td class="px-5 py-4 text-sm font-bold text-emerald-600 text-right">{{
                                 number_format($rkas->total_akhir, 0, ',', '.') }}</td>
                             <td class="px-5 py-4 text-center text-sm font-medium">
-                                <form action="{{ route('rencana.kegiatan.destroy_komponen', [$kegiatan->id, $rkas->id]) }}"
+                                <form
+                                    action="{{ route('rencana.kegiatan.destroy_komponen', [$kegiatan->id, $rkas->id]) }}"
                                     method="POST" onsubmit="return confirm('Yakin ingin menghapus komponen ini?');">
                                     @csrf @method('DELETE')
                                     <button type="submit"
@@ -460,8 +465,8 @@
             </div>
         </div>
     </div>
-    <form id="form-hapus-multi" action="{{ route('rencana.kegiatan.destroy_multi_komponen', $kegiatan->id) }}" method="POST"
-        class="hidden">
+    <form id="form-hapus-multi" action="{{ route('rencana.kegiatan.destroy_multi_komponen', $kegiatan->id) }}"
+        method="POST" class="hidden">
         @csrf
         @method('DELETE')
         <input type="hidden" name="ids" id="hapus_ids_input" value="">

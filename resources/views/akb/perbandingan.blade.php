@@ -1,6 +1,6 @@
 <x-app-layout>
     <div x-data="{ isModalOpen: false }"
-        class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 print:py-0 print:px-0">
+        class="max-w-screen-2xl mx-auto py-8 px-4 sm:px-6 lg:px-8 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 print:py-0 print:px-0">
 
         {{-- Header & Breadcrumbs --}}
         <div class="mb-8 pb-6 border-b border-slate-200 dark:border-slate-700 print:mb-4 print:pb-2">
@@ -61,7 +61,8 @@
         @endif
 
         @if($koleksiPerbandingan->isEmpty())
-        <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 sm:p-12 text-center print:hidden">
+        <div
+            class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 sm:p-12 text-center print:hidden">
             <div
                 class="w-24 h-24 bg-indigo-50 text-indigo-500 rounded-full flex items-center justify-center mx-auto mb-6">
                 <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -71,7 +72,8 @@
                 </svg>
             </div>
             <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-2">Monitor Perubahan Data ARKAS</h3>
-            <p class="text-slate-500 dark:text-slate-300 max-w-md mx-auto mb-8">Upload file JSON untuk mendeteksi komponen mana saja yang
+            <p class="text-slate-500 dark:text-slate-300 max-w-md mx-auto mb-8">Upload file JSON untuk mendeteksi
+                komponen mana saja yang
                 berubah pagu, rincian spek, atau perlu dihapus.</p>
             <button @click="isModalOpen = true"
                 class="px-6 py-3 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 font-bold rounded-xl hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition shadow-sm">
@@ -152,22 +154,33 @@
         <div
             class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden print:border-none print:shadow-none print:overflow-visible">
             {{-- Hapus maxHeight (scroll) saat print --}}
-            <div class="max-h-[600px] overflow-x-auto overflow-y-auto custom-scrollbar print-table-wrapper relative print:overflow-visible">
+            <div
+                class="max-h-[600px] overflow-x-auto overflow-y-auto custom-scrollbar print-table-wrapper relative print:overflow-visible">
                 <table class="w-full min-w-[900px] print:min-w-0 text-left border-collapse print:text-[10px]">
-                    <thead class="bg-slate-50 dark:bg-slate-700 sticky top-0 z-10 shadow-sm print:static print:shadow-none">
+                    <thead
+                        class="bg-slate-50 dark:bg-slate-700 sticky top-0 z-10 shadow-sm print:static print:shadow-none">
                         <tr>
                             <th class="py-4 px-4 border-b w-12 print:hidden"></th>
-                            <th class="py-4 px-2 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase border-b w-24">ID Rincian
+                            <th
+                                class="py-4 px-2 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase border-b w-24">
+                                ID Rincian
                             </th>
-                            <th class="py-4 px-4 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase border-b">Komponen &
+                            <th
+                                class="py-4 px-4 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase border-b">
+                                Komponen &
                                 Spesifikasi</th>
-                            <th class="py-4 px-4 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase border-b text-center w-32">
+                            <th
+                                class="py-4 px-4 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase border-b text-center w-32">
                                 Status</th>
-                            <th class="py-4 px-4 text-xs font-bold text-amber-600 dark:text-amber-300 uppercase border-b text-right w-36">{{
+                            <th
+                                class="py-4 px-4 text-xs font-bold text-amber-600 dark:text-amber-300 uppercase border-b text-right w-36">
+                                {{
                                 $labelLama ?? 'Data Lama' }}</th>
-                            <th class="py-4 px-4 text-xs font-bold text-emerald-600 dark:text-emerald-300 uppercase border-b text-right w-36">
+                            <th
+                                class="py-4 px-4 text-xs font-bold text-emerald-600 dark:text-emerald-300 uppercase border-b text-right w-36">
                                 {{ $labelBaru ?? 'Data Baru' }}</th>
-                            <th class="py-4 px-4 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase border-b text-right w-36">
+                            <th
+                                class="py-4 px-4 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase border-b text-right w-36">
                                 Selisih</th>
                         </tr>
                     </thead>
@@ -196,7 +209,8 @@
                                         d="M19 9l-7 7-7-7"></path>
                                 </svg>
                             </td>
-                            <td class="py-4 px-2 text-xs font-mono text-slate-500 dark:text-slate-300">{{ $item['idblrinci'] }}</td>
+                            <td class="py-4 px-2 text-xs font-mono text-slate-500 dark:text-slate-300">{{
+                                $item['idblrinci'] }}</td>
 
                             <td class="py-4 px-4">
                                 <div class="text-sm font-bold text-slate-800 dark:text-slate-100 line-clamp-2 print:line-clamp-none"
@@ -206,7 +220,8 @@
                                 @if($item['spek'] && $item['spek'] != '-')
                                 <div class="text-[11px] text-slate-500 dark:text-slate-300 mt-1 leading-tight line-clamp-2 print:line-clamp-none"
                                     title="{{ $item['spek'] }}">
-                                    <span class="font-semibold text-slate-600 dark:text-slate-300">Spek:</span> {{ $item['spek'] }}
+                                    <span class="font-semibold text-slate-600 dark:text-slate-300">Spek:</span> {{
+                                    $item['spek'] }}
                                 </div>
                                 @endif
                                 <div class="mt-2 flex flex-wrap gap-1">
@@ -265,7 +280,8 @@
                                         Rincian Pergeseran Bulanan</h5>
                                     <div
                                         class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-600 print:overflow-hidden print:border-slate-400">
-                                        <table class="min-w-[900px] print:min-w-0 w-full text-[11px] text-right bg-white dark:bg-slate-800 dark:[&_td]:text-slate-200 dark:[&_th]:text-slate-300">
+                                        <table
+                                            class="min-w-[900px] print:min-w-0 w-full text-[11px] text-right bg-white dark:bg-slate-800 dark:[&_td]:text-slate-200 dark:[&_th]:text-slate-300">
                                             <thead>
                                                 <tr
                                                     class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-600 uppercase print:bg-slate-200 print:text-black">
@@ -293,7 +309,8 @@
                             </td>
                             @endfor
                         </tr>
-                        <tr class="border-b border-slate-100 dark:border-slate-600 font-medium text-slate-800 dark:text-slate-100 print:border-slate-400">
+                        <tr
+                            class="border-b border-slate-100 dark:border-slate-600 font-medium text-slate-800 dark:text-slate-100 print:border-slate-400">
                             <td
                                 class="p-2.5 text-left font-bold bg-slate-50 dark:bg-slate-700 border-r text-emerald-600 print:text-slate-800 print:border-slate-400">
                                 {{ $labelBaru ?? 'Baru' }}
@@ -330,7 +347,8 @@
     <div
         class="bg-slate-50 dark:bg-slate-700 border-t border-slate-200 dark:border-slate-600 p-5 flex flex-col sm:flex-row items-center justify-between gap-4 print:hidden">
         <p class="text-xs text-slate-500 dark:text-slate-300">
-            * Data dengan status <span class="font-bold text-slate-700 dark:text-slate-200 bg-slate-200 dark:bg-slate-600 px-1 rounded">Tetap</span>
+            * Data dengan status <span
+                class="font-bold text-slate-700 dark:text-slate-200 bg-slate-200 dark:bg-slate-600 px-1 rounded">Tetap</span>
             disembunyikan. Data tidak disimpan ke database lokal.
         </p>
         <a href="{{ route('akb.index') }}"
@@ -367,8 +385,10 @@
                                 </svg>
                             </div>
                             <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
-                                <h3 class="text-xl font-bold leading-6 text-slate-900 dark:text-white">Analisis Perubahan ARKAS</h3>
-                                <p class="text-sm text-slate-500 dark:text-slate-300 mt-1">Sistem akan memetakan komponen mana saja yang
+                                <h3 class="text-xl font-bold leading-6 text-slate-900 dark:text-white">Analisis
+                                    Perubahan ARKAS</h3>
+                                <p class="text-sm text-slate-500 dark:text-slate-300 mt-1">Sistem akan memetakan
+                                    komponen mana saja yang
                                     perlu disesuaikan.</p>
                             </div>
                         </div>
@@ -376,8 +396,10 @@
                         <form action="{{ route('akb.perbandingan.proses') }}" method="POST"
                             enctype="multipart/form-data">
                             @csrf
-                            <div class="mb-5 bg-slate-50 dark:bg-slate-700 p-4 rounded-xl border border-slate-200 dark:border-slate-600">
-                                <p class="text-sm font-bold text-slate-700 dark:text-slate-200 mb-3">Tentukan sumber data JSON yang Anda
+                            <div
+                                class="mb-5 bg-slate-50 dark:bg-slate-700 p-4 rounded-xl border border-slate-200 dark:border-slate-600">
+                                <p class="text-sm font-bold text-slate-700 dark:text-slate-200 mb-3">Tentukan sumber
+                                    data JSON yang Anda
                                     upload:</p>
                                 <div class="space-y-3">
                                     <label class="flex items-start cursor-pointer group">
@@ -386,8 +408,10 @@
                                                 class="w-4 h-4 text-indigo-600 bg-white border-slate-300 focus:ring-indigo-600 focus:ring-2">
                                         </div>
                                         <div class="ml-3 text-sm">
-                                            <span class="font-bold text-slate-800 dark:text-slate-100">Sebagai AKB Baru (Target)</span>
-                                            <p class="text-slate-500 dark:text-slate-300 text-xs mt-0.5">DB Lokal dianggap data Lama. Anda
+                                            <span class="font-bold text-slate-800 dark:text-slate-100">Sebagai AKB Baru
+                                                (Target)</span>
+                                            <p class="text-slate-500 dark:text-slate-300 text-xs mt-0.5">DB Lokal
+                                                dianggap data Lama. Anda
                                                 ingin melihat apa saja yang berubah di JSON terbaru ini.</p>
                                         </div>
                                     </label>
@@ -398,8 +422,10 @@
                                                 class="w-4 h-4 text-indigo-600 bg-white border-slate-300 focus:ring-indigo-600 focus:ring-2">
                                         </div>
                                         <div class="ml-3 text-sm">
-                                            <span class="font-bold text-slate-800 dark:text-slate-100">Sebagai AKB Lama (Baseline)</span>
-                                            <p class="text-slate-500 dark:text-slate-300 text-xs mt-0.5">DB Lokal dianggap data Baru. Anda
+                                            <span class="font-bold text-slate-800 dark:text-slate-100">Sebagai AKB Lama
+                                                (Baseline)</span>
+                                            <p class="text-slate-500 dark:text-slate-300 text-xs mt-0.5">DB Lokal
+                                                dianggap data Baru. Anda
                                                 ingin memastikan DB lokal Anda sudah meng-cover JSON lama ini.</p>
                                         </div>
                                     </label>

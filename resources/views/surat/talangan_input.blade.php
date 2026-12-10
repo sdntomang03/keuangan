@@ -9,7 +9,7 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             @if(session('success'))
             <div
@@ -21,26 +21,30 @@
             {{-- FORM INPUT --}}
             <form action="{{ route('surat.talangan.store') }}" method="POST">
                 @csrf
-                <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-xl border border-gray-200 dark:border-gray-700 mb-8 overflow-hidden">
+                <div
+                    class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-xl border border-gray-200 dark:border-gray-700 mb-8 overflow-hidden">
                     <div class="p-4 sm:p-6 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
                         <h3 class="text-lg font-black text-gray-800 dark:text-gray-100">1. Pengaturan Surat</h3>
                     </div>
 
                     <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div>
-                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">Nomor Surat</label>
+                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">Nomor
+                                Surat</label>
                             <input type="text" name="nomor_surat" required placeholder="Contoh: 025/UD.02.02"
                                 class="w-full border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                         </div>
 
                         <div>
-                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">Tanggal Surat</label>
+                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">Tanggal
+                                Surat</label>
                             <input type="date" name="tanggal_surat" required value="{{ date('Y-m-d') }}"
                                 class="w-full border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                         </div>
 
                         <div>
-                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">Filter Kode Rekening
+                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">Filter Kode
+                                Rekening
                                 Belanja</label>
                             <select id="pilihRekening"
                                 class="w-full border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-indigo-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm font-bold text-indigo-700">
@@ -54,9 +58,10 @@
                     </div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-xl border border-gray-200 dark:border-gray-700 mb-8 overflow-hidden" id="areaTabel"
-                    style="display: none;">
-                    <div class="p-4 sm:p-6 bg-gray-800 border-b border-gray-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-xl border border-gray-200 dark:border-gray-700 mb-8 overflow-hidden"
+                    id="areaTabel" style="display: none;">
+                    <div
+                        class="p-4 sm:p-6 bg-gray-800 border-b border-gray-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <h3 class="text-md font-bold text-white tracking-widest uppercase">2. Pilih Transaksi yang
                             Ditalangi</h3>
                         <button type="submit"
@@ -67,7 +72,8 @@
 
                     <div class="overflow-x-auto">
                         <table class="min-w-[760px] divide-y divide-gray-200 dark:divide-gray-700 text-sm">
-                            <thead class="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold uppercase text-[10px] tracking-wider">
+                            <thead
+                                class="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold uppercase text-[10px] tracking-wider">
                                 <tr>
                                     <th class="px-4 py-3 text-center w-10">Pilih</th>
                                     <th class="px-4 py-3 text-left">Tanggal & Uraian Belanja</th>
@@ -83,8 +89,10 @@
             </form>
 
             {{-- TABEL RIWAYAT --}}
-            <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-                <div class="p-4 sm:p-6 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div
+                class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                <div
+                    class="p-4 sm:p-6 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <h3 class="text-lg font-black text-gray-800 dark:text-gray-100 uppercase tracking-tight">
                         Riwayat Surat Talangan TW {{ $triwulanAktif }}
                     </h3>
@@ -109,7 +117,8 @@
                 </div>
                 <div class="overflow-x-auto">
                     <table class="min-w-[850px] divide-y divide-gray-200 dark:divide-gray-700 text-sm">
-                        <thead class="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold uppercase text-[10px] tracking-wider">
+                        <thead
+                            class="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold uppercase text-[10px] tracking-wider">
                             <tr>
                                 <th class="px-6 py-4 text-left">Nomor Surat</th>
                                 <th class="px-6 py-4 text-left">Rekening Tagihan</th>
@@ -129,41 +138,44 @@
                             @endphp
                             <tr class="text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
                                 <td class="px-6 py-4">
-                                    <div class="font-bold text-indigo-900 dark:text-indigo-300">{{ $dataSurat->nomor_surat ?? 'N/A' }}</div>
+                                    <div class="font-bold text-indigo-900 dark:text-indigo-300">{{
+                                        $dataSurat->nomor_surat ?? 'N/A' }}</div>
                                     <div class="text-[10px] text-gray-400 dark:text-gray-500">
                                         {{ optional($dataSurat)->tanggal_surat ?
                                         \Carbon\Carbon::parse($dataSurat->tanggal_surat)->format('d/m/Y') : '-' }}
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">{{ $grupTalangan->first()->korek->ket ?? '-' }}</td>
-                                <td class="px-6 py-4 italic text-gray-500 dark:text-gray-400">{{ $teksBulan ?: '-' }}</td>
+                                <td class="px-6 py-4 italic text-gray-500 dark:text-gray-400">{{ $teksBulan ?: '-' }}
+                                </td>
                                 <td class="px-6 py-4 text-right font-mono font-bold">{{ number_format($totalRupiah, 0,
                                     ',', '.') }}</td>
                                 <td class="px-6 py-4 text-center">
                                     <div class="flex flex-wrap justify-center gap-2">
 
 
-                                    {{-- Tombol Hapus (Opsional - Jika Anda membuat route destroy) --}}
-                                    <form action="{{ route('surat.talangan.destroy', $suratId) }}" method="POST"
-                                        onsubmit="return confirm('Hapus seluruh rincian surat ini?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit"
-                                            class="inline-flex items-center px-3 py-1.5 bg-red-600 text-white rounded text-xs font-bold hover:bg-red-700 transition">
-                                            Hapus
-                                        </button>
-                                    </form>
-                                    {{-- Tombol Cetak menggunakan surat_id --}}
-                                    <a href="{{ route('surat.talangan_pdf', $suratId) }}" target="_blank"
-                                        class="inline-flex items-center px-3 py-1.5 bg-gray-800 text-white rounded text-xs font-bold hover:bg-black transition">
-                                        Cetak PDF
-                                    </a>
+                                        {{-- Tombol Hapus (Opsional - Jika Anda membuat route destroy) --}}
+                                        <form action="{{ route('surat.talangan.destroy', $suratId) }}" method="POST"
+                                            onsubmit="return confirm('Hapus seluruh rincian surat ini?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                class="inline-flex items-center px-3 py-1.5 bg-red-600 text-white rounded text-xs font-bold hover:bg-red-700 transition">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                        {{-- Tombol Cetak menggunakan surat_id --}}
+                                        <a href="{{ route('surat.talangan_pdf', $suratId) }}" target="_blank"
+                                            class="inline-flex items-center px-3 py-1.5 bg-gray-800 text-white rounded text-xs font-bold hover:bg-black transition">
+                                            Cetak PDF
+                                        </a>
                                     </div>
                                 </td>
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="5" class="px-6 py-8 text-center text-gray-400 dark:text-gray-500">Belum ada riwayat.</td>
+                                <td colspan="5" class="px-6 py-8 text-center text-gray-400 dark:text-gray-500">Belum ada
+                                    riwayat.</td>
                             </tr>
                             @endforelse
                         </tbody>

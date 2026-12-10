@@ -1,5 +1,5 @@
 <x-manual-layout>
-    <div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="max-w-screen-2xl mx-auto px-4 py-8">
 
         <div class="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>

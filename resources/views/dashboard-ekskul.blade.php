@@ -35,7 +35,7 @@
     @endpush
 
     <div class="py-10 bg-gray-50 min-h-screen font-sans">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8 space-y-8">
 
             {{-- 1. HERO WELCOME BANNER --}}
             <div

@@ -7,7 +7,7 @@
 
     <div class="py-12 bg-gray-50"
         x-data="{ openEditModal: false, editId: '', editTanggal: '', editBast: '', editKeterangan: '', jenisSurat: '' }">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             {{-- Alert Success / Error --}}
             @if(session('success'))
@@ -52,7 +52,7 @@
                             @forelse($listSurat as $surat)
                             @php
                             $suratBisaDiubah = (int) $surat->triwulan === (int) $triwulanAktif
-                                && ($surat->belanja === null || (int) $surat->belanja->tw === (int) $triwulanAktif);
+                            && ($surat->belanja === null || (int) $surat->belanja->tw === (int) $triwulanAktif);
                             @endphp
                             <tr class="hover:bg-indigo-50/50 transition duration-150 group">
                                 <td class="px-6 py-4 whitespace-nowrap border-r border-gray-100">
@@ -153,7 +153,8 @@
                             </div>
 
                             <div class="mb-4" x-show="jenisSurat === 'LAINNYA'" style="display: none;">
-                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Keterangan / Perihal</label>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Keterangan
+                                    / Perihal</label>
                                 <input type="text" name="keterangan" x-model="editKeterangan" maxlength="255"
                                     class="mt-2 block w-full border-gray-300 rounded-lg shadow-sm font-bold text-gray-800 focus:ring-indigo-500 focus:border-indigo-500">
                             </div>

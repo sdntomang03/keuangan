@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="py-12 bg-gray-50 min-h-screen" x-data="belanjaForm()" x-init="init()"
         @rekanan-selected.window="namaRekanan = $event.detail">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
             @if ($errors->any())
             <div x-data="{ show: true }" x-show="show" x-transition.duration.300ms
                 class="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-r-xl shadow-sm relative">
@@ -134,11 +134,13 @@
                     <div class="space-y-4 border-l border-gray-100 md:pl-4">
                         <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">Uraian Transaksi</label>
                         <textarea name="uraian" rows="3"
-                            class="w-full rounded-xl border-gray-200 text-sm focus:ring-blue-500"
-                            x-model="uraian" required>{{ old('uraian', $belanja->uraian) }}</textarea>
+                            class="w-full rounded-xl border-gray-200 text-sm focus:ring-blue-500" x-model="uraian"
+                            required>{{ old('uraian', $belanja->uraian) }}</textarea>
                         <div class="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-800">
                             <p class="font-bold uppercase tracking-wide">Pratinjau Uraian BKU</p>
-                            <p class="mt-1" x-text="window.bkuDescriptions.dibayar({ uraian, sekolah: namaSekolah, rekanan: namaRekanan })"></p>
+                            <p class="mt-1"
+                                x-text="window.bkuDescriptions.dibayar({ uraian, sekolah: namaSekolah, rekanan: namaRekanan })">
+                            </p>
                             <template x-for="pajak in pajaks.filter(item => item.id_master && Number(item.nominal) > 0)"
                                 :key="pajak.id_master">
                                 <p class="mt-1"

@@ -1,37 +1,39 @@
 <x-manual-layout>
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Komponen Perencanaan</h1>
                 <p class="text-sm text-slate-500 mt-1">
                     Daftar komponen bersama untuk seluruh sekolah berdasarkan kode rekening
                     @if($tahunPerencanaan)
-                        pada tahun {{ $tahunPerencanaan }}.
+                    pada tahun {{ $tahunPerencanaan }}.
                     @else
-                        untuk semua tahun.
+                    untuk semua tahun.
                     @endif
                 </p>
             </div>
             @role('admin')
-                <a href="{{ route('rencana.komponen.import') }}"
-                    class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
-                    Import Komponen
-                </a>
+            <a href="{{ route('rencana.komponen.import') }}"
+                class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+                Import Komponen
+            </a>
             @endrole
         </div>
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 mb-6">
+        <div
+            class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 mb-6">
             <form method="GET" action="{{ route('rencana.komponen') }}"
                 class="flex flex-col gap-4 sm:flex-row sm:items-end">
                 <div class="flex-1">
-                    <label for="kode_rekening" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
+                    <label for="kode_rekening"
+                        class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                         Kode Rekening
                     </label>
                     <select id="kode_rekening" name="kode_rekening"
                         class="block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
                         <option value="">Semua kode rekening</option>
                         @foreach($koreks as $korek)
-                        <option value="{{ $korek->kode }}" @selected($kodeRekening === $korek->kode)>
+                        <option value="{{ $korek->kode }}" @selected($kodeRekening===$korek->kode)>
                             {{ $korek->singkat ?? '-' }}
                         </option>
                         @endforeach
@@ -51,10 +53,10 @@
                     </label>
                     <select id="per_page" name="per_page"
                         class="block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
-                        <option value="25" @selected($perPage === '25')>25 per halaman</option>
-                        <option value="50" @selected($perPage === '50')>50 per halaman</option>
-                        <option value="100" @selected($perPage === '100')>100 per halaman</option>
-                        <option value="all" @selected($perPage === 'all')>Semua komponen</option>
+                        <option value="25" @selected($perPage==='25' )>25 per halaman</option>
+                        <option value="50" @selected($perPage==='50' )>50 per halaman</option>
+                        <option value="100" @selected($perPage==='100' )>100 per halaman</option>
+                        <option value="all" @selected($perPage==='all' )>Semua komponen</option>
                     </select>
                 </div>
                 <div class="flex gap-2">
@@ -62,8 +64,7 @@
                         class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
                         Filter
                     </button>
-                    <button type="submit" formmethod="GET"
-                        formaction="{{ route('rencana.komponen.download_json') }}"
+                    <button type="submit" formmethod="GET" formaction="{{ route('rencana.komponen.download_json') }}"
                         class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
                         Download JSON Korek
                     </button>
@@ -75,7 +76,8 @@
             </form>
         </div>
 
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <div
+            class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
                     <thead class="bg-slate-50 dark:bg-slate-700/50">

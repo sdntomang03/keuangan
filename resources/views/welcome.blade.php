@@ -33,7 +33,7 @@
 
         <nav
             class="fixed top-0 w-full z-50 border-b border-slate-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-[#050505]/80 backdrop-blur-md relative">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex justify-between items-center h-16">
 
                     <div class="flex items-center gap-3">
@@ -108,7 +108,7 @@
         </nav>
 
         <main class="pt-32 pb-16 px-4 flex-grow">
-            <div class="max-w-7xl mx-auto">
+            <div class="max-w-screen-2xl mx-auto">
                 <div class="grid lg:grid-cols-12 gap-12 items-center">
 
                     <div class="lg:col-span-7 space-y-8">
@@ -238,7 +238,7 @@
         </main>
 
         <footer class="mt-auto py-12 border-t border-slate-200 dark:border-slate-800 w-full bg-white dark:bg-[#050505]">
-            <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="max-w-screen-2xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-6">
                 <div class="flex items-center gap-2 grayscale opacity-60">
                     <span class="font-black tracking-tighter text-xl italic">E-INSTANSI</span>
                     <span class="text-[10px] font-bold bg-slate-200 px-2 py-1 rounded">2026</span>

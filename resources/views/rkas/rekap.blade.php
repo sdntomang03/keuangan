@@ -23,7 +23,8 @@
     </x-slot>
 
     <div class="py-6 text-gray-900 dark:text-gray-100">
-        <form method="GET" action="{{ route('rkas.rekap') }}" class="flex flex-wrap items-center gap-2 mb-6 print:hidden">
+        <form method="GET" action="{{ route('rkas.rekap') }}"
+            class="flex flex-wrap items-center gap-2 mb-6 print:hidden">
             <label for="tw" class="text-sm font-bold text-gray-700 dark:text-gray-300">Periode:</label>
             <select name="tw" id="tw" onchange="this.form.submit()"
                 class="w-full sm:w-auto border-gray-300 dark:border-gray-600 dark:bg-gray-800 rounded-lg text-sm font-semibold text-gray-700 dark:text-gray-200 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
@@ -34,7 +35,7 @@
                 <option value="4" {{ $tw=='4' ? 'selected' : '' }}>Triwulan 4 (Okt-Des)</option>
             </select>
         </form>
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             {{-- 1. KARTU GRAND TOTAL --}}
             <div
@@ -70,9 +71,11 @@
             </div>
 
             {{-- 2. TABEL REKAP SNP --}}
-            <div class="mb-8 bg-white dark:bg-gray-800 shadow-sm rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div
+                class="mb-8 bg-white dark:bg-gray-800 shadow-sm rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/50">
-                    <h3 class="font-black text-blue-900 dark:text-blue-200 text-lg uppercase tracking-wider flex items-center">
+                    <h3
+                        class="font-black text-blue-900 dark:text-blue-200 text-lg uppercase tracking-wider flex items-center">
                         <svg class="w-5 h-5 mr-2 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2">
@@ -82,7 +85,8 @@
                     </h3>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="min-w-[640px] w-full border-collapse text-sm dark:[&_tbody_td]:text-gray-200 dark:[&_tfoot_td]:text-gray-100">
+                    <table
+                        class="min-w-[640px] w-full border-collapse text-sm dark:[&_tbody_td]:text-gray-200 dark:[&_tfoot_td]:text-gray-100">
                         <thead class="bg-gray-800 text-white uppercase tracking-wider text-[11px]">
                             <tr>
                                 <th class="px-5 py-3 text-center font-bold w-16 border-r border-gray-700">No</th>
@@ -145,9 +149,11 @@
             </div>
 
             {{-- 3. TABEL REKAP KEGIATAN --}}
-            <div class="mb-8 bg-white dark:bg-gray-800 shadow-sm rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div
+                class="mb-8 bg-white dark:bg-gray-800 shadow-sm rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/50">
-                    <h3 class="font-black text-indigo-900 dark:text-indigo-200 text-lg uppercase tracking-wider flex items-center">
+                    <h3
+                        class="font-black text-indigo-900 dark:text-indigo-200 text-lg uppercase tracking-wider flex items-center">
                         <svg class="w-5 h-5 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
@@ -157,7 +163,8 @@
                     </h3>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="min-w-[640px] w-full border-collapse text-sm dark:[&_tbody_td]:text-gray-200 dark:[&_tfoot_td]:text-gray-100">
+                    <table
+                        class="min-w-[640px] w-full border-collapse text-sm dark:[&_tbody_td]:text-gray-200 dark:[&_tfoot_td]:text-gray-100">
                         <thead class="bg-gray-800 text-white uppercase tracking-wider text-[11px]">
                             <tr>
                                 <th class="px-5 py-3 text-center font-bold w-16 border-r border-gray-700">No</th>
@@ -223,9 +230,11 @@
             </div>
 
             {{-- 4. TABEL REKAP KODE REKENING --}}
-            <div class="bg-white dark:bg-gray-800 shadow-sm rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div
+                class="bg-white dark:bg-gray-800 shadow-sm rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/50">
-                    <h3 class="font-black text-emerald-900 dark:text-emerald-200 text-lg uppercase tracking-wider flex items-center">
+                    <h3
+                        class="font-black text-emerald-900 dark:text-emerald-200 text-lg uppercase tracking-wider flex items-center">
                         <svg class="w-5 h-5 mr-2 text-emerald-500" fill="none" stroke="currentColor"
                             viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -236,7 +245,8 @@
                     </h3>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="min-w-[640px] w-full border-collapse text-sm dark:[&_tbody_td]:text-gray-200 dark:[&_tfoot_td]:text-gray-100">
+                    <table
+                        class="min-w-[640px] w-full border-collapse text-sm dark:[&_tbody_td]:text-gray-200 dark:[&_tfoot_td]:text-gray-100">
                         <thead class="bg-gray-800 text-white uppercase tracking-wider text-[11px]">
                             <tr>
                                 <th class="px-5 py-3 text-center font-bold w-16 border-r border-gray-700">No</th>
@@ -301,9 +311,11 @@
                 </div>
             </div>
             {{-- 5. TABEL REKAP KODE REKENING PER TRIWULAN (SETAHUN PENUH) --}}
-            <div class="mt-8 bg-white dark:bg-gray-800 shadow-sm rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden print:mt-8">
+            <div
+                class="mt-8 bg-white dark:bg-gray-800 shadow-sm rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden print:mt-8">
                 <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/50">
-                    <h3 class="font-black text-purple-900 dark:text-purple-200 text-lg uppercase tracking-wider flex items-center">
+                    <h3
+                        class="font-black text-purple-900 dark:text-purple-200 text-lg uppercase tracking-wider flex items-center">
                         <svg class="w-5 h-5 mr-2 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
@@ -313,7 +325,8 @@
                     </h3>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="min-w-[800px] w-full border-collapse text-sm dark:[&_tbody_td]:text-gray-200 dark:[&_tfoot_td]:text-gray-100">
+                    <table
+                        class="min-w-[800px] w-full border-collapse text-sm dark:[&_tbody_td]:text-gray-200 dark:[&_tfoot_td]:text-gray-100">
                         <thead class="bg-gray-800 text-white uppercase tracking-wider text-[11px]">
                             <tr>
                                 <th rowspan="2"
@@ -355,7 +368,8 @@
                                 <td class="px-3 py-3 text-right font-mono text-gray-600">
                                     {{ number_format($item->tw4 ?? 0, 0, ',', '.') }}
                                 </td>
-                                <td class="px-5 py-3 text-right font-mono font-bold text-gray-900 dark:text-white bg-gray-50/50 dark:bg-gray-700">
+                                <td
+                                    class="px-5 py-3 text-right font-mono font-bold text-gray-900 dark:text-white bg-gray-50/50 dark:bg-gray-700">
                                     {{ number_format($item->total_anggaran ?? 0, 0, ',', '.') }}
                                 </td>
                             </tr>
