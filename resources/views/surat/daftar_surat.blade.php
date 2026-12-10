@@ -25,7 +25,7 @@
 
                     {{-- BAGIAN KIRI: Filter (Label & Select) --}}
                     <div class="flex items-center gap-2">
-                        <label class="whitespace-nowrap text-xs font-bold text-gray-500 uppercase tracking-wider">
+                        <label class="whitespace-nowrap text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                             Filter:
                         </label>
 
@@ -59,7 +59,7 @@
                         {{-- Tombol Reset --}}
                         @if(request('kode_rekening') || request('tw') != Auth::user()->sekolah->triwulan_aktif)
                         <a href="{{ route('surat.daftar') }}"
-                            class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-3 py-2 rounded-lg text-sm font-bold shadow-sm transition flex items-center justify-center"
+                            class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-3 py-2 rounded-lg text-sm font-bold shadow-sm transition flex items-center justify-center"
                             title="Reset Filter">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -70,7 +70,7 @@
                     </div>
 
                     {{-- BAGIAN KANAN: Kumpulan Tombol Aksi --}}
-                    <div class="flex items-center gap-1.5 shrink-0 pl-3 border-l border-gray-200">
+                    <div class="flex items-center gap-1.5 shrink-0 pl-3 border-l border-gray-200 dark:border-gray-700">
 
                         {{-- Tombol Rekap Surat --}}
                         <a href="{{ route('surat.index_semua') }}" target="_blank"
@@ -144,7 +144,7 @@
             </div>
 
             @if(session('success') || session('error') || $errors->any())
-            <div class="mb-6 rounded-xl border p-4 text-sm font-bold {{ session('error') || $errors->any() ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700' }}">
+            <div class="mb-6 rounded-xl border p-4 text-sm font-bold {{ session('error') || $errors->any() ? 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200' : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-200' }}">
                 @if(session('success'))
                 <p>{{ session('success') }}</p>
                 @endif
@@ -161,7 +161,7 @@
             <div
                 class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-2xl border border-gray-200 dark:border-gray-700">
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm text-gray-700 dark:text-gray-300">
                         <thead
                             class="bg-gray-100 dark:bg-gray-900/50 text-gray-600 dark:text-gray-400 uppercase text-[10px] font-bold tracking-widest">
                             <tr>
@@ -177,14 +177,14 @@
                             @forelse($listBelanja as $belanja)
 
                             <tr class="hover:bg-indigo-50/50 dark:hover:bg-gray-700/50 transition duration-150 group">
-                                <td class="px-6 py-4 whitespace-nowrap text-gray-500 font-mono">{{ $loop->iteration }}
+                                <td class="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400 font-mono">{{ $loop->iteration }}
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-gray-500 font-mono">
+                                <td class="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400 font-mono">
                                     {{ \Carbon\Carbon::parse($belanja->tanggal)->format('d M Y') }}
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="font-bold text-gray-900 dark:text-gray-100">{{ $belanja->uraian }}</div>
-                                    <div class="text-[10px] text-gray-400">Rekanan: {{ $belanja->rekanan->nama_rekanan
+                                    <div class="text-[10px] text-gray-400 dark:text-gray-500">Rekanan: {{ $belanja->rekanan->nama_rekanan
                                         ?? '-' }}
                                     </div>
                                 </td>
@@ -210,7 +210,7 @@
                                     @if($isTanpaSurat)
                                     {{-- KONDISI KHUSUS: Internet, Telepon, Listrik (Tombol Mati / Abu-abu) --}}
                                     <span
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-gray-200 text-gray-500 border border-gray-300 rounded-md text-xs font-bold cursor-not-allowed shadow-sm">
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-md text-xs font-bold cursor-not-allowed shadow-sm">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636">
@@ -257,7 +257,7 @@
                                     <div class="mt-2">
                                         @if($belanja->fotos->isNotEmpty())
                                         <a href="{{ route('belanja.cetak_foto', $belanja->id) }}" target="_blank"
-                                            class="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 shadow-sm transition-colors hover:bg-indigo-100"
+                                            class="inline-flex items-center gap-1 rounded-md border border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-900 px-3 py-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-200 shadow-sm transition-colors hover:bg-indigo-100 dark:hover:bg-indigo-800"
                                             title="Download dokumentasi foto SPJ">
                                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -268,7 +268,7 @@
                                         </a>
                                         @else
                                         <span aria-disabled="true" title="Belum ada dokumentasi foto SPJ"
-                                            class="inline-flex cursor-not-allowed items-center gap-1 rounded-md border border-gray-200 bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-400">
+                                            class="inline-flex cursor-not-allowed items-center gap-1 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-700 px-3 py-1.5 text-xs font-bold text-gray-400 dark:text-gray-300">
                                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-3 3m0 0l-3-3m3 3V4">
@@ -289,10 +289,10 @@
                                             d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
                                         </path>
                                     </svg>
-                                    <p class="text-sm font-bold text-gray-500">Tidak ada data belanja yang ditemukan.
+                                    <p class="text-sm font-bold text-gray-500 dark:text-gray-400">Tidak ada data belanja yang ditemukan.
                                     </p>
                                     @if(request('kode_rekening'))
-                                    <p class="text-xs text-gray-400 mt-1">Coba pilih kode rekening lain atau reset
+                                    <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Coba pilih kode rekening lain atau reset
                                         filter.</p>
                                     @endif
                                 </td>

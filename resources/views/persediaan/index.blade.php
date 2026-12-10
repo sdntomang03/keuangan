@@ -62,16 +62,16 @@
 
     <x-slot name="header">
         <div class="flex justify-between items-center no-print">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+            <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
                 Laporan Persediaan Barang — <span class="text-emerald-600 font-black tracking-tighter">TW {{
                     $triwulanAktif }}</span>
             </h2>
             <button onclick="window.print()"
-                class="bg-white border px-4 py-2 rounded-lg text-xs font-bold uppercase shadow-sm hover:bg-gray-50 transition-all">Cetak</button>
+                class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-4 py-2 rounded-lg text-xs font-bold uppercase shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-all">Cetak</button>
         </div>
     </x-slot>
 
-    <div class="py-8 bg-gray-50">
+    <div class="py-8 bg-gray-50 document-dark-mode">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
             <div class="mb-6 no-print">
@@ -192,7 +192,7 @@
                         </tr>
                         @endforelse
                     </tbody>
-                    <tfoot class="bg-emerald-900 text-slate-600 font-bold uppercase tracking-widest print:bg-gray-800">
+                    <tfoot class="bg-emerald-900 text-white font-bold uppercase tracking-widest print:bg-gray-800">
                         <tr>
                             <td colspan="6" class="px-6 py-5 text-right text-xs uppercase">Total Akumulasi
                             </td>

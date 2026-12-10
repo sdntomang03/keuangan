@@ -1,11 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-black text-xl text-gray-800 leading-tight uppercase tracking-widest">
+        <h2 class="font-black text-xl text-gray-800 dark:text-gray-200 leading-tight uppercase tracking-widest">
             Cetak Cover LPJ (Kertas Biru)
         </h2>
     </x-slot>
 
-    <div class="py-8">
+    <div class="py-8 document-dark-mode">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
             <form action="{{ route('surat.cover_lpj.generate') }}" method="POST" enctype="multipart/form-data">
                 @csrf

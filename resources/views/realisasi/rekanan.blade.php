@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex flex-col md:flex-row justify-between items-center gap-4 print:hidden">
             {{-- Judul di Website --}}
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+            <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
                 {{ __('Laporan Realisasi Per Rekanan') }}
             </h2>
 
@@ -41,7 +41,7 @@
         </div>
     </x-slot>
 
-    <div class="py-12">
+    <div class="py-12 document-dark-mode">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
 
