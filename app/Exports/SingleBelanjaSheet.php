@@ -51,12 +51,12 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
     {
         return [
             ['URAIAN RINCIAN BELANJA (URK)'],
-            ['', 'Nomor Bukti', ': '.$this->belanja->no_bukti],
-            ['', 'Tanggal', ': '.Carbon::parse($this->belanja->tanggal)->translatedFormat('d F Y')],
-            ['', 'Rekanan', ': '.($this->belanja->rekanan->nama_rekanan ?? '-')],
-            ['', 'Kode Rekening', ': '.($this->belanja->korek->ket ?? '-')],
-            ['', 'Keterangan', ': '.($this->belanja->uraian ?? '-')],
-            ['', 'Sumber Dana', ': '.$this->sumberDana],
+            ['', 'Nomor Bukti', $this->belanja->no_bukti],
+            ['', 'Tanggal', Carbon::parse($this->belanja->tanggal)->translatedFormat('d F Y')],
+            ['', 'Rekanan', $this->belanja->rekanan->nama_rekanan ?? '-'],
+            ['', 'Kode Rekening', $this->belanja->korek->ket ?? '-'],
+            ['', 'Keterangan', $this->belanja->uraian ?? '-'],
+            ['', 'Sumber Dana', $this->sumberDana],
             [],
             [],
             ['NO', 'KOMPONEN', 'SPESIFIKASI', 'QTY', 'SATUAN', 'HARGA SATUAN', 'TOTAL HARGA', 'HARGA PENAWARAN'],
@@ -120,6 +120,13 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
                 $noRekening = $rekanan->nomor_rekening ?? $rekanan->no_rekening ?? '-';
                 $npwp = $rekanan->npwp ?? '-';
 
+                $sheet->setCellValueExplicit('C2', (string) $this->belanja->no_bukti, DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('C3', Carbon::parse($this->belanja->tanggal)->translatedFormat('d F Y'), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('C4', (string) ($rekanan->nama_rekanan ?? '-'), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('C5', (string) ($this->belanja->korek->ket ?? '-'), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('C6', (string) ($this->belanja->uraian ?? '-'), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('C7', (string) $this->sumberDana, DataType::TYPE_STRING);
+
                 // B. SET LABEL (KOLOM G)
                 $sheet->setCellValue('G2', 'Nama Bank :');
                 $sheet->setCellValue('G3', 'No. Rekening :');
@@ -151,6 +158,7 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
                 ]);
 
                 $sheet->getStyle('B2:C7')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+                $sheet->getStyle('B2:B7')->getNumberFormat()->setFormatCode('@ * ":"');
 
                 // --- 3. FOOTER KALKULASI ---
 
