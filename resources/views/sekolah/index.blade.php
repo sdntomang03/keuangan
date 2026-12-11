@@ -275,8 +275,8 @@
                     </div>
                 </div>
 
-                <div class="grid w-full grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
-                    <div class="col-span-1 md:col-span-2 xl:col-span-3">
+                <div class="grid w-full grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+                    <div class="col-span-1 md:col-span-3">
                         <div
                             class="flex flex-col sm:flex-row sm:items-center gap-3 w-full rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-indigo-950/40 px-5 py-4 text-sm text-indigo-900 dark:text-indigo-200">
                             <span class="w-10 h-10 shrink-0 rounded-xl bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
