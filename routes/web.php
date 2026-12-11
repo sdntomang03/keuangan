@@ -29,6 +29,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RealisasiController;
 use App\Http\Controllers\RekananController;
 use App\Http\Controllers\RkasController;
+use App\Http\Controllers\SchoolPriceRoundingController;
 use App\Http\Controllers\SekolahController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StsController;
@@ -222,6 +223,9 @@ Route::middleware(['permission:kelola-anggaran'])->group(function () {
 
     // Profil Sekolah
     Route::get('/settings', [SekolahController::class, 'index'])->name('sekolah.index');
+    Route::get('/settings/pembulatan', [SchoolPriceRoundingController::class, 'edit'])->name('sekolah.pembulatan');
+    Route::put('/settings/pembulatan', [SchoolPriceRoundingController::class, 'update'])->name('sekolah.pembulatan.update');
+    Route::delete('/settings/pembulatan', [SchoolPriceRoundingController::class, 'destroy'])->name('sekolah.pembulatan.destroy');
     Route::get('/settings/pejabat/{anggaran}', [SekolahController::class, 'pejabatByAnggaran'])->name('sekolah.pejabat');
     Route::post('/settings', [SekolahController::class, 'store'])->name('sekolah.store');
 

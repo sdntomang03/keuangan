@@ -199,7 +199,7 @@
                                     <th class="px-6 py-4 text-right w-44">
                                         <div class="flex items-center justify-end gap-2">
                                             <span>Harga Satuan</span>
-                                            <button type="button" @click="roundAllPricesDown()"
+                                            <button type="button" @click="roundAllPrices()"
                                                 x-show="items.length > 0" title="Bulatkan semua harga"
                                                 class="bg-green-500 hover:bg-green-400 text-white p-1 rounded transition-all shadow-sm active:scale-90 duration-300">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none"
@@ -297,8 +297,8 @@
                                                         class="w-full pl-8 pr-3 py-1.5 border-gray-200 rounded-lg text-right text-sm font-bold focus:ring-blue-500 shadow-sm">
                                                 </div>
 
-                                                <button type="button" @click="roundDownThousand(item)"
-                                                    x-show="item.harga_satuan >= 1000" title="Bulatkan ke ribuan bawah"
+                                                <button type="button" @click="roundItem(index)"
+                                                    title="Bulatkan sesuai aturan sekolah"
                                                     class="absolute right-1 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-all duration-300 active:rotate-180">
                                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5"
                                                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -435,6 +435,7 @@
             items: @json(old('items')) || [],
             pajaks: @json(old('pajaks')) || [],
             masterPajaks: @json($listPajak),
+            roundingConfig: @json($roundingConfig),
 
             // Variabel hitung
             totalHargaBersih: 0, totalPenambah: 0, totalBruto: 0, totalPajak: 0, totalTransfer: 0,
@@ -537,18 +538,21 @@ this.selectedKeterangan = 'ALL';
 
             // Tambahkan fungsi helper ini di dalam methods Anda
 calculateRounding(harga) {
-    let nilai = parseFloat(harga);
+    const nilai = Number(harga);
+    if (!Number.isFinite(nilai) || nilai < 0) return harga;
 
-    if (nilai < 1000) {
-        // Harga di bawah 1.000 dibulatkan ke bawah ratusan terdekat
-        return Math.floor(nilai / 100) * 100;
-    } else if (nilai < 100000) {
-        // Harga 1.000 - 99.999 dibulatkan ke bawah ribuan terdekat
-        return Math.floor(nilai / 1000) * 1000;
-    } else {
-        // Harga 100.000 ke atas dibulatkan ke bawah kelipatan 10.000
-        return Math.floor(nilai / 10000) * 10000;
-    }
+    const rule = this.roundingConfig.rules.find(item =>
+        nilai >= Number(item.min_price) &&
+        (item.max_price === null || nilai <= Number(item.max_price))
+    );
+    const rounding = rule || this.roundingConfig.fallback;
+    const increment = Number(rounding.increment);
+    if (!Number.isFinite(increment) || increment <= 0) return nilai;
+
+    const units = nilai / increment;
+    if (rounding.method === 'ceil') return Math.ceil(units) * increment;
+    if (rounding.method === 'nearest') return Math.round(units) * increment;
+    return Math.floor(units) * increment;
 },
 
 // Fungsi Sinkronisasi Nama Komponen dari Riwayat Terakhir untuk SEMUA item
@@ -596,11 +600,10 @@ async syncAllWithHistory() {
     }
 },
 
-roundAllPricesDown() {
-    if (confirm('Bulatkan semua harga satuan sesuai ketentuan (Ratusan/Ribuan/Lima Puluh Ribuan)?')) {
+roundAllPrices() {
+    if (confirm('Bulatkan semua harga satuan sesuai aturan sekolah?')) {
         this.items.forEach(item => {
             if (item.harga_satuan) {
-                // Panggil fungsi helper
                 item.harga_satuan = this.calculateRounding(item.harga_satuan);
             }
         });
@@ -608,9 +611,9 @@ roundAllPricesDown() {
     }
 },
 
-roundDownThousand(item) {
-    if (item.harga_satuan) {
-        // Panggil fungsi helper
+roundItem(index) {
+    const item = this.items[index];
+    if (item && item.harga_satuan) {
         item.harga_satuan = this.calculateRounding(item.harga_satuan);
         this.calculateTotal();
     }

@@ -13,6 +13,7 @@ use App\Models\Rkas;
 use App\Models\Sekolah;
 use App\Services\BelanjaService;
 use App\Services\BkuDescriptionService;
+use App\Services\SchoolPriceRoundingService;
 use App\Traits\FinancialContextTrait;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -25,11 +26,16 @@ class BelanjaController extends Controller
 
     protected BelanjaService $belanjaService;
     protected BkuDescriptionService $bkuDescriptions;
+    protected SchoolPriceRoundingService $roundingService;
 
-    public function __construct(BelanjaService $belanjaService, BkuDescriptionService $bkuDescriptions)
-    {
+    public function __construct(
+        BelanjaService $belanjaService,
+        BkuDescriptionService $bkuDescriptions,
+        SchoolPriceRoundingService $roundingService
+    ) {
         $this->belanjaService = $belanjaService;
         $this->bkuDescriptions = $bkuDescriptions;
+        $this->roundingService = $roundingService;
     }
 
     public function create(Request $request)
@@ -49,6 +55,7 @@ class BelanjaController extends Controller
         // 2. Ambil Data Sekolah Aktif
         // Mengasumsikan User model memiliki relasi 'sekolah' atau menggunakan sekolah_id
         $sekolah = Sekolah::find($user->sekolah_id);
+        $roundingConfig = $this->roundingService->forAnggaran($sekolah->id, $anggaran);
 
         $rekanans = Rekanan::where('sekolah_id', $sekolah->id)
             ->orderBy('nama_rekanan', 'asc')
@@ -66,7 +73,14 @@ class BelanjaController extends Controller
             ->get();
 
         // Kirim $sekolah dan $anggaran ke view
-        return view('belanja.create', compact('rekanans', 'listKegiatan', 'listPajak', 'anggaran', 'sekolah'));
+        return view('belanja.create', compact(
+            'rekanans',
+            'listKegiatan',
+            'listPajak',
+            'anggaran',
+            'sekolah',
+            'roundingConfig'
+        ));
     }
 
     public function getRekening(Request $request)
@@ -373,6 +387,7 @@ class BelanjaController extends Controller
 
         // 3. Ambil data anggaran terkait
         $anggaran = Anggaran::find($belanja->anggaran_id);
+        $roundingConfig = $this->roundingService->forAnggaran($sekolah->id, $anggaran);
 
         // 4. Siapkan data items dan pajaks untuk Alpine.js
         $items = $belanja->rincis->map(function ($item) {
@@ -410,7 +425,8 @@ class BelanjaController extends Controller
             'pajaks',
             'listPajak',
             'rekanans',
-            'kegiatan'
+            'kegiatan',
+            'roundingConfig'
         ));
     }
 

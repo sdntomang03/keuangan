@@ -183,8 +183,8 @@
                         <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
                             <div class="p-4 bg-gray-800 text-white flex justify-between items-center">
                                 <h3 class="text-xs font-bold uppercase tracking-widest">Rincian Komponen</h3>
-                                <span class="text-[10px] bg-white/20 px-3 py-1 rounded-full italic"><button
-                                        type="button" @click="roundAllPricesDown()"
+                                <span class="text-[10px] bg-white/20 px-3 py-1 rounded-full italic">                                <button
+                                        type="button" @click="roundAllPrices()"
                                         class="text-[10px] bg-amber-500 hover:bg-amber-400 text-white px-4 py-1.5 rounded-full font-black transition shadow-lg flex items-center gap-2 uppercase tracking-tighter">
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
@@ -361,6 +361,7 @@
                 items: @json($items),
                 pajaks: @json($pajaks),
                 masterPajaks: @json($listPajak),
+                roundingConfig: @json($roundingConfig),
                 uraian: @json(old('uraian', $belanja->uraian)),
                 namaRekanan: @json($belanja->rekanan->nama_rekanan ?? ''),
                 tw: @json($belanja->tw),
@@ -413,18 +414,21 @@
 
                             // Tambahkan fungsi helper ini di dalam methods Anda
 calculateRounding(harga) {
-    let nilai = parseFloat(harga);
+    const nilai = Number(harga);
+    if (!Number.isFinite(nilai) || nilai < 0) return harga;
 
-    if (nilai < 1000) {
-        // Harga di bawah 1.000 dibulatkan ke bawah ratusan terdekat
-        return Math.floor(nilai / 100) * 100;
-    } else if (nilai < 100000) {
-        // Harga 1.000 - 99.999 dibulatkan ke bawah ribuan terdekat
-        return Math.floor(nilai / 1000) * 1000;
-    } else {
-        // Harga 100.000 ke atas dibulatkan ke bawah kelipatan 10.000
-        return Math.floor(nilai / 10000) * 10000;
-    }
+    const rule = this.roundingConfig.rules.find(item =>
+        nilai >= Number(item.min_price) &&
+        (item.max_price === null || nilai <= Number(item.max_price))
+    );
+    const rounding = rule || this.roundingConfig.fallback;
+    const increment = Number(rounding.increment);
+    if (!Number.isFinite(increment) || increment <= 0) return nilai;
+
+    const units = nilai / increment;
+    if (rounding.method === 'ceil') return Math.ceil(units) * increment;
+    if (rounding.method === 'nearest') return Math.round(units) * increment;
+    return Math.floor(units) * increment;
 },
 
 roundItem(index) {
@@ -441,11 +445,10 @@ roundItem(index) {
     }
 },
 
-roundAllPricesDown() {
-    if (confirm('Apakah anda yakin akan membulatkan semua harga?')) {
+roundAllPrices() {
+    if (confirm('Bulatkan semua harga sesuai aturan sekolah?')) {
         this.items.forEach(item => {
             if (item.harga_satuan) {
-                // Panggil fungsi helper
                 item.harga_satuan = this.calculateRounding(item.harga_satuan);
             }
         });
