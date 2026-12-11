@@ -51,12 +51,12 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
     {
         return [
             ['URAIAN RINCIAN BELANJA (URK)'],
-            ['Nomor Bukti : '.$this->belanja->no_bukti],
-            ['Tanggal : '.Carbon::parse($this->belanja->tanggal)->translatedFormat('d F Y')],
-            ['Rekanan : '.$this->belanja->rekanan->nama_rekanan ?? '-'],
-            ['Kode Rekening : '.$this->belanja->korek->ket ?? '-'],
-            ['Keterangan : '.$this->belanja->uraian ?? '-'],
-            ['Sumber Dana : '.$this->sumberDana],
+            ['', 'Nomor Bukti', ': '.$this->belanja->no_bukti],
+            ['', 'Tanggal', ': '.Carbon::parse($this->belanja->tanggal)->translatedFormat('d F Y')],
+            ['', 'Rekanan', ': '.($this->belanja->rekanan->nama_rekanan ?? '-')],
+            ['', 'Kode Rekening', ': '.($this->belanja->korek->ket ?? '-')],
+            ['', 'Keterangan', ': '.($this->belanja->uraian ?? '-')],
+            ['', 'Sumber Dana', ': '.$this->sumberDana],
             [],
             [],
             ['NO', 'KOMPONEN', 'SPESIFIKASI', 'QTY', 'SATUAN', 'HARGA SATUAN', 'TOTAL HARGA', 'HARGA PENAWARAN'],
@@ -120,26 +120,26 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
                 $noRekening = $rekanan->nomor_rekening ?? $rekanan->no_rekening ?? '-';
                 $npwp = $rekanan->npwp ?? '-';
 
-                // B. SET LABEL (KOLOM E)
-                $sheet->setCellValue('E2', 'Nama Bank :');
-                $sheet->setCellValue('E3', 'No. Rekening :');
-                $sheet->setCellValue('E4', 'NPWP :');
+                // B. SET LABEL (KOLOM G)
+                $sheet->setCellValue('G2', 'Nama Bank :');
+                $sheet->setCellValue('G3', 'No. Rekening :');
+                $sheet->setCellValue('G4', 'NPWP :');
 
-                // C. SET DATA SEBAGAI STRING (KOLOM F)
+                // C. SET DATA SEBAGAI STRING (KOLOM H)
                 // Menggunakan setCellValueExplicit agar Excel membacanya sebagai Teks (cegah 0 di depan hilang/ubah jadi e+...)
-                $sheet->setCellValueExplicit('F2', $namaBank, DataType::TYPE_STRING);
-                $sheet->setCellValueExplicit('F3', $noRekening, DataType::TYPE_STRING);
-                $sheet->setCellValueExplicit('F4', $npwp, DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('H2', $namaBank, DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('H3', $noRekening, DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('H4', $npwp, DataType::TYPE_STRING);
 
                 // D. ATUR ALIGNMENT
-                // Kolom E (Label) -> Rata Kanan
-                $sheet->getStyle('E2:E4')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                // Kolom G (Label) -> Rata Kanan
+                $sheet->getStyle('G2:G4')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
 
-                // Kolom F (Data) -> Rata Kiri
-                $sheet->getStyle('F2:F4')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+                // Kolom H (Data) -> Rata Kiri
+                $sheet->getStyle('H2:H4')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
 
                 // E. ATUR WARNA BACKGROUND (KUNING) & BORDER
-                $sheet->getStyle('E2:F4')->applyFromArray([
+                $sheet->getStyle('G2:H4')->applyFromArray([
                     'fill' => [
                         'fillType' => Fill::FILL_SOLID,
                         'startColor' => ['rgb' => 'FFFF00'], // Kode Warna Kuning
@@ -149,6 +149,8 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
                         'allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN],
                     ],
                 ]);
+
+                $sheet->getStyle('B2:C7')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
 
                 // --- 3. FOOTER KALKULASI ---
 
