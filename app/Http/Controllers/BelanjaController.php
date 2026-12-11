@@ -25,7 +25,9 @@ class BelanjaController extends Controller
     use FinancialContextTrait;
 
     protected BelanjaService $belanjaService;
+
     protected BkuDescriptionService $bkuDescriptions;
+
     protected SchoolPriceRoundingService $roundingService;
 
     public function __construct(
@@ -61,10 +63,15 @@ class BelanjaController extends Controller
             ->orderBy('nama_rekanan', 'asc')
             ->get();
 
-        // 3. Ambil list kegiatan berdasarkan ID Anggaran Aktif
+        // 3. Tampilkan kegiatan yang memiliki pagu komponen pada triwulan aktif
+        $bulanAktif = $this->getBulanDariTw($sekolah->triwulan_aktif);
         $listKegiatan = DB::table('rkas')
+            ->join('akb_rincis', 'rkas.idblrinci', '=', 'akb_rincis.idblrinci')
             ->leftJoin('kegiatans', 'rkas.idbl', '=', 'kegiatans.idbl')
             ->where('rkas.anggaran_id', $anggaran->id)
+            ->where('akb_rincis.anggaran_id', $anggaran->id)
+            ->whereIn('akb_rincis.bulan', $bulanAktif)
+            ->where('akb_rincis.nominal', '>', 0)
             ->select(
                 'rkas.idbl',
                 DB::raw('COALESCE(kegiatans.namagiat, rkas.giatsubteks) as namagiat')
