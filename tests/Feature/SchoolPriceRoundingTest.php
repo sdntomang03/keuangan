@@ -7,12 +7,23 @@ use App\Models\User;
 use App\Services\SchoolPriceRoundingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class SchoolPriceRoundingTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_migration_repairs_a_missing_index_after_partial_table_creation(): void
+    {
+        DB::statement('DROP INDEX rounding_range_parent_min_idx');
+
+        $migration = require database_path('migrations/2026_12_11_000001_create_school_price_roundings_tables.php');
+        $migration->up();
+
+        $this->assertTrue(Schema::hasIndex('school_price_rounding_ranges', 'rounding_range_parent_min_idx'));
+    }
 
     public function test_budget_type_override_precedes_shared_rules_and_other_years_use_defaults(): void
     {
