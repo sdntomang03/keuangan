@@ -1,7 +1,7 @@
 <x-app-layout>
     @if ($errors->any())
     <div x-data="{ show: true }" x-show="show" x-transition.duration.300ms
-        class="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-r-xl shadow-sm relative">
+        class="bg-red-50 dark:bg-red-950/40 border-l-4 border-red-500 dark:border-red-400 p-4 mb-6 rounded-r-xl shadow-sm relative">
 
         <div class="flex justify-between items-start">
             {{-- KIRI: Icon & Pesan Error --}}
@@ -14,10 +14,10 @@
                     </svg>
                 </div>
                 <div class="ml-3">
-                    <h3 class="text-sm font-bold text-red-800 uppercase tracking-wide">
+                    <h3 class="text-sm font-bold text-red-800 dark:text-red-200 uppercase tracking-wide">
                         Terdapat Kesalahan Input
                     </h3>
-                    <div class="mt-2 text-sm text-red-700">
+                    <div class="mt-2 text-sm text-red-700 dark:text-red-300">
                         <ul class="list-disc pl-5 space-y-1">
                             @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -30,7 +30,7 @@
             {{-- KANAN: Tombol Close --}}
             <div class="ml-4 flex-shrink-0 flex">
                 <button @click="show = false" type="button"
-                    class="bg-red-50 rounded-md inline-flex text-red-500 hover:text-red-800 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors">
+                    class="bg-red-50 dark:bg-red-900/40 rounded-md inline-flex text-red-500 dark:text-red-300 hover:text-red-800 dark:hover:text-white hover:bg-red-100 dark:hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-gray-900 focus:ring-red-500 transition-colors">
                     <span class="sr-only">Close</span>
                     <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
                         aria-hidden="true">
@@ -43,7 +43,7 @@
         </div>
     </div>
     @endif
-    <div class="py-12 bg-gray-50 min-h-screen" x-data="belanjaForm()" x-init="init()">
+    <div class="py-12 bg-gray-50 dark:bg-gray-950 min-h-screen" x-data="belanjaForm()" x-init="init()">
         <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
 
             <div
@@ -76,14 +76,14 @@
                 @csrf
 
                 <div
-                    class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 grid grid-cols-1 md:grid-cols-3 gap-6">
+                    class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 grid grid-cols-1 md:grid-cols-3 gap-6">
 
                     <div class="space-y-4">
-                        <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">Detail Nota</label>
-                        <input type="date" name="tanggal" class="w-full rounded-xl border-gray-200 focus:ring-blue-500"
+                        <label class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Detail Nota</label>
+                        <input type="date" name="tanggal" class="w-full rounded-xl border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-blue-500"
                             value="{{ old('tanggal') }}" required>
                         <input type="text" name="no_bukti" placeholder="Nomor Bukti"
-                            class="w-full rounded-xl border-gray-200" value="{{ old('no_bukti') }}" required>
+                            class="w-full rounded-xl border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500" value="{{ old('no_bukti') }}" required>
                     </div>
 
                     <div x-data="rekananDropdown({
@@ -91,10 +91,10 @@
                             initialName: '{{ $rekanans->where('id', old('rekanan_id'))->first()->nama_rekanan ?? '' }}'
                         })" class="relative">
 
-                        <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">Penerima / Toko</label>
+                        <label class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Penerima / Toko</label>
 
                         <div @click="open = !open"
-                            class="cursor-pointer border border-gray-200 rounded-xl p-2 mt-4 bg-white text-sm flex justify-between items-center">
+                            class="cursor-pointer border border-gray-200 dark:border-gray-600 rounded-xl p-2 mt-4 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 flex justify-between items-center">
                             <span x-text="selectedName ? selectedName : 'Pilih Rekanan...'"></span>
                             <input type="hidden" name="rekanan_id" :value="selectedId">
                             <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -104,25 +104,25 @@
                         </div>
 
                         <div x-show="open" @click.away="open = false" x-cloak
-                            class="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-y-auto p-2">
+                            class="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg max-h-60 overflow-y-auto p-2">
 
                             <input type="text" x-model="search" @input.debounce.500ms="fetchData()"
                                 placeholder="Cari..."
-                                class="w-full mb-2 border-gray-100 rounded-lg text-sm focus:ring-indigo-500">
+                                class="w-full mb-2 border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-indigo-500">
 
-                            <div x-show="isLoading" class="p-2 text-xs text-blue-500 text-center font-bold">
+                            <div x-show="isLoading" class="p-2 text-xs text-blue-500 dark:text-blue-300 text-center font-bold">
                                 Mencari data...
                             </div>
 
                             <template x-for="r in rekanans" :key="r.id">
                                 <div @click="selectRekanan(r)"
-                                    class="p-2 hover:bg-indigo-50 cursor-pointer rounded-lg text-sm">
+                                    class="p-2 text-gray-700 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-gray-700 cursor-pointer rounded-lg text-sm">
                                     <span x-text="r.nama_rekanan"></span>
                                 </div>
                             </template>
 
                             <div x-show="rekanans.length === 0 && !isLoading"
-                                class="p-2 text-xs text-gray-400 text-center">
+                                class="p-2 text-xs text-gray-400 dark:text-gray-500 text-center">
                                 Tidak ditemukan
                             </div>
                         </div>
@@ -130,29 +130,29 @@
                         <div class="mt-4">
                             <input type="text" name="rincian" value="{{ old('rincian') }}"
                                 placeholder="Input Rincian (Opsional)"
-                                class="w-full rounded-xl border-gray-200 mt-2 text-sm focus:ring-blue-500 placeholder-gray-400">
+                                class="w-full rounded-xl border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 mt-2 text-sm focus:ring-blue-500 placeholder-gray-400 dark:placeholder-gray-500">
                         </div>
 
                     </div>
 
-                    <div class="space-y-4 border-l border-gray-100 md:pl-4">
-                        <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">Uraian Transaksi</label>
+                    <div class="space-y-4 border-l border-gray-100 dark:border-gray-700 md:pl-4">
+                        <label class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Uraian Transaksi</label>
                         <textarea name="uraian" rows="5"
-                            class="w-full rounded-xl border-gray-200 text-sm focus:ring-blue-500"
+                            class="w-full rounded-xl border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-blue-500"
                             required>{{ old('uraian') }}</textarea>
                     </div>
 
                 </div>
 
-                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                    <div class="p-6 bg-gray-50/80 border-b border-gray-200 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                    <div class="p-6 bg-gray-50/80 dark:bg-gray-900/70 border-b border-gray-200 dark:border-gray-700 grid grid-cols-1 md:grid-cols-3 gap-6">
 
                         {{-- 1. KEGIATAN --}}
                         <div>
-                            <label class="text-[11px] font-bold text-gray-500 uppercase block mb-2 tracking-widest">1.
+                            <label class="text-[11px] font-bold text-gray-600 dark:text-gray-300 uppercase block mb-2 tracking-widest">1.
                                 Pilih Kegiatan</label>
                             <select x-model="selectedIdbl" @change="fetchRekening()"
-                                class="w-full rounded-xl border-gray-200 text-sm">
+                                class="w-full rounded-xl border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm">
                                 <option value="">-- Cari Kegiatan --</option>
                                 @foreach ($listKegiatan as $k)
                                 <option value="{{ $k->idbl }}">{{ $k->namagiat }}</option>
@@ -162,10 +162,10 @@
 
                         {{-- 2. REKENING --}}
                         <div>
-                            <label class="text-[11px] font-bold text-gray-500 uppercase block mb-2 tracking-widest">2.
+                            <label class="text-[11px] font-bold text-gray-600 dark:text-gray-300 uppercase block mb-2 tracking-widest">2.
                                 Pilih Kode Akun</label>
                             <select x-model="selectedRekening" @change="fetchKeterangan()" :disabled="!rekenings.length"
-                                class="w-full rounded-xl border-gray-200 text-sm">
+                                class="w-full rounded-xl border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm">
                                 <option value="">-- Pilih Rekening --</option>
                                 <template x-for="rek in rekenings" :key="rek.koderekening">
                                     <option :value="rek.koderekening"
@@ -176,12 +176,12 @@
 
                         {{-- 3. KETERANGAN (BARU) --}}
                         <div>
-                            <label class="text-[11px] font-bold text-gray-500 uppercase block mb-2 tracking-widest">3.
+                            <label class="text-[11px] font-bold text-gray-600 dark:text-gray-300 uppercase block mb-2 tracking-widest">3.
                                 Pilih Keterangan</label>
                             <select x-model="selectedKeterangan" @change="fetchKomponen()"
-                                :disabled="!keterangans.length" class="w-full rounded-xl border-gray-200 text-sm">
+                                :disabled="!keterangans.length" class="w-full rounded-xl border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm">
                                 <option value="">-- Pilih Detail --</option>
-                                <option value="ALL" class="font-bold text-blue-600">-- TAMPILKAN SEMUA --</option>
+                                <option value="ALL" class="font-bold text-blue-600 dark:text-blue-300">-- TAMPILKAN SEMUA --</option>
                                 <template x-for="ket in keterangans" :key="ket.keterangan">
                                     <option :value="ket.keterangan" x-text="ket.keterangan"></option>
                                 </template>
@@ -227,15 +227,15 @@
                                     <th class="px-6 py-4 text-center w-16"></th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-100 bg-white">
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-800">
                                 <template x-for="(item, index) in items" :key="index">
                                     <tr
-                                        class="hover:bg-emerald-50 hover:ring-1 hover:ring-inset hover:ring-emerald-200 transition-all duration-200 group">
+                                        class="hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:ring-1 hover:ring-inset hover:ring-emerald-200 dark:hover:ring-emerald-800 transition-all duration-200 group">
                                         <td class="px-6 py-4">
                                             {{-- 1. Nama Komponen (Tetap di baris atas sendiri agar dominan) --}}
                                             <input type="text" :name="'items[' + index + '][namakomponen]'"
                                                 x-model="item.namakomponen"
-                                                class="w-full border-gray-200 rounded-lg text-sm font-bold p-1.5 mb-2 shadow-sm focus:ring-blue-500">
+                                                class="w-full border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 rounded-lg text-sm font-bold p-1.5 mb-2 shadow-sm focus:ring-blue-500">
 
                                             {{-- 2. Baris Gabungan: Spek dan Keterangan --}}
                                             <div class="flex items-center gap-3 px-1">
@@ -243,18 +243,18 @@
                                                 {{-- Input Spek (Kita beri w-1/2 agar berbagi ruang secara adil) --}}
                                                 <div class="w-2/3 flex items-center gap-1.5">
                                                     <span
-                                                        class="text-[9px] font-black text-gray-400 uppercase italic">Spek:</span>
+                                                        class="text-[9px] font-black text-gray-400 dark:text-gray-500 uppercase italic">Spek:</span>
                                                     <input type="text" :name="'items[' + index + '][spek]'"
                                                         x-model="item.spek"
-                                                        class="w-full border-gray-100 rounded-md text-[11px] italic text-blue-600 p-1 bg-blue-50/30 focus:bg-white transition">
+                                                        class="w-full border-gray-200 dark:border-gray-700 rounded-md text-[11px] italic text-blue-600 dark:text-blue-300 p-1 bg-blue-50/30 dark:bg-blue-950/30 focus:bg-white dark:focus:bg-gray-800 transition">
                                                 </div>
 
                                                 {{-- Menampilkan Keterangan RKAS (W-1/2 dengan border kiri sebagai
                                                 pemisah) --}}
-                                                <div class="w-1/3 pl-3 border-l border-gray-200">
+                                                <div class="w-1/3 pl-3 border-l border-gray-200 dark:border-gray-600">
                                                     <span
-                                                        class="text-[9px] font-black text-gray-400 uppercase block tracking-tighter">Keterangan</span>
-                                                    <p class="text-[11px] text-gray-500 leading-tight truncate"
+                                                        class="text-[9px] font-black text-gray-400 dark:text-gray-500 uppercase block tracking-tighter">Keterangan</span>
+                                                    <p class="text-[11px] text-gray-500 dark:text-gray-400 leading-tight truncate"
                                                         :title="item.keterangan" x-text="item.keterangan || '-'"></p>
                                                 </div>
                                             </div>
@@ -266,14 +266,14 @@
                                         <td class="px-6 py-4 text-center">
                                             <input type="number" step="1" :name="'items[' + index + '][volume]'"
                                                 x-model="item.volume" @input="validateVolume(item); calculateTotal()"
-                                                class="w-20 border-gray-200 rounded-lg text-center font-bold text-blue-700 p-1">
+                                                class="w-20 border-gray-200 dark:border-gray-600 rounded-lg text-center font-bold text-blue-700 dark:text-blue-300 bg-white dark:bg-gray-900 p-1">
 
                                             <div class="mt-1 flex flex-col items-center">
                                                 <span
-                                                    class="text-[10px] font-black text-gray-500 uppercase tracking-tighter"
+                                                    class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-tighter"
                                                     x-text="item.satuan"></span>
 
-                                                <p class="text-[8px] text-gray-400 uppercase tracking-tighter">
+                                                <p class="text-[8px] text-gray-400 dark:text-gray-500 uppercase tracking-tighter">
                                                     Maks: <span x-text="item.max_volume" class="font-bold"></span>
                                                 </p>
                                             </div>
@@ -294,12 +294,12 @@
                                                     <input type="number" step="any"
                                                         :name="'items[' + index + '][harga_satuan]'"
                                                         x-model="item.harga_satuan" @input="calculateTotal()"
-                                                        class="w-full pl-8 pr-3 py-1.5 border-gray-200 rounded-lg text-right text-sm font-bold focus:ring-blue-500 shadow-sm">
+                                                        class="w-full pl-8 pr-3 py-1.5 border-gray-200 dark:border-gray-600 rounded-lg text-right text-sm font-bold bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-blue-500 shadow-sm">
                                                 </div>
 
                                                 <button type="button" @click="roundItem(index)"
                                                     title="Bulatkan sesuai aturan sekolah"
-                                                    class="absolute right-1 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-all duration-300 active:rotate-180">
+                                                    class="absolute right-1 top-1/2 -translate-y-1/2 p-1 text-gray-400 dark:text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded transition-all duration-300 active:rotate-180">
                                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5"
                                                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                         <path stroke-linecap="round" stroke-linejoin="round"
@@ -310,18 +310,18 @@
                                             </div>
 
                                             <div class="mt-1 px-1 flex justify-between items-center">
-                                                <span class="text-[9px] text-gray-400 uppercase font-bold">Pagu
+                                                <span class="text-[9px] text-gray-400 dark:text-gray-500 uppercase font-bold">Pagu
                                                     ARKAS:</span>
-                                                <span class="text-[10px] text-gray-500 italic font-medium"
+                                                <span class="text-[10px] text-gray-500 dark:text-gray-400 italic font-medium"
                                                     x-text="formatRupiah(item.harga_asli)">
                                                 </span>
                                             </div>
                                         </td>
-                                        <td class="px-6 py-4 text-right font-bold text-gray-900"
+                                        <td class="px-6 py-4 text-right font-bold text-gray-900 dark:text-gray-100"
                                             x-text="formatRupiah(item.volume * item.harga_satuan)"></td>
                                         <td class="px-6 py-4 text-center">
                                             <button type="button" @click="removeItem(index)"
-                                                class="text-red-300 hover:text-red-600">&times;</button>
+                                                class="text-red-300 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300">&times;</button>
                                         </td>
                                     </tr>
                                 </template>
@@ -331,22 +331,22 @@
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 self-start">
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 self-start">
                         <div class="flex justify-between items-center mb-6">
-                            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest">Pengaturan Pajak</h3>
+                            <h3 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">Pengaturan Pajak</h3>
                             <button type="button" @click="addPajak()"
-                                class="text-[10px] bg-orange-100 text-orange-600 px-4 py-1.5 rounded-full font-bold hover:bg-orange-200">+
+                                class="text-[10px] bg-orange-100 dark:bg-orange-950/50 text-orange-600 dark:text-orange-300 px-4 py-1.5 rounded-full font-bold hover:bg-orange-200 dark:hover:bg-orange-900">+
                                 TAMBAH PAJAK</button>
                         </div>
 
                         <template x-for="(pajak, pIndex) in pajaks" :key="pIndex">
-                            <div class="flex gap-3 mb-4 items-center bg-gray-50 p-3 rounded-xl border border-gray-100">
+                            <div class="flex gap-3 mb-4 items-center bg-gray-50 dark:bg-gray-900 p-3 rounded-xl border border-gray-100 dark:border-gray-700">
                                 <input type="hidden" :name="'pajaks[' + pIndex + '][id_master]'"
                                     :value="pajak.id_master">
                                 <input type="hidden" :name="'pajaks[' + pIndex + '][nominal]'" :value="pajak.nominal">
 
                                 <select x-model="pajak.id_master" @change="calculateTotal()"
-                                    class="flex-1 rounded-xl border-gray-200 text-sm">
+                                    class="flex-1 rounded-xl border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm">
                                     <option value="">-- Pilih Jenis Pajak --</option>
                                     <template x-for="master in masterPajaks" :key="master.id">
                                         <option :value="master.id"
@@ -354,14 +354,14 @@
                                     </template>
                                 </select>
 
-                                <div class="w-32 text-sm font-bold text-orange-700 text-right"
+                                <div class="w-32 text-sm font-bold text-orange-700 dark:text-orange-300 text-right"
                                     x-text="formatRupiah(pajak.nominal)"></div>
 
                                 <button type="button" @click="removePajak(pIndex)"
-                                    class="text-red-400 font-bold px-2">&times;</button>
+                                    class="text-red-400 dark:text-red-300 hover:text-red-300 font-bold px-2">&times;</button>
                             </div>
                         </template>
-                        <p class="text-[10px] text-gray-400 italic mt-4">* Pajak berjenis 'Penambah' (seperti PPN) akan
+                        <p class="text-[10px] text-gray-400 dark:text-gray-500 italic mt-4">* Pajak berjenis 'Penambah' (seperti PPN) akan
                             menaikkan nilai Bruto BKU.</p>
                     </div>
 
@@ -392,7 +392,7 @@
                                 class="flex justify-between items-center text-orange-400 border-b border-gray-800 pb-4">
                                 <div class="flex flex-col">
                                     <span class="text-xs uppercase font-bold tracking-widest">Total PPH</span>
-                                    <span class="text-[10px] text-gray-500 italic">Potongan Pajak Pengurang</span>
+                                    <span class="text-[10px] text-gray-500 dark:text-gray-400 italic">Potongan Pajak Pengurang</span>
                                 </div>
                                 <span class="text-xl font-bold" x-text="'- ' + formatRupiah(totalPajak)"></span>
                             </div>

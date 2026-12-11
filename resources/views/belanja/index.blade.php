@@ -3,10 +3,10 @@
         <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             {{-- BAGIAN KIRI: JUDUL --}}
             <div>
-                <h2 class="text-3xl font-black text-gray-900 tracking-tight uppercase">
+                <h2 class="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
                     {{ __('Manajemen Belanja') }}
                 </h2>
-                <p class="text-sm text-gray-500 mt-1">
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
                     Kelola data transaksi, rincian komponen, dan laporan pajak dalam satu dasbor.
                 </p>
             </div>
@@ -17,7 +17,7 @@
                 {{-- 1. Filter Triwulan --}}
                 <form method="GET" action="{{ route('belanja.index') }}" class="w-full sm:w-auto">
                     <select name="tw"
-                        class="w-full sm:w-48 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-xl shadow-sm text-sm font-medium text-gray-700 py-2.5"
+                        class="w-full sm:w-48 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:border-indigo-500 focus:ring-indigo-500 rounded-xl shadow-sm text-sm font-medium text-gray-700 dark:text-gray-200 py-2.5"
                         onchange="this.form.submit()">
 
                         {{-- Value diset 'semua' agar Controller tahu untuk melepas filter --}}
@@ -70,7 +70,7 @@
         }">
         <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
             @if (session('success') || session('error'))
-            <div class="mb-5 rounded-xl border p-4 text-sm font-medium {{ session('success') ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800' }}"
+            <div class="mb-5 rounded-xl border p-4 text-sm font-medium {{ session('success') ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200' : 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200' }}"
                 role="status">
                 {{ session('success') ?? session('error') }}
             </div>
@@ -118,24 +118,24 @@
                                                 <div>
                                                     <div class="text-sm font-bold text-gray-900 dark:text-gray-100">{{
                                                         $belanja->no_bukti }}</div>
-                                                    <div class="text-[10px] text-gray-500 uppercase">{{
+                                                    <div class="text-[10px] text-gray-500 dark:text-gray-400 uppercase">{{
                                                         \Carbon\Carbon::parse($belanja->tanggal)->translatedFormat('d F
                                                         Y') }}</div>
                                                 </div>
                                                 <span
-                                                    class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-md text-[9px] font-black italic uppercase">{{
+                                                    class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 rounded-md text-[9px] font-black italic uppercase">{{
                                                     $belanja->status }}</span>
                                             </div>
 
                                             <div class="space-y-0.5">
-                                                <div class="text-[11px] text-indigo-600 font-bold uppercase">{{
+                                                <div class="text-[11px] text-indigo-600 dark:text-indigo-400 font-bold uppercase">{{
                                                     $belanja->rekanan->nama_rekanan ?? 'Internal' }}</div>
-                                                <div class="text-[11px] text-gray-700 leading-relaxed">{{
+                                                <div class="text-[11px] text-gray-700 dark:text-gray-300 leading-relaxed">{{
                                                     $belanja->uraian ?? '-' }}</div>
                                             </div>
 
                                             <button @click="expanded = !expanded"
-                                                class="flex items-center text-[10px] font-bold text-gray-400 hover:text-indigo-500 mt-1 focus:outline-none">
+                                                class="flex items-center text-[10px] font-bold text-gray-400 dark:text-gray-500 hover:text-indigo-500 mt-1 focus:outline-none">
                                                 <svg class="w-3 h-3 mr-1 transition-transform duration-300"
                                                     :class="expanded ? 'rotate-180' : ''" fill="none"
                                                     stroke="currentColor" viewBox="0 0 24 24">
@@ -160,7 +160,7 @@
                                                         @endphp
                                                         <div class="flex flex-col">
                                                             <span
-                                                                class="text-[10px] font-medium text-gray-600 uppercase">{{
+                                                                class="text-[10px] font-medium text-gray-600 dark:text-gray-300 uppercase">{{
                                                                 $korek->ket ?? 'Nama Rekening Tidak Ditemukan' }}</span>
                                                         </div>
                                                     </div>
@@ -170,7 +170,7 @@
                                                             class="block text-[9px] font-black text-emerald-500 uppercase tracking-widest mb-1">Kegiatan
                                                             (IDBL: {{ $belanja->idbl }})</span>
                                                         <p
-                                                            class="text-[11px] font-bold text-gray-800 leading-tight uppercase">
+                                                            class="text-[11px] font-bold text-gray-800 dark:text-gray-200 leading-tight uppercase">
                                                             @php
                                                             $kegiatan = \DB::table('kegiatans')->where('idbl',
                                                             $belanja->idbl)->first();
@@ -206,7 +206,7 @@
                                     <td class="px-4 py-4 text-center">
                                         <div class="flex justify-center items-center space-x-3">
                                             <a href="{{ route('belanja.show', $belanja->id) }}"
-                                                class="text-gray-400 hover:text-blue-600 transition-colors"
+                                                class="text-gray-400 dark:text-gray-500 hover:text-blue-600 transition-colors"
                                                 title="Lihat Detail">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
                                                     viewBox="0 0 24 24" stroke="currentColor">
@@ -220,7 +220,7 @@
                                             @if($belanja->status === 'posted' && (int) $belanja->tw === (int) $twAktif)
                                             <button type="button"
                                                 @click="openReceiptModal(@js($belanja->id), @js($belanja->no_bukti))"
-                                                class="text-gray-400 hover:text-blue-600 transition-colors"
+                                                class="text-gray-400 dark:text-gray-500 hover:text-blue-600 transition-colors"
                                                 title="Ubah Nomor Bukti" aria-label="Ubah Nomor Bukti">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
                                                     viewBox="0 0 24 24" stroke="currentColor">
@@ -231,7 +231,7 @@
                                             </button>
                                             @else
                                             <a href="{{ route('belanja.edit', $belanja->id) }}"
-                                                class="text-gray-400 hover:text-blue-600 transition-colors"
+                                                class="text-gray-400 dark:text-gray-500 hover:text-blue-600 transition-colors"
                                                 title="Edit Transaksi">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
                                                     viewBox="0 0 24 24" stroke="currentColor">
@@ -244,7 +244,7 @@
 
                                             @if($belanja->status == 'posted')
                                             <a href="{{ route('surat.index', $belanja->id) }}" title="Cetak Surat"
-                                                class="text-gray-400 hover:text-blue-600 transition-colors"
+                                                class="text-gray-400 dark:text-gray-500 hover:text-blue-600 transition-colors"
                                                 target="_blank">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
                                                     viewBox="0 0 24 24" stroke="currentColor">
@@ -259,7 +259,7 @@
                                             {{-- TOMBOL KELOLA JURNAL KEGIATAN --}}
                                             <a href="{{ route('ekskul.manage_details', $belanja->id) }}"
                                                 title="Input Jurnal & Foto Kegiatan"
-                                                class="text-gray-400 hover:text-indigo-600 transition-colors mr-2">
+                                                class="text-gray-400 dark:text-gray-500 hover:text-indigo-600 transition-colors mr-2">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
                                                     viewBox="0 0 24 24" stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -271,7 +271,7 @@
                                             {{-- TOMBOL SURAT STANDAR (Original) --}}
                                             <a href="{{ route('surat.index', $belanja->id) }}"
                                                 title="Input & Kelola Surat"
-                                                class="text-gray-400 hover:text-blue-600 transition-colors mr-2">
+                                                class="text-gray-400 dark:text-gray-500 hover:text-blue-600 transition-colors mr-2">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
                                                     viewBox="0 0 24 24" stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -287,7 +287,7 @@
                                                 class="inline-block"
                                                 onsubmit="return confirm('Apakah Anda yakin ingin menduplikat transaksi ini?');">
                                                 @csrf
-                                                <button type="submit" class="text-gray-400 hover:text-blue-600 ml-2"
+                                                <button type="submit" class="text-gray-400 dark:text-gray-500 hover:text-blue-600 ml-2"
                                                     title="Duplikat Transaksi">
                                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
                                                         viewBox="0 0 24 24" stroke="currentColor">
@@ -303,7 +303,7 @@
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="button" onclick="confirmDelete('{{ $belanja->id }}')"
-                                                    class="text-gray-400 hover:text-red-600 transition-colors">
+                                                    class="text-gray-400 dark:text-gray-500 hover:text-red-600 transition-colors">
                                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
                                                         viewBox="0 0 24 24" stroke="currentColor">
                                                         <path stroke-linecap="round" stroke-linejoin="round"
@@ -332,7 +332,7 @@
                                             </form>
                                             @else
                                             <div
-                                                class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg border border-emerald-100 text-[11px] font-bold">
+                                                class="inline-flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 rounded-lg border border-emerald-100 dark:border-emerald-900 text-[11px] font-bold">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -348,12 +348,12 @@
                                 <tr>
                                     <td colspan="6" class="px-6 py-12 text-center">
                                         <div class="flex flex-col items-center">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-gray-300 mb-3"
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-gray-300 dark:text-gray-600 mb-3"
                                                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                                             </svg>
-                                            <span class="text-gray-500 text-sm">Belum ada data transaksi yang
+                                            <span class="text-gray-500 dark:text-gray-400 text-sm">Belum ada data transaksi yang
                                                 dicatat.</span>
                                         </div>
                                     </td>
@@ -363,7 +363,7 @@
                         </table>
                     </div>
 
-                    <div class="mt-4 px-6 py-4 border-t border-gray-100 bg-gray-50">
+                    <div class="mt-4 px-6 py-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
                         {{ $belanjas->links() }}
                     </div>
                 </div>
@@ -372,15 +372,15 @@
             <div x-show="receiptModalOpen" x-cloak @keydown.escape.window="receiptModalOpen = false"
                 class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4"
                 @click.self="receiptModalOpen = false">
-                <div x-show="receiptModalOpen" x-transition class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+                <div x-show="receiptModalOpen" x-transition class="w-full max-w-md rounded-2xl bg-white dark:bg-gray-800 p-6 shadow-2xl border border-transparent dark:border-gray-700">
                     <div class="mb-5 flex items-start justify-between gap-4">
                         <div>
-                            <h3 class="text-lg font-bold text-gray-900">Ubah Nomor Bukti</h3>
-                            <p class="mt-1 text-sm text-gray-500">Transaksi sudah diposting. Hanya nomor bukti yang
+                            <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">Ubah Nomor Bukti</h3>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Transaksi sudah diposting. Hanya nomor bukti yang
                                 dapat diubah.</p>
                         </div>
                         <button type="button" @click="receiptModalOpen = false"
-                            class="rounded-lg p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                            class="rounded-lg p-1 text-gray-400 dark:text-gray-500 transition hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-700 dark:hover:text-gray-200"
                             aria-label="Tutup modal">
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -396,18 +396,18 @@
                         @method('PATCH')
                         <input type="hidden" name="belanja_id" :value="receiptId">
                         <div>
-                            <label for="posted-no-bukti" class="mb-1.5 block text-sm font-semibold text-gray-700">Nomor
+                            <label for="posted-no-bukti" class="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-gray-300">Nomor
                                 Bukti</label>
                             <input id="posted-no-bukti" type="text" name="no_bukti" x-model="receiptNumber"
                                 value="{{ old('no_bukti') }}" required
-                                class="w-full rounded-xl border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                class="w-full rounded-xl border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                             @error('no_bukti')
                             <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
                             @enderror
                         </div>
                         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                             <button type="button" @click="receiptModalOpen = false"
-                                class="rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                                class="rounded-xl border border-gray-300 dark:border-gray-600 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
                                 Batal
                             </button>
                             <button type="submit"
