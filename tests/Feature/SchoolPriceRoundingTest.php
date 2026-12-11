@@ -164,6 +164,20 @@ class SchoolPriceRoundingTest extends TestCase
         $this->assertDatabaseCount('school_price_rounding_ranges', 2);
     }
 
+    public function test_school_settings_page_shows_the_rounding_action_and_sections(): void
+    {
+        [$user] = $this->createSchoolWithUser();
+        $user->givePermissionTo(Permission::findOrCreate('kelola-anggaran', 'web'));
+
+        $this->actingAs($user)
+            ->get(route('sekolah.index'))
+            ->assertOk()
+            ->assertSee('Atur Pembulatan Harga')
+            ->assertSee('Identitas Sekolah')
+            ->assertSee('Pengaturan Anggaran dan Surat')
+            ->assertSee('Simpan Pengaturan');
+    }
+
     private function createSchoolWithUser(): array
     {
         $user = User::factory()->create();
