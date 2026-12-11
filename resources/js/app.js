@@ -11,8 +11,6 @@ const themeToggleButtons = document.querySelectorAll('[data-theme-toggle]');
 function updateThemeToggle(button, isDark) {
     button.setAttribute('aria-pressed', String(isDark));
     button.setAttribute('aria-label', isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap');
-    button.setAttribute('title', isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap');
-    button.querySelector('[data-theme-toggle-label]').textContent = isDark ? 'Mode terang' : 'Mode gelap';
     button.querySelector('[data-theme-icon="dark"]').classList.toggle('hidden', isDark);
     button.querySelector('[data-theme-icon="light"]').classList.toggle('hidden', !isDark);
 }
