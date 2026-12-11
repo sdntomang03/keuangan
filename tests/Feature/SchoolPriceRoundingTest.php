@@ -132,7 +132,8 @@ class SchoolPriceRoundingTest extends TestCase
         $this->actingAs($user)
             ->get(route('sekolah.pembulatan'))
             ->assertOk()
-            ->assertSee('Pengaturan Pembulatan Harga');
+            ->assertSee('Aturan Pembulatan Harga')
+            ->assertSee('Pratinjau pembulatan');
 
         $payload = [
             'tahun' => 2025,
