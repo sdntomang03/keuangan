@@ -58,67 +58,146 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                 radial-gradient(ellipse 60% 50% at 50% 0%, rgba(29, 78, 216, 0.08), transparent 70%),
                 radial-gradient(ellipse 40% 40% at 80% 30%, rgba(13, 148, 136, 0.07), transparent 70%);
         }
+
+        /* Navbar link underline animation */
+        .nav-link {
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -6px;
+            height: 2px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #1d4ed8, #0d9488);
+            transform: scaleX(0);
+            transform-origin: center;
+            transition: transform 0.25s ease;
+        }
+
+        .nav-link:hover::after,
+        .nav-link:focus-visible::after {
+            transform: scaleX(1);
+        }
     </style>
 </head>
 
 <body class="bg-white text-slate-600 antialiased">
 
     {{-- ============ NAVIGATION ============ --}}
-    <header class="sticky top-0 z-50 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl">
-        <div class="flex h-16 w-full items-center justify-between {{ $pad }}">
-            <a href="#beranda" class="flex items-center gap-2.5 font-extrabold tracking-tight text-[#0B1F3A]">
+    <header
+        class="sticky top-0 z-50 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/70">
+        <div class="flex h-16 w-full items-center justify-between gap-4 {{ $pad }} lg:h-[72px]">
+
+            {{-- Logo --}}
+            <a href="#beranda"
+                class="group flex shrink-0 items-center gap-3 font-extrabold tracking-tight text-[#0B1F3A]">
                 <span
-                    class="grid h-9 w-9 place-items-center rounded-lg bg-[#0B1F3A] text-teal-300 shadow-sm shadow-blue-900/20">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                        stroke-linecap="round" aria-hidden="true">
+                    class="relative grid h-10 w-10 place-items-center rounded-xl bg-[#0B1F3A] text-teal-300 shadow-sm shadow-blue-900/20 transition duration-200 group-hover:shadow-md group-hover:shadow-blue-900/25">
+                    <span class="absolute inset-0 rounded-xl bg-gradient-to-br from-white/10 to-transparent"
+                        aria-hidden="true"></span>
+                    <svg class="relative h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
                         <path d="{{ $ikon['logo'] }}" />
                     </svg>
                 </span>
-                SI-KEUANGAN
+                <span class="flex flex-col leading-none">
+                    <span class="text-[15px] font-extrabold tracking-tight lg:text-base">SI-KEUANGAN</span>
+                    <span
+                        class="mt-0.5 hidden text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400 sm:block">
+                        Sistem Informasi Keuangan
+                    </span>
+                </span>
             </a>
 
-            <nav class="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex"
-                aria-label="Navigasi utama">
-                @foreach ($nav as $href => $label)
-                <a href="{{ $href }}" class="relative transition-colors hover:text-[#0B1F3A]">{{ $label }}</a>
-                @endforeach
+            {{-- Desktop nav (center) --}}
+            <nav class="hidden flex-1 items-center justify-center md:flex" aria-label="Navigasi utama">
+                <ul class="flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-50/70 p-1">
+                    @foreach ($nav as $href => $label)
+                    <li>
+                        <a href="{{ $href }}"
+                            class="nav-link inline-flex items-center rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-[#0B1F3A] hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+                            {{ $label }}
+                        </a>
+                    </li>
+                    @endforeach
+                </ul>
             </nav>
 
-            <div class="hidden items-center gap-2 md:flex">
+            {{-- Desktop actions --}}
+            <div class="hidden shrink-0 items-center gap-2 md:flex">
                 @auth
                 <a href="{{ url('/dashboard') }}"
-                    class="{{ $btn }} !py-2 bg-[#0B1F3A] text-white hover:bg-blue-800">Dashboard</a>
+                    class="group inline-flex items-center gap-2 rounded-xl bg-[#0B1F3A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-900/20 transition duration-200 hover:bg-blue-800 hover:shadow-md hover:shadow-blue-900/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+                    Dashboard
+                    <svg class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                </a>
                 @else
-                <a href="{{ route('login') }}" class="{{ $btn }} !py-2 text-[#0B1F3A] hover:bg-slate-100">Login</a>
+                <a href="{{ route('login') }}"
+                    class="inline-flex items-center rounded-xl px-4 py-2.5 text-sm font-semibold text-[#0B1F3A] transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+                    Login
+                </a>
                 @if (Route::has('register'))
                 <a href="{{ route('register') }}"
-                    class="{{ $btn }} !py-2 bg-[#0B1F3A] text-white hover:bg-blue-800">Daftar Instansi</a>
+                    class="group inline-flex items-center gap-2 rounded-xl bg-[#0B1F3A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-900/20 transition duration-200 hover:bg-blue-800 hover:shadow-md hover:shadow-blue-900/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+                    Daftar Instansi
+                    <svg class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                </a>
                 @endif
                 @endauth
             </div>
 
-            <button id="menu-btn" type="button" class="rounded-lg p-2 text-[#0B1F3A] md:hidden" aria-label="Buka menu"
-                aria-controls="menu" aria-expanded="false">
-                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            {{-- Mobile menu button --}}
+            <button id="menu-btn" type="button"
+                class="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-[#0B1F3A] shadow-sm transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 md:hidden"
+                aria-label="Buka menu" aria-controls="menu" aria-expanded="false">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" aria-hidden="true">
                     <path d="M4 7h16M4 12h16M4 17h16" />
                 </svg>
             </button>
         </div>
 
+        {{-- Mobile menu panel --}}
         <div id="menu"
             class="hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white {{ $pad }} py-4 md:hidden">
-            @foreach ($nav as $href => $label)
-            <a href="{{ $href }}" class="block py-2.5 text-sm font-medium text-slate-700 hover:text-[#0B1F3A]">{{ $label
-                }}</a>
-            @endforeach
-            <div class="mt-3 grid gap-2">
+            <nav aria-label="Navigasi mobile">
+                <ul class="space-y-1">
+                    @foreach ($nav as $href => $label)
+                    <li>
+                        <a href="{{ $href }}"
+                            class="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0B1F3A]">
+                            {{ $label }}
+                            <svg class="h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9 6l6 6-6 6" />
+                            </svg>
+                        </a>
+                    </li>
+                    @endforeach
+                </ul>
+            </nav>
+            <div class="mt-4 grid gap-2 border-t border-slate-200 pt-4">
                 @auth
-                <a href="{{ url('/dashboard') }}" class="{{ $btn }} bg-[#0B1F3A] text-white">Dashboard</a>
+                <a href="{{ url('/dashboard') }}"
+                    class="{{ $btn }} bg-[#0B1F3A] text-white shadow-sm shadow-blue-900/20">Dashboard</a>
                 @else
-                <a href="{{ route('login') }}" class="{{ $btn }} border border-slate-300 text-[#0B1F3A]">Login</a>
+                <a href="{{ route('login') }}"
+                    class="{{ $btn }} border border-slate-300 bg-white text-[#0B1F3A]">Login</a>
                 @if (Route::has('register'))
-                <a href="{{ route('register') }}" class="{{ $btn }} bg-[#0B1F3A] text-white">Daftar Instansi</a>
+                <a href="{{ route('register') }}"
+                    class="{{ $btn }} bg-[#0B1F3A] text-white shadow-sm shadow-blue-900/20">Daftar Instansi</a>
                 @endif
                 @endauth
             </div>
@@ -185,7 +264,6 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                         aria-hidden="true"></div>
                     <div class="relative rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl shadow-blue-900/10 sm:p-3"
                         aria-hidden="true">
-                        {{-- Browser bar --}}
                         <div class="flex items-center gap-2 px-3 pb-2 pt-1">
                             <span class="h-2.5 w-2.5 rounded-full bg-slate-200"></span>
                             <span class="h-2.5 w-2.5 rounded-full bg-slate-200"></span>
@@ -194,7 +272,6 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                                 class="ml-2 flex-1 truncate rounded-md bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500">si-keuangan.instansi.id/dashboard</span>
                         </div>
 
-                        {{-- App header --}}
                         <div class="flex items-center justify-between rounded-t-xl bg-[#0B1F3A] px-4 py-3 text-white">
                             <div class="flex items-center gap-2">
                                 <span class="grid h-6 w-6 place-items-center rounded-md bg-white/10 text-teal-300">
@@ -209,9 +286,7 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                                 tampilan</span>
                         </div>
 
-                        {{-- App body --}}
                         <div class="rounded-b-xl bg-white p-4 sm:p-5 xl:p-6">
-                            {{-- Donut + legend --}}
                             <div class="flex flex-col items-center gap-4 min-[400px]:flex-row">
                                 <div class="relative grid h-24 w-24 shrink-0 place-items-center rounded-full xl:h-28 xl:w-28"
                                     style="background: conic-gradient(#1d4ed8 0 38%, #0d9488 38% 62%, #e2e8f0 62% 100%)">
@@ -232,7 +307,6 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                                 </dl>
                             </div>
 
-                            {{-- Bar chart --}}
                             <p class="mt-6 text-xs font-semibold text-[#0B1F3A] xl:text-sm">Grafik realisasi per bulan
                             </p>
                             <div class="mt-3 flex h-24 items-end gap-2 border-b border-slate-200 xl:h-32">
@@ -242,7 +316,6 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                                 @endforeach
                             </div>
 
-                            {{-- Stat cards --}}
                             <div class="mt-4 grid grid-cols-1 gap-3 text-xs min-[400px]:grid-cols-2 xl:text-sm">
                                 <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 xl:p-4">
                                     <p class="font-semibold text-[#0B1F3A]">Statistik transaksi</p>
