@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Belanja;
 use App\Models\Bku;
+use App\Models\Penerimaan;
 use App\Models\Sekolah;
 use App\Services\BkuService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class BkuController extends Controller
@@ -111,6 +113,44 @@ class BkuController extends Controller
         // 2. Proteksi: Jangan izinkan hapus jika baris berasal dari Belanja (harus lewat Unpost)
         if ($bku->belanja_id) {
             return back()->with('error', 'Transaksi belanja tidak bisa dihapus langsung. Gunakan tombol "Batal Post".');
+        }
+
+        // 3. Proteksi penerimaan: tidak boleh dihapus jika ada belanja
+        // pada atau sesudah tanggal penerimaan dibuat.
+        if ($bku->penerimaan_id) {
+            $penerimaan = Penerimaan::where('anggaran_id', $bku->anggaran_id)
+                ->find($bku->penerimaan_id);
+
+            if (! $penerimaan) {
+                return back()->with('error', 'Data penerimaan dana tidak ditemukan.');
+            }
+
+            $belanjaSetelahPenerimaan = Belanja::where('anggaran_id', $bku->anggaran_id)
+                ->whereIn('status', [
+                    Belanja::STATUS_DRAFT,
+                    Belanja::STATUS_POSTED,
+                ])
+                ->whereDate('tanggal', '>=', $penerimaan->tanggal)
+                ->orderBy('tanggal')
+                ->first();
+
+            if ($belanjaSetelahPenerimaan) {
+                $tanggalPenerimaan = Carbon::parse($penerimaan->tanggal)
+                    ->locale('id')
+                    ->translatedFormat('d F Y');
+                $tanggalBelanja = $belanjaSetelahPenerimaan->tanggal
+                    ? Carbon::parse($belanjaSetelahPenerimaan->tanggal)
+                        ->locale('id')
+                        ->translatedFormat('d F Y')
+                    : '-';
+
+                return back()->with(
+                    'error',
+                    "Penghapusan penerimaan ditolak karena sudah ada transaksi belanja "
+                    . "pada atau setelah tanggal penerimaan $tanggalPenerimaan "
+                    . "(belanja tanggal $tanggalBelanja)."
+                );
+            }
         }
 
         try {

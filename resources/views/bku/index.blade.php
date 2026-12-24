@@ -377,11 +377,14 @@
                                                 </button>
 
                                                 <form action="{{ route('bku.destroy', $item->id) }}" method="POST"
-                                                    class="inline">
+                                                    class="inline"
+                                                    data-uraian="{{ $item->uraian }}"
+                                                    data-tanggal="{{ $item->tanggal }}"
+                                                    data-no-bukti="{{ $item->no_bukti }}"
+                                                    onsubmit="confirmHapusPenerimaan(event, this)">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit"
-                                                        onclick="return confirm('Hapus dana masuk ini?')"
                                                         title="Hapus Data"
                                                         class="p-2 text-orange-600 hover:bg-orange-50 hover:text-orange-800 rounded-lg border border-orange-100 transition-all duration-200 shadow-sm">
                                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none"
@@ -1079,6 +1082,41 @@
         </div>
 
     <script>
+        async function confirmHapusPenerimaan(event, form) {
+            event.preventDefault();
+
+            const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            })[character]);
+
+            const result = await Swal.fire({
+                title: 'Hapus Penerimaan Dana?',
+                html: `
+                    <div style="text-align: left">
+                        <p><strong>No. Bukti:</strong> ${escapeHtml(form.dataset.noBukti || '-')}</p>
+                        <p><strong>Tanggal:</strong> ${escapeHtml(form.dataset.tanggal || '-')}</p>
+                        <p><strong>Uraian:</strong><br>${escapeHtml(form.dataset.uraian || '-')}</p>
+                    </div>
+                    <p class="mt-3">Penghapusan tidak dapat dilakukan jika sudah ada transaksi belanja pada atau sesudah tanggal penerimaan ini.</p>
+                `,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, hapus',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#64748b',
+                reverseButtons: true
+            });
+
+            if (result.isConfirmed) {
+                form.submit();
+            }
+        }
+
         async function confirmUnpost(event, form) {
             event.preventDefault();
 
