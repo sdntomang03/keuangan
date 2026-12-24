@@ -114,6 +114,35 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
             }
         }
 
+        @keyframes welcome-pulse {
+            0%, 100% {
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(20, 184, 166, 0);
+            }
+            50% {
+                opacity: 0.72;
+                box-shadow: 0 0 0 5px rgba(20, 184, 166, 0.12);
+            }
+        }
+
+        @keyframes welcome-breathe {
+            0%, 100% {
+                transform: translateY(0) scale(1);
+            }
+            50% {
+                transform: translateY(-4px) scale(1.025);
+            }
+        }
+
+        @keyframes welcome-glow-drift {
+            0%, 100% {
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+            50% {
+                transform: translate3d(-18px, 12px, 0) scale(1.08);
+            }
+        }
+
         .welcome-reveal {
             opacity: 0;
             transform: translateY(18px);
@@ -133,6 +162,28 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
             animation-delay: calc(var(--welcome-bar-index, 0) * 70ms);
         }
 
+        .welcome-status-dot {
+            animation: welcome-pulse 2.8s ease-in-out infinite;
+        }
+
+        .welcome-trust-icon {
+            animation: welcome-breathe 4.8s ease-in-out infinite;
+            animation-delay: var(--welcome-delay, 0ms);
+        }
+
+        .welcome-feature-icon {
+            animation: welcome-breathe 5.2s ease-in-out infinite;
+            animation-delay: var(--welcome-delay, 0ms);
+        }
+
+        .welcome-glow-one {
+            animation: welcome-glow-drift 8s ease-in-out infinite;
+        }
+
+        .welcome-glow-two {
+            animation: welcome-glow-drift 10s 1.2s ease-in-out infinite reverse;
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .welcome-reveal,
             [data-welcome-mockup] {
@@ -142,7 +193,12 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
 
             .welcome-reveal.is-visible,
             [data-welcome-mockup].is-visible,
-            [data-welcome-bars].is-visible [data-welcome-bar] {
+            [data-welcome-bars].is-visible [data-welcome-bar],
+            .welcome-status-dot,
+            .welcome-trust-icon,
+            .welcome-feature-icon,
+            .welcome-glow-one,
+            .welcome-glow-two {
                 animation: none;
             }
         }
@@ -277,7 +333,7 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                 <div class="welcome-reveal min-w-0 text-center lg:text-left" data-welcome-reveal>
                     <div
                         class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm">
-                        <span class="h-1.5 w-1.5 rounded-full bg-teal-500"></span>
+                        <span class="welcome-status-dot h-1.5 w-1.5 rounded-full bg-teal-500"></span>
                         Platform Keuangan Instansi Pendidikan
                     </div>
 
@@ -413,7 +469,8 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                 Anggaran', 'laporan' => 'Pelaporan Digital'] as $key => $label)
                 <li class="welcome-reveal flex items-center gap-3 lg:justify-center" data-welcome-reveal>
                     <span
-                        class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-teal-600 shadow-sm ring-1 ring-slate-200 xl:h-9 xl:w-9">
+                        class="welcome-trust-icon grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-teal-600 shadow-sm ring-1 ring-slate-200 xl:h-9 xl:w-9"
+                        style="--welcome-delay: {{ $loop->index * 180 }}ms">
                         <svg class="h-4 w-4 xl:h-5 xl:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="{{ $ikon[$key] }}" />
@@ -457,7 +514,8 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                         aria-hidden="true"></div>
                     <div class="relative">
                         <span
-                            class="inline-grid h-11 w-11 place-items-center rounded-xl bg-[#0B1F3A] text-teal-300 shadow-sm xl:h-12 xl:w-12">
+                            class="welcome-feature-icon inline-grid h-11 w-11 place-items-center rounded-xl bg-[#0B1F3A] text-teal-300 shadow-sm xl:h-12 xl:w-12"
+                            style="--welcome-delay: {{ $loop->index * 220 }}ms">
                             <svg class="h-5 w-5 xl:h-6 xl:w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="{{ $ikon[$key] }}" />
@@ -477,9 +535,9 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
             <div
                 class="relative overflow-hidden rounded-3xl bg-[#0B1F3A] px-6 py-12 sm:px-10 sm:py-14 lg:px-16 lg:py-16 xl:px-20 xl:py-20">
                 <div class="absolute inset-0 bg-grid opacity-10" aria-hidden="true"></div>
-                <div class="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-teal-500/20 blur-3xl"
+                <div class="welcome-glow-one absolute -right-20 -top-20 h-64 w-64 rounded-full bg-teal-500/20 blur-3xl"
                     aria-hidden="true"></div>
-                <div class="absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-blue-600/30 blur-3xl"
+                <div class="welcome-glow-two absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-blue-600/30 blur-3xl"
                     aria-hidden="true"></div>
 
                 <div class="welcome-reveal relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between"
