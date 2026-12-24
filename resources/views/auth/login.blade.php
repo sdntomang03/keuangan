@@ -4,7 +4,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Masuk | SI-KEUANGAN</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    @php
+    $appName = config('app.name', 'Laravel');
+    @endphp
+    <title>Masuk | {{ $appName }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,7 +40,7 @@ $invalid = 'border-red-500 focus:border-red-500 focus:ring-red-500/20';
             <div class="pointer-events-none absolute -left-24 bottom-0 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl"
                 aria-hidden="true"></div>
 
-            <p class="relative text-lg font-extrabold tracking-tight">SI-KEUANGAN</p>
+            <p class="relative text-lg font-extrabold tracking-tight">{{ $appName }}</p>
 
             <div class="relative max-w-md">
                 <h2 class="text-4xl font-extrabold leading-tight tracking-tight">
@@ -53,14 +58,14 @@ $invalid = 'border-red-500 focus:border-red-500 focus:ring-red-500/20';
                 </ul>
             </div>
 
-            <p class="relative text-sm text-blue-200">&copy; {{ date('Y') }} SI-KEUANGAN</p>
+            <p class="relative text-sm text-blue-200">&copy; {{ date('Y') }} {{ $appName }}</p>
         </aside>
 
         {{-- Formulir --}}
         <main class="flex min-h-screen items-center justify-center px-6 py-12">
             <div class="w-full max-w-sm">
                 <p class="lg:hidden mb-10 text-lg font-extrabold tracking-tight text-[#0B2559] dark:text-white">
-                    SI-KEUANGAN</p>
+                    {{ $appName }}</p>
 
                 <h1 class="text-2xl font-extrabold tracking-tight">Masuk ke akun Anda</h1>
                 <p class="mt-2 mb-8 text-sm text-slate-600 dark:text-slate-400">
@@ -83,7 +88,8 @@ $invalid = 'border-red-500 focus:border-red-500 focus:ring-red-500/20';
                                         d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                                 </svg>
                             </span>
-                            <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus
+                            <input id="email" name="email" type="email" value="{{ old('email') }}" required
+                                maxlength="255" autofocus
                                 autocomplete="username" placeholder="nama@sekolah.sch.id"
                                 class="{{ $field }} pl-11 {{ $errors->has('email') ? $invalid : $normal }}"
                                 @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
@@ -120,6 +126,7 @@ $invalid = 'border-red-500 focus:border-red-500 focus:ring-red-500/20';
                                 </svg>
                             </span>
                             <input id="password" name="password" type="password" required
+                                maxlength="255"
                                 autocomplete="current-password"
                                 class="{{ $field }} pl-11 pr-12 {{ $errors->has('password') ? $invalid : $normal }}"
                                 @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>

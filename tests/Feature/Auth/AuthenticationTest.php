@@ -12,9 +12,13 @@ class AuthenticationTest extends TestCase
 
     public function test_login_screen_can_be_rendered(): void
     {
+        config()->set('app.name', 'Nama Aplikasi Uji');
+
         $response = $this->get('/login');
 
         $response->assertStatus(200);
+        $response->assertSee('Masuk | Nama Aplikasi Uji');
+        $response->assertDontSee('SI-KEUANGAN');
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void

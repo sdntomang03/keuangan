@@ -4,7 +4,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Daftar | SI-KEUANGAN</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    @php
+    $appName = config('app.name', 'Laravel');
+    @endphp
+    <title>Daftar | {{ $appName }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +32,7 @@ $invalid = 'border-red-500';
 
         {{-- Panel identitas (desktop) --}}
         <aside class="hidden lg:flex flex-col justify-between bg-[#0B2559] text-white p-12 xl:p-16">
-            <p class="text-lg font-extrabold tracking-tight">SI-KEUANGAN</p>
+            <p class="text-lg font-extrabold tracking-tight">{{ $appName }}</p>
 
             <div class="max-w-md">
                 <h2 class="text-4xl font-extrabold leading-tight tracking-tight">
@@ -44,14 +49,14 @@ $invalid = 'border-red-500';
                 </ul>
             </div>
 
-            <p class="text-sm text-blue-200">&copy; {{ date('Y') }} SI-KEUANGAN</p>
+            <p class="text-sm text-blue-200">&copy; {{ date('Y') }} {{ $appName }}</p>
         </aside>
 
         {{-- Formulir --}}
         <main class="flex min-h-screen items-center justify-center px-6 py-12">
             <div class="w-full max-w-sm">
                 <p class="lg:hidden mb-10 text-lg font-extrabold tracking-tight text-[#0B2559] dark:text-white">
-                    SI-KEUANGAN</p>
+                    {{ $appName }}</p>
 
                 <h1 class="text-2xl font-extrabold tracking-tight">Buat akun baru</h1>
                 <p class="mt-2 mb-8 text-sm text-slate-600 dark:text-slate-400">
@@ -63,7 +68,8 @@ $invalid = 'border-red-500';
 
                     <div>
                         <label for="name" class="mb-1.5 block text-sm font-semibold">Nama lengkap</label>
-                        <input id="name" name="name" type="text" value="{{ old('name') }}" required autofocus
+                        <input id="name" name="name" type="text" value="{{ old('name') }}" required
+                            maxlength="255" autofocus
                             autocomplete="name" class="{{ $field }} {{ $errors->has('name') ? $invalid : $normal }}"
                             @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
                         @error('name')
@@ -74,7 +80,7 @@ $invalid = 'border-red-500';
                     <div>
                         <label for="email" class="mb-1.5 block text-sm font-semibold">Email instansi</label>
                         <input id="email" name="email" type="email" value="{{ old('email') }}" required
-                            autocomplete="username" placeholder="nama@sekolah.sch.id"
+                            maxlength="255" autocomplete="username" placeholder="nama@sekolah.sch.id"
                             class="{{ $field }} {{ $errors->has('email') ? $invalid : $normal }}" @error('email')
                             aria-invalid="true" aria-describedby="email-error" @enderror>
                         @error('email')
