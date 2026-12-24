@@ -143,6 +143,101 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
             }
         }
 
+        @keyframes welcome-orbit-one {
+            from {
+                transform: translate(-50%, -50%) rotate(-12deg);
+            }
+            to {
+                transform: translate(-50%, -50%) rotate(348deg);
+            }
+        }
+
+        @keyframes welcome-orbit-two {
+            from {
+                transform: translate(-50%, -50%) rotate(24deg);
+            }
+            to {
+                transform: translate(-50%, -50%) rotate(-336deg);
+            }
+        }
+
+        @keyframes welcome-orbit-three {
+            from {
+                transform: translate(-50%, -50%) rotate(8deg);
+            }
+            to {
+                transform: translate(-50%, -50%) rotate(368deg);
+            }
+        }
+
+        .welcome-orbit-system {
+            position: absolute;
+            z-index: 0;
+            left: 50%;
+            top: 50%;
+            width: min(112%, 760px);
+            height: 220px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            opacity: 0.72;
+        }
+
+        .welcome-orbit {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            border: 1px solid rgba(29, 78, 216, 0.12);
+            border-radius: 9999px;
+        }
+
+        .welcome-orbit-one {
+            width: 92%;
+            height: 82%;
+            animation: welcome-orbit-one 18s linear infinite;
+        }
+
+        .welcome-orbit-two {
+            width: 72%;
+            height: 118%;
+            border-color: rgba(13, 148, 136, 0.14);
+            animation: welcome-orbit-two 24s linear infinite;
+        }
+
+        .welcome-orbit-three {
+            width: 112%;
+            height: 48%;
+            border-color: rgba(100, 116, 139, 0.10);
+            animation: welcome-orbit-three 30s linear infinite;
+        }
+
+        .welcome-orbit::before {
+            content: '';
+            position: absolute;
+            left: -4px;
+            top: 50%;
+            width: 8px;
+            height: 8px;
+            border-radius: 9999px;
+            background: #1d4ed8;
+            box-shadow: 0 0 14px rgba(29, 78, 216, 0.38);
+            transform: translateY(-50%);
+        }
+
+        .welcome-orbit-two::before {
+            width: 7px;
+            height: 7px;
+            background: #0d9488;
+            box-shadow: 0 0 12px rgba(13, 148, 136, 0.42);
+        }
+
+        .welcome-orbit-three::before {
+            width: 5px;
+            height: 5px;
+            background: #64748b;
+            box-shadow: 0 0 10px rgba(100, 116, 139, 0.28);
+        }
+
         .welcome-reveal {
             opacity: 0;
             transform: translateY(18px);
@@ -198,7 +293,10 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
             .welcome-trust-icon,
             .welcome-feature-icon,
             .welcome-glow-one,
-            .welcome-glow-two {
+            .welcome-glow-two,
+            .welcome-orbit-one,
+            .welcome-orbit-two,
+            .welcome-orbit-three {
                 animation: none;
             }
         }
@@ -337,10 +435,17 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                         Platform Keuangan Instansi Pendidikan
                     </div>
 
-                    <h1
-                        class="mt-5 text-3xl min-[400px]:text-4xl font-extrabold leading-tight tracking-tight text-[#0B1F3A] sm:text-5xl lg:text-6xl xl:text-7xl">
-                        Transformasi Digital Pengelolaan Keuangan Sekolah
-                    </h1>
+                    <div class="relative isolate">
+                        <div class="welcome-orbit-system" aria-hidden="true">
+                            <div class="welcome-orbit welcome-orbit-one"></div>
+                            <div class="welcome-orbit welcome-orbit-two"></div>
+                            <div class="welcome-orbit welcome-orbit-three"></div>
+                        </div>
+                        <h1
+                            class="relative z-10 mt-5 text-3xl min-[400px]:text-4xl font-extrabold leading-tight tracking-tight text-[#0B1F3A] sm:text-5xl lg:text-6xl xl:text-7xl">
+                            Transformasi Digital Pengelolaan Keuangan Sekolah
+                        </h1>
+                    </div>
 
                     <p
                         class="mx-auto mt-6 max-w-xl lg:mx-0 text-base leading-7 text-slate-600 sm:text-lg sm:leading-8 xl:max-w-2xl xl:text-xl xl:leading-9">
