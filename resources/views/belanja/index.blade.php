@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="mb-8 flex flex-col gap-5 2xl:flex-row 2xl:items-end 2xl:justify-between">
             {{-- BAGIAN KIRI: JUDUL --}}
             <div>
                 <h2 class="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight uppercase">
@@ -12,80 +12,90 @@
             </div>
 
             {{-- BAGIAN KANAN: FILTER & TOMBOL AKSI --}}
-            <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+            <div class="flex flex-col gap-3 w-full 2xl:w-auto">
+                <form method="GET" action="{{ route('belanja.index') }}"
+                    class="flex flex-wrap items-end gap-2 rounded-2xl border border-gray-200 bg-white p-2 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                    <label class="flex min-w-[140px] flex-1 flex-col gap-1 px-1 sm:flex-none">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Triwulan</span>
+                        <select name="tw"
+                            class="h-10 w-full rounded-lg border-gray-200 bg-gray-50 py-0 text-xs font-semibold text-gray-700 shadow-none focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 sm:w-36"
+                            onchange="this.form.submit()">
+                            <option value="semua" {{ $selectedTw=='semua' ? 'selected' : '' }}>Semua Triwulan</option>
+                            @for ($tw = 1; $tw <= 4; $tw++)
+                            <option value="{{ $tw }}" {{ (int) $selectedTw === $tw ? 'selected' : '' }}>Triwulan {{ $tw }}</option>
+                            @endfor
+                        </select>
+                    </label>
 
-                {{-- 1. Filter Triwulan --}}
-                <form method="GET" action="{{ route('belanja.index') }}" class="flex w-full sm:w-auto flex-wrap gap-3">
-                    <select name="tw"
-                        class="w-full sm:w-48 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:border-indigo-500 focus:ring-indigo-500 rounded-xl shadow-sm text-sm font-medium text-gray-700 dark:text-gray-200 py-2.5"
-                        onchange="this.form.submit()">
+                    <label class="flex min-w-[150px] flex-1 flex-col gap-1 px-1 sm:flex-none">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Status</span>
+                        <select name="status"
+                            class="h-10 w-full rounded-lg border-gray-200 bg-gray-50 py-0 text-xs font-semibold text-gray-700 shadow-none focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 sm:w-40"
+                            onchange="this.form.submit()" aria-label="Filter status posting">
+                            <option value="semua" {{ $selectedStatus === 'semua' ? 'selected' : '' }}>Keseluruhan</option>
+                            <option value="posted" {{ $selectedStatus === 'posted' ? 'selected' : '' }}>Posted</option>
+                            <option value="draft" {{ $selectedStatus === 'draft' ? 'selected' : '' }}>Belum Posted</option>
+                        </select>
+                    </label>
 
-                        {{-- Value diset 'semua' agar Controller tahu untuk melepas filter --}}
-                        <option value="semua" {{ $selectedTw=='semua' ? 'selected' : '' }}>-- Semua Triwulan --</option>
+                    <label class="flex min-w-[180px] flex-[1.4] flex-col gap-1 px-1 sm:flex-none">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Kode Rekening</span>
+                        <select name="kode_rekening"
+                            class="h-10 w-full rounded-lg border-gray-200 bg-gray-50 py-0 text-xs font-semibold text-gray-700 shadow-none focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 sm:w-52"
+                            onchange="this.form.submit()" aria-label="Filter kode rekening">
+                            <option value="semua" {{ $selectedKodeRekening === 'semua' ? 'selected' : '' }}>Semua Kode Rekening</option>
+                            @foreach ($kodeRekenings as $rekening)
+                            <option value="{{ $rekening->id }}" {{ (string) $selectedKodeRekening === (string) $rekening->id ? 'selected' : '' }}>
+                                {{ $rekening->kode }} - {{ $rekening->uraian_singkat }}
+                            </option>
+                            @endforeach
+                        </select>
+                    </label>
 
-                        {{-- Gunakan variabel $selectedTw dari Controller --}}
-                        <option value="1" {{ $selectedTw==1 ? 'selected' : '' }}>Triwulan 1</option>
-                        <option value="2" {{ $selectedTw==2 ? 'selected' : '' }}>Triwulan 2</option>
-                        <option value="3" {{ $selectedTw==3 ? 'selected' : '' }}>Triwulan 3</option>
-                        <option value="4" {{ $selectedTw==4 ? 'selected' : '' }}>Triwulan 4</option>
-                    </select>
+                    <label class="flex min-w-[180px] flex-[1.4] flex-col gap-1 px-1 sm:flex-none">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Rekanan</span>
+                        <select name="rekanan"
+                            class="h-10 w-full rounded-lg border-gray-200 bg-gray-50 py-0 text-xs font-semibold text-gray-700 shadow-none focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 sm:w-52"
+                            onchange="this.form.submit()" aria-label="Filter rekanan">
+                            <option value="semua" {{ $selectedRekanan === 'semua' ? 'selected' : '' }}>Semua Rekanan</option>
+                            @foreach ($rekanans as $rekanan)
+                            <option value="{{ $rekanan->id }}" {{ (string) $selectedRekanan === (string) $rekanan->id ? 'selected' : '' }}>
+                                {{ $rekanan->nama_rekanan }}
+                            </option>
+                            @endforeach
+                        </select>
+                    </label>
 
-                    <select name="status"
-                        class="w-full sm:w-44 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:border-indigo-500 focus:ring-indigo-500 rounded-xl shadow-sm text-sm font-medium text-gray-700 dark:text-gray-200 py-2.5"
-                        onchange="this.form.submit()"
-                        aria-label="Filter status posting">
-                        <option value="semua" {{ $selectedStatus === 'semua' ? 'selected' : '' }}>Keseluruhan</option>
-                        <option value="posted" {{ $selectedStatus === 'posted' ? 'selected' : '' }}>Posted</option>
-                        <option value="draft" {{ $selectedStatus === 'draft' ? 'selected' : '' }}>Belum Posted</option>
-                    </select>
-
-                    <select name="kode_rekening"
-                        class="w-full sm:w-56 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:border-indigo-500 focus:ring-indigo-500 rounded-xl shadow-sm text-sm font-medium text-gray-700 dark:text-gray-200 py-2.5"
-                        onchange="this.form.submit()"
-                        aria-label="Filter kode rekening">
-                        <option value="semua" {{ $selectedKodeRekening === 'semua' ? 'selected' : '' }}>Semua Kode Rekening</option>
-                        @foreach ($kodeRekenings as $rekening)
-                        <option value="{{ $rekening->id }}" {{ (string) $selectedKodeRekening === (string) $rekening->id ? 'selected' : '' }}>
-                            {{ $rekening->kode }} - {{ $rekening->uraian_singkat }}
-                        </option>
-                        @endforeach
-                    </select>
-
-                    <select name="rekanan"
-                        class="w-full sm:w-56 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:border-indigo-500 focus:ring-indigo-500 rounded-xl shadow-sm text-sm font-medium text-gray-700 dark:text-gray-200 py-2.5"
-                        onchange="this.form.submit()"
-                        aria-label="Filter rekanan">
-                        <option value="semua" {{ $selectedRekanan === 'semua' ? 'selected' : '' }}>Semua Rekanan</option>
-                        @foreach ($rekanans as $rekanan)
-                        <option value="{{ $rekanan->id }}" {{ (string) $selectedRekanan === (string) $rekanan->id ? 'selected' : '' }}>
-                            {{ $rekanan->nama_rekanan }}
-                        </option>
-                        @endforeach
-                    </select>
+                    @if(request()->filled('tw') || request()->filled('status') || request()->filled('kode_rekening') || request()->filled('rekanan'))
+                    <a href="{{ route('belanja.index') }}" title="Reset semua filter"
+                        class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-gray-200 text-gray-500 hover:border-gray-300 hover:bg-gray-50 hover:text-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                        aria-label="Reset semua filter">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </a>
+                    @endif
                 </form>
 
-                {{-- 2. Tombol Action --}}
-                <div class="flex gap-3">
-                    {{-- Tombol Export --}}
+                <div class="flex items-center justify-end gap-2">
                     <a href="{{ route('belanja.export') }}"
-                        class="inline-flex items-center justify-center px-5 py-2.5 bg-emerald-600 border border-transparent rounded-xl font-bold text-xs text-white uppercase tracking-widest hover:bg-emerald-700 active:bg-emerald-800 transition shadow-md hover:shadow-lg gap-2 whitespace-nowrap">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        class="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-xs font-bold text-emerald-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300"
+                        title="Download laporan belanja">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" />
                         </svg>
                         Download
                     </a>
-
-                    {{-- Tombol Tambah --}}
                     <a href="{{ route('belanja.create') }}"
-                        class="inline-flex items-center justify-center px-5 py-2.5 bg-indigo-600 border border-transparent rounded-xl font-bold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 active:bg-indigo-900 transition shadow-md hover:shadow-lg gap-2 whitespace-nowrap">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        class="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white shadow-sm shadow-indigo-600/20 transition hover:bg-indigo-700 hover:shadow-md"
+                        title="Tambah transaksi belanja">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14M5 12h14" />
                         </svg>
                         Tambah
                     </a>
-
                 </div>
             </div>
         </div>

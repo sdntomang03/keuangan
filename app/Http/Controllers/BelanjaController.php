@@ -328,6 +328,7 @@ class BelanjaController extends Controller
         $kodeRekenings = Korek::whereIn(
             'id',
             Belanja::where('anggaran_id', $anggaran->id)
+                ->where('tw', $twAktif)
                 ->whereNotNull('kodeakun')
                 ->distinct()
                 ->pluck('kodeakun')
@@ -336,6 +337,7 @@ class BelanjaController extends Controller
         $rekanans = Rekanan::whereIn(
             'id',
             Belanja::where('anggaran_id', $anggaran->id)
+                ->where('tw', $twAktif)
                 ->whereNotNull('rekanan_id')
                 ->distinct()
                 ->pluck('rekanan_id')
