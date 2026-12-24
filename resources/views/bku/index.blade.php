@@ -323,7 +323,7 @@
                                                     </svg>
                                                 </a>
 
-                                                @if ($item->belanja && !$item->belanja->pajaks->contains(fn ($pajak) => (bool) $pajak->is_setor))
+                                                @if ($item->belanja)
                                                 <form action="{{ route('bku.unpost', $item->belanja_id) }}"
                                                     method="POST" class="inline"
                                                     data-uraian="{{ $item->belanja->uraian }}"
@@ -1176,7 +1176,7 @@
 
             const finalConfirmation = await Swal.fire({
                 title: 'Konfirmasi pembatalan',
-                html: `${detailBelanja}<p>Catatan BKU terkait akan dihapus. Pastikan seluruh setoran pajak sudah dihapus sebelum melanjutkan.</p>`,
+                html: `${detailBelanja}<p>Catatan penerimaan pajak dan setoran pajak terkait akan dihapus dari BKU. Status pajak akan dikembalikan menjadi belum diterima dan belum disetor.</p>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: 'Ya, batalkan posting',

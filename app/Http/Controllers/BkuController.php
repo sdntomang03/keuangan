@@ -67,12 +67,8 @@ class BkuController extends Controller
         }
 
         try {
-            $unposted = DB::transaction(function () use ($belanja, $anggaran) {
+            DB::transaction(function () use ($belanja, $anggaran) {
                 $pajaks = $belanja->pajaks()->lockForUpdate()->get();
-
-                if ($pajaks->contains(fn ($pajak) => (bool) $pajak->is_setor)) {
-                    return false;
-                }
 
                 // 3. Hapus semua catatan BKU yang terkait (Belanja Utama + Pajak-pajaknya)
                 DB::table('bkus')
@@ -90,13 +86,7 @@ class BkuController extends Controller
 
                 // 5. Kembalikan status belanja ke draft agar bisa diedit kembali
                 $belanja->update(['status' => 'draft']);
-
-                return true;
             });
-
-            if (! $unposted) {
-                return back()->with('error', 'Hapus semua setoran pajak terkait terlebih dahulu sebelum membatalkan posting belanja.');
-            }
 
             return back()->with('success', "Posting transaksi {$belanja->no_bukti} berhasil dibatalkan.");
 

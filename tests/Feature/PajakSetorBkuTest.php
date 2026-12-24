@@ -97,16 +97,16 @@ class PajakSetorBkuTest extends TestCase
         $this->assertSame('2026-04-20', $bkuSetor->tanggal);
         $this->assertSame(10000.0, (float) $bkuSetor->kredit);
         $this->assertSame(
-            'Disetor PPh 22 atas SPJ Belanja fotokopi Sumatif Akhir Semester 1 kelas rendah TW 4 tahun 2026',
+            'Disetor PPh 22 atas SPJ Belanja fotokopi Sumatif Akhir Semester 1 kelas rendah',
             $bkuSetor->uraian
         );
         $this->assertStringNotContainsString('NTPN', $bkuSetor->uraian);
         $this->assertSame(
-            'Dibayar fotokopi Sumatif Akhir Semester 1 kelas rendah TW 4 tahun 2026 dari SDN Uji kepada Toko Uji',
+            'Dibayar fotokopi Sumatif Akhir Semester 1 kelas rendah dari SDN Uji kepada Toko Uji',
             Bku::where('belanja_id', $belanja->id)->whereNull('pajak_id')->firstOrFail()->uraian
         );
         $this->assertSame(
-            'Diterima PPh 22 fotokopi Sumatif Akhir Semester 1 kelas rendah TW 4 tahun 2026 dari SDN Uji kepada Toko Uji',
+            'Diterima PPh 22 fotokopi Sumatif Akhir Semester 1 kelas rendah dari SDN Uji kepada Toko Uji',
             Bku::where('belanja_id', $belanja->id)->where('pajak_id', $pajak->id)->where('debit', '>', 0)->firstOrFail()->uraian
         );
         $this->get(route('belanja.json', $belanja->id))
@@ -116,26 +116,14 @@ class PajakSetorBkuTest extends TestCase
         $this->actingAs($user)
             ->get(route('bku.index'))
             ->assertOk()
-            ->assertDontSee(route('bku.unpost', $belanja->id));
-
-        $this->put(route('bku.unpost', $belanja->id))
-            ->assertSessionHas('error', 'Hapus semua setoran pajak terkait terlebih dahulu sebelum membatalkan posting belanja.');
-
-        $this->assertSame(Belanja::STATUS_POSTED, $belanja->fresh()->status);
-        $this->assertDatabaseHas('bkus', ['id' => $bkuSetor->id]);
-
-        $this->delete(route('pajak.hapus_setor', $pajak->id))
-            ->assertSessionHas('success');
-
-        $this->get(route('bku.index'))
-            ->assertOk()
-            ->assertSee('data-uraian="fotokopi Sumatif Akhir Semester 1 kelas rendah"', false)
-            ->assertSee('data-rekanan="Toko Uji"', false)
-            ->assertSee('data-jumlah="100000"', false);
+            ->assertSee(route('bku.unpost', $belanja->id), false);
 
         $this->put(route('bku.unpost', $belanja->id))
             ->assertSessionHas('success');
 
         $this->assertSame(Belanja::STATUS_DRAFT, $belanja->fresh()->status);
+        $this->assertDatabaseMissing('bkus', ['id' => $bkuSetor->id]);
+        $this->assertFalse((bool) $pajak->fresh()->is_terima);
+        $this->assertFalse((bool) $pajak->fresh()->is_setor);
     }
 }
