@@ -334,8 +334,7 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                             </div>
                         </div>
                     </div>
-                    <figcaption class="mt-3 text-center text-xs text-slate-500">Ilustrasi antarmuka. Seluruh angka bukan
-                        data aktual.</figcaption>
+
                 </figure>
             </div>
         </section>
