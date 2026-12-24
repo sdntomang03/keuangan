@@ -269,7 +269,7 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                             <span class="h-2.5 w-2.5 rounded-full bg-slate-200"></span>
                             <span class="h-2.5 w-2.5 rounded-full bg-slate-200"></span>
                             <span
-                                class="ml-2 flex-1 truncate rounded-md bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500">si-keuangan.instansi.id/dashboard</span>
+                                class="ml-2 flex-1 truncate rounded-md bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500">https://keuangan.sdntomang03.sch.id/</span>
                         </div>
 
                         <div class="flex items-center justify-between rounded-t-xl bg-[#0B1F3A] px-4 py-3 text-white">
@@ -282,8 +282,8 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                                 </span>
                                 <span class="text-xs font-semibold">Ringkasan Anggaran</span>
                             </div>
-                            <span class="rounded-md bg-white/10 px-2 py-0.5 text-[10px] text-slate-300">Contoh
-                                tampilan</span>
+                            <span
+                                class="rounded-md bg-white/10 px-2 py-0.5 text-[10px] text-slate-300">Si-Keuangan</span>
                         </div>
 
                         <div class="rounded-b-xl bg-white p-4 sm:p-5 xl:p-6">
