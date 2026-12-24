@@ -350,10 +350,10 @@
                                                     method="POST" class="inline">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit"
+                                                    <button type="button"
                                                         class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
-                                                        onclick="return confirm('Hapus bukti setoran?')"
-                                                        title="Hapus Setoran">
+                                                        onclick="tampilkanSetoranPajak()"
+                                                        title="Setoran Pajak">
                                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none"
                                                             viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
                                                             class="w-5 h-5">
@@ -1084,6 +1084,16 @@
         </div>
 
     <script>
+        function tampilkanSetoranPajak() {
+            Swal.fire({
+                title: 'Setoran pajak sudah disetor',
+                text: 'Setoran pajak yang sudah disetor tidak dapat dihapus atau dibatalkan dari halaman BKU.',
+                icon: 'info',
+                confirmButtonText: 'Mengerti',
+                confirmButtonColor: '#64748b'
+            });
+        }
+
         async function confirmHapusPenerimaan(event, form) {
             event.preventDefault();
 
