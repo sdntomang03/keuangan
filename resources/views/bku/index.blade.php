@@ -505,7 +505,9 @@
                                 <button @click="openEditModal = false"
                                     class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
                             </div>
-                            <form :action="`${window.location.origin}/penerimaan/${editData.id}`" method="POST">
+                            <form
+                                :action="'{{ route('penerimaan.update', ['id' => '__ID__']) }}'.replace('__ID__', editData.id)"
+                                method="POST">
                                 @csrf
                                 @method('PUT')
                                 <div class="space-y-4">

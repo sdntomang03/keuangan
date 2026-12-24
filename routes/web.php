@@ -246,8 +246,8 @@ Route::middleware(['permission:kelola-anggaran'])->group(function () {
     Route::prefix('penerimaan')->name('penerimaan.')->group(function () {
         Route::post('/store', [PenerimaanController::class, 'store'])->name('store');
         Route::get('/{id}/edit', [PenerimaanController::class, 'edit'])->name('edit');
+        Route::put('/{id}', [PenerimaanController::class, 'update'])->name('update');
     });
-    Route::put('/{id}', [PenerimaanController::class, 'update'])->name('update');
 
     Route::post('/sts', [StsController::class, 'store'])->name('sts.store');
     Route::get('/sts/{id}/edit', [StsController::class, 'edit'])->name('sts.edit');
