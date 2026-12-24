@@ -345,14 +345,14 @@
                                                 </form>
                                                 @endif
 
-                                                @if ($item->pajak_id)
+                                                @if ($item->pajak_id && $item->pajak && ! (bool) $item->pajak->is_setor)
                                                 <form action="{{ route('pajak.hapus_setor', $item->pajak_id) }}"
-                                                    method="POST" class="inline">
+                                                    method="POST" class="inline"
+                                                    onsubmit="confirmHapusSetoranPajak(event, this)">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="button"
+                                                    <button type="submit"
                                                         class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
-                                                        onclick="tampilkanSetoranPajak()"
                                                         title="Setoran Pajak">
                                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none"
                                                             viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
@@ -1084,14 +1084,24 @@
         </div>
 
     <script>
-        function tampilkanSetoranPajak() {
-            Swal.fire({
-                title: 'Setoran pajak sudah disetor',
-                text: 'Setoran pajak yang sudah disetor tidak dapat dihapus atau dibatalkan dari halaman BKU.',
-                icon: 'info',
-                confirmButtonText: 'Mengerti',
-                confirmButtonColor: '#64748b'
+        async function confirmHapusSetoranPajak(event, form) {
+            event.preventDefault();
+
+            const result = await Swal.fire({
+                title: 'Hapus setoran pajak?',
+                text: 'Setoran pajak yang sudah disetor tidak dapat dibatalkan.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, hapus',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#64748b',
+                reverseButtons: true
             });
+
+            if (result.isConfirmed) {
+                form.submit();
+            }
         }
 
         async function confirmHapusPenerimaan(event, form) {
