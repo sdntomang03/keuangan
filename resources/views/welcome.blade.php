@@ -17,6 +17,9 @@ $nav = ['#beranda' => 'Beranda', '#fitur' => 'Fitur', '#mulai' => 'Mulai', '#kon
 $btn = 'inline-flex items-center justify-center rounded-xl px-4 sm:px-5 lg:px-6 py-3 text-sm font-semibold transition
 duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2
 focus-visible:outline-teal-500';
+
+// Padding horizontal global agar konsisten di semua section
+$pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth motion-reduce:scroll-auto">
@@ -62,7 +65,7 @@ focus-visible:outline-teal-500';
 
     {{-- ============ NAVIGATION ============ --}}
     <header class="sticky top-0 z-50 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl">
-        <div class="mx-auto flex h-16 max-w-6xl xl:max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div class="flex h-16 w-full items-center justify-between {{ $pad }}">
             <a href="#beranda" class="flex items-center gap-2.5 font-extrabold tracking-tight text-[#0B1F3A]">
                 <span
                     class="grid h-9 w-9 place-items-center rounded-lg bg-[#0B1F3A] text-teal-300 shadow-sm shadow-blue-900/20">
@@ -104,7 +107,7 @@ focus-visible:outline-teal-500';
         </div>
 
         <div id="menu"
-            class="hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 sm:px-6 lg:px-8 py-4 md:hidden">
+            class="hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white {{ $pad }} py-4 md:hidden">
             @foreach ($nav as $href => $label)
             <a href="{{ $href }}" class="block py-2.5 text-sm font-medium text-slate-700 hover:text-[#0B1F3A]">{{ $label
                 }}</a>
@@ -127,7 +130,7 @@ focus-visible:outline-teal-500';
         <section id="beranda" class="relative scroll-mt-16 overflow-hidden gradient-hero">
             <div class="absolute inset-0 bg-grid opacity-40" aria-hidden="true"></div>
             <div
-                class="relative mx-auto grid max-w-6xl xl:max-w-7xl items-center gap-14 px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:grid-cols-2 lg:py-28 xl:gap-20">
+                class="relative grid w-full items-center gap-14 {{ $pad }} py-16 sm:py-20 lg:grid-cols-2 lg:py-24 xl:gap-20 xl:py-28">
                 <div class="min-w-0 text-center lg:text-left">
                     <div
                         class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm">
@@ -136,11 +139,12 @@ focus-visible:outline-teal-500';
                     </div>
 
                     <h1
-                        class="mt-5 text-3xl min-[400px]:text-4xl font-extrabold leading-tight tracking-tight text-[#0B1F3A] sm:text-5xl xl:text-6xl">
+                        class="mt-5 text-3xl min-[400px]:text-4xl font-extrabold leading-tight tracking-tight text-[#0B1F3A] sm:text-5xl lg:text-6xl xl:text-7xl">
                         Transformasi Digital Pengelolaan Keuangan Sekolah
                     </h1>
 
-                    <p class="mx-auto mt-6 max-w-xl lg:mx-0 text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+                    <p
+                        class="mx-auto mt-6 max-w-xl lg:mx-0 text-base leading-7 text-slate-600 sm:text-lg sm:leading-8 xl:max-w-2xl xl:text-xl xl:leading-9">
                         Kelola perencanaan, realisasi, dan pelaporan keuangan sekolah secara terintegrasi, transparan,
                         dan akuntabel dalam satu platform digital.
                     </p>
@@ -206,31 +210,32 @@ focus-visible:outline-teal-500';
                         </div>
 
                         {{-- App body --}}
-                        <div class="rounded-b-xl bg-white p-4 sm:p-5">
+                        <div class="rounded-b-xl bg-white p-4 sm:p-5 xl:p-6">
                             {{-- Donut + legend --}}
                             <div class="flex flex-col items-center gap-4 min-[400px]:flex-row">
-                                <div class="relative grid h-24 w-24 shrink-0 place-items-center rounded-full"
+                                <div class="relative grid h-24 w-24 shrink-0 place-items-center rounded-full xl:h-28 xl:w-28"
                                     style="background: conic-gradient(#1d4ed8 0 38%, #0d9488 38% 62%, #e2e8f0 62% 100%)">
                                     <div
-                                        class="grid h-16 w-16 place-items-center rounded-full bg-white text-lg font-extrabold text-[#0B1F3A]">
+                                        class="grid h-16 w-16 place-items-center rounded-full bg-white text-lg font-extrabold text-[#0B1F3A] xl:h-20 xl:w-20 xl:text-xl">
                                         62%</div>
                                 </div>
-                                <dl class="w-full min-w-0 flex-1 space-y-2.5 text-xs">
+                                <dl class="w-full min-w-0 flex-1 space-y-2.5 text-xs xl:text-sm">
                                     @foreach (['Direncanakan' => 'bg-blue-700', 'Terealisasi' => 'bg-teal-600', 'Sisa
                                     anggaran' => 'bg-slate-300'] as $label => $warna)
                                     <div class="flex items-center gap-2">
                                         <dt class="flex flex-1 items-center gap-2 text-slate-600">
                                             <span class="h-2 w-2 rounded-full {{ $warna }}"></span>{{ $label }}
                                         </dt>
-                                        <dd class="h-2 w-12 rounded bg-slate-200"></dd>
+                                        <dd class="h-2 w-12 rounded bg-slate-200 xl:w-16"></dd>
                                     </div>
                                     @endforeach
                                 </dl>
                             </div>
 
                             {{-- Bar chart --}}
-                            <p class="mt-6 text-xs font-semibold text-[#0B1F3A]">Grafik realisasi per bulan</p>
-                            <div class="mt-3 flex h-24 items-end gap-2 border-b border-slate-200">
+                            <p class="mt-6 text-xs font-semibold text-[#0B1F3A] xl:text-sm">Grafik realisasi per bulan
+                            </p>
+                            <div class="mt-3 flex h-24 items-end gap-2 border-b border-slate-200 xl:h-32">
                                 @foreach ([35, 48, 42, 64, 55, 78, 70, 88] as $tinggi)
                                 <div class="flex-1 rounded-t {{ $loop->last ? 'bg-teal-600' : 'bg-blue-700/80' }}"
                                     style="height: {{ $tinggi }}%"></div>
@@ -238,15 +243,15 @@ focus-visible:outline-teal-500';
                             </div>
 
                             {{-- Stat cards --}}
-                            <div class="mt-4 grid grid-cols-1 gap-3 text-xs min-[400px]:grid-cols-2">
-                                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                            <div class="mt-4 grid grid-cols-1 gap-3 text-xs min-[400px]:grid-cols-2 xl:text-sm">
+                                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 xl:p-4">
                                     <p class="font-semibold text-[#0B1F3A]">Statistik transaksi</p>
                                     <p class="mt-2 flex justify-between text-slate-600">Tercatat <b
                                             class="text-[#0B1F3A]">24</b></p>
                                     <p class="flex justify-between text-slate-600">Diverifikasi <b
                                             class="text-[#0B1F3A]">19</b></p>
                                 </div>
-                                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 xl:p-4">
                                     <p class="font-semibold text-[#0B1F3A]">Laporan keuangan</p>
                                     <p class="mt-2 flex justify-between text-slate-600">Triwulan I <b
                                             class="text-teal-700">Selesai</b></p>
@@ -265,14 +270,14 @@ focus-visible:outline-teal-500';
         {{-- ============ TRUST INDICATOR ============ --}}
         <section class="border-y border-slate-200 bg-slate-50/60" aria-label="Keunggulan sistem">
             <ul
-                class="mx-auto grid max-w-6xl xl:max-w-7xl grid-cols-2 gap-x-3 gap-y-5 px-4 sm:px-6 lg:px-8 py-8 text-xs font-semibold text-[#0B1F3A] sm:text-sm lg:grid-cols-4">
+                class="grid w-full grid-cols-2 gap-x-3 gap-y-5 {{ $pad }} py-8 text-xs font-semibold text-[#0B1F3A] sm:text-sm lg:grid-cols-4 xl:text-base">
                 @foreach (['logo' => 'Sistem Terintegrasi', 'aman' => 'Keamanan Data', 'monitor' => 'Monitoring
                 Anggaran', 'laporan' => 'Pelaporan Digital'] as $key => $label)
                 <li class="flex items-center gap-3 lg:justify-center">
                     <span
-                        class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-teal-600 shadow-sm ring-1 ring-slate-200">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-teal-600 shadow-sm ring-1 ring-slate-200 xl:h-9 xl:w-9">
+                        <svg class="h-4 w-4 xl:h-5 xl:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="{{ $ikon[$key] }}" />
                         </svg>
                     </span>
@@ -283,19 +288,20 @@ focus-visible:outline-teal-500';
         </section>
 
         {{-- ============ FEATURE SECTION ============ --}}
-        <section id="fitur" class="mx-auto max-w-6xl xl:max-w-7xl scroll-mt-16 px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-            <div class="max-w-2xl">
+        <section id="fitur" class="w-full scroll-mt-16 {{ $pad }} py-16 sm:py-24">
+            <div class="max-w-2xl xl:max-w-3xl">
                 <span class="text-xs font-bold uppercase tracking-wider text-blue-700">Fitur Utama</span>
-                <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-[#0B1F3A] sm:text-3xl lg:text-4xl">
+                <h2
+                    class="mt-2 text-2xl font-extrabold tracking-tight text-[#0B1F3A] sm:text-3xl lg:text-4xl xl:text-5xl">
                     Dari rencana anggaran sampai laporan
                 </h2>
-                <p class="mt-3 leading-7 text-slate-600">
+                <p class="mt-3 leading-7 text-slate-600 xl:text-lg xl:leading-8">
                     Empat modul yang mendukung pekerjaan kepala sekolah, bendahara, dan operator dalam satu alur kerja
                     terpadu.
                 </p>
             </div>
 
-            <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+            <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-12 xl:gap-6">
                 @foreach ([
                 ['rkas', 'E-RKAS', 'Digitalisasi perencanaan dan pengelolaan kegiatan anggaran.', 'lg:col-span-7'],
                 ['monitor', 'Monitoring Anggaran', 'Pantau realisasi dan penggunaan anggaran secara terstruktur.',
@@ -306,19 +312,20 @@ focus-visible:outline-teal-500';
                 'lg:col-span-7'],
                 ] as [$key, $judul, $teks, $lebar])
                 <article
-                    class="{{ $lebar }} group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 transition duration-200 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/5">
+                    class="{{ $lebar }} group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 xl:p-10 transition duration-200 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/5">
                     <div class="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-blue-50 opacity-0 transition group-hover:opacity-100"
                         aria-hidden="true"></div>
                     <div class="relative">
                         <span
-                            class="inline-grid h-11 w-11 place-items-center rounded-xl bg-[#0B1F3A] text-teal-300 shadow-sm">
-                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            class="inline-grid h-11 w-11 place-items-center rounded-xl bg-[#0B1F3A] text-teal-300 shadow-sm xl:h-12 xl:w-12">
+                            <svg class="h-5 w-5 xl:h-6 xl:w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="{{ $ikon[$key] }}" />
                             </svg>
                         </span>
-                        <h3 class="mt-6 text-lg font-bold text-[#0B1F3A]">{{ $judul }}</h3>
-                        <p class="mt-2 max-w-md text-sm leading-6 text-slate-600">{{ $teks }}</p>
+                        <h3 class="mt-6 text-lg font-bold text-[#0B1F3A] xl:text-xl">{{ $judul }}</h3>
+                        <p class="mt-2 max-w-md text-sm leading-6 text-slate-600 xl:max-w-lg xl:text-base xl:leading-7">
+                            {{ $teks }}</p>
                     </div>
                 </article>
                 @endforeach
@@ -326,41 +333,39 @@ focus-visible:outline-teal-500';
         </section>
 
         {{-- ============ CTA SECTION ============ --}}
-        <section id="mulai" class="scroll-mt-16 px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
-            <div class="mx-auto max-w-6xl xl:max-w-7xl">
-                <div
-                    class="relative overflow-hidden rounded-3xl bg-[#0B1F3A] px-6 py-12 sm:px-10 sm:py-14 lg:px-16 lg:py-16">
-                    <div class="absolute inset-0 bg-grid opacity-10" aria-hidden="true"></div>
-                    <div class="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-teal-500/20 blur-3xl"
-                        aria-hidden="true"></div>
-                    <div class="absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-blue-600/30 blur-3xl"
-                        aria-hidden="true"></div>
+        <section id="mulai" class="scroll-mt-16 w-full {{ $pad }} pb-16 sm:pb-24">
+            <div
+                class="relative overflow-hidden rounded-3xl bg-[#0B1F3A] px-6 py-12 sm:px-10 sm:py-14 lg:px-16 lg:py-16 xl:px-20 xl:py-20">
+                <div class="absolute inset-0 bg-grid opacity-10" aria-hidden="true"></div>
+                <div class="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-teal-500/20 blur-3xl"
+                    aria-hidden="true"></div>
+                <div class="absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-blue-600/30 blur-3xl"
+                    aria-hidden="true"></div>
 
-                    <div class="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-                        <div class="max-w-xl">
-                            <h2 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">
-                                Mulai kelola keuangan sekolah secara digital
-                            </h2>
-                            <p class="mt-4 leading-7 text-slate-300">
-                                Masuk ke portal untuk menyusun rencana, memantau realisasi, dan menyiapkan laporan
-                                keuangan instansi Anda.
-                            </p>
-                        </div>
-                        <div class="flex shrink-0 flex-col gap-3 sm:flex-row">
-                            @auth
-                            <a href="{{ url('/dashboard') }}"
-                                class="{{ $btn }} bg-white text-[#0B1F3A] shadow-lg shadow-black/10 hover:bg-slate-100">Buka
-                                Dashboard</a>
-                            @else
-                            <a href="{{ route('login') }}"
-                                class="{{ $btn }} bg-white text-[#0B1F3A] shadow-lg shadow-black/10 hover:bg-slate-100">Login</a>
-                            @if (Route::has('register'))
-                            <a href="{{ route('register') }}"
-                                class="{{ $btn }} border border-white/30 text-white hover:bg-white/10">Daftar
-                                Instansi</a>
-                            @endif
-                            @endauth
-                        </div>
+                <div class="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+                    <div class="max-w-xl xl:max-w-2xl">
+                        <h2
+                            class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl xl:text-5xl">
+                            Mulai kelola keuangan sekolah secara digital
+                        </h2>
+                        <p class="mt-4 leading-7 text-slate-300 xl:text-lg xl:leading-8">
+                            Masuk ke portal untuk menyusun rencana, memantau realisasi, dan menyiapkan laporan keuangan
+                            instansi Anda.
+                        </p>
+                    </div>
+                    <div class="flex shrink-0 flex-col gap-3 sm:flex-row">
+                        @auth
+                        <a href="{{ url('/dashboard') }}"
+                            class="{{ $btn }} bg-white text-[#0B1F3A] shadow-lg shadow-black/10 hover:bg-slate-100">Buka
+                            Dashboard</a>
+                        @else
+                        <a href="{{ route('login') }}"
+                            class="{{ $btn }} bg-white text-[#0B1F3A] shadow-lg shadow-black/10 hover:bg-slate-100">Login</a>
+                        @if (Route::has('register'))
+                        <a href="{{ route('register') }}"
+                            class="{{ $btn }} border border-white/30 text-white hover:bg-white/10">Daftar Instansi</a>
+                        @endif
+                        @endauth
                     </div>
                 </div>
             </div>
@@ -370,7 +375,7 @@ focus-visible:outline-teal-500';
     {{-- ============ FOOTER ============ --}}
     <footer id="kontak" class="scroll-mt-16 border-t border-slate-200 bg-slate-50/60">
         <div
-            class="mx-auto grid max-w-6xl xl:max-w-7xl gap-10 px-4 sm:px-6 lg:px-8 py-12 text-sm sm:grid-cols-2 md:grid-cols-3">
+            class="grid w-full gap-10 {{ $pad }} py-12 text-sm sm:grid-cols-2 md:grid-cols-3 xl:gap-16 xl:py-16 xl:text-base">
             <div>
                 <div class="flex items-center gap-2.5 font-extrabold text-[#0B1F3A]">
                     <span class="grid h-8 w-8 place-items-center rounded-lg bg-[#0B1F3A] text-teal-300">
@@ -381,7 +386,7 @@ focus-visible:outline-teal-500';
                     </span>
                     SI-KEUANGAN
                 </div>
-                <p class="mt-4 max-w-xs leading-6 text-slate-600">
+                <p class="mt-4 max-w-xs leading-6 text-slate-600 xl:max-w-sm">
                     Sistem Informasi Keuangan Instansi untuk perencanaan, realisasi, dan pelaporan keuangan sekolah.
                 </p>
             </div>
@@ -419,7 +424,7 @@ focus-visible:outline-teal-500';
             </div>
         </div>
         <div class="border-t border-slate-200">
-            <p class="mx-auto max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 py-5 text-center text-xs text-slate-500">
+            <p class="w-full {{ $pad }} py-5 text-center text-xs text-slate-500">
                 &copy; {{ date('Y') }} SI-KEUANGAN. Hak cipta dilindungi.
             </p>
         </div>
