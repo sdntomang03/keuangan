@@ -214,7 +214,7 @@
                                                             'text-gray-700 font-medium'" class="transition-all italic">
                                                     {{ $item->uraian }}
                                                 </span>
-                                                @if ($item->belanja)
+                                                @if ($item->belanja && ! $item->pajak_id)
                                                 <svg class="w-4 h-4 ml-2 text-gray-400 transition-transform duration-300"
                                                     :class="expanded ? 'rotate-180' : ''" fill="none"
                                                     stroke="currentColor" viewBox="0 0 24 24">
