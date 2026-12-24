@@ -225,7 +225,7 @@
                                             </div>
 
                                             {{-- Detail Collapse Belanja --}}
-                                            @if ($item->belanja)
+                                            @if ($item->belanja && is_null($item->pajak_id))
                                             <div x-show="expanded" x-cloak
                                                 class="mt-3 overflow-hidden transition-all duration-300">
                                                 <div
@@ -323,7 +323,7 @@
                                                     </svg>
                                                 </a>
 
-                                                @if ($item->belanja)
+                                                @if ($item->belanja && is_null($item->pajak_id))
                                                 <form action="{{ route('bku.unpost', $item->belanja_id) }}"
                                                     method="POST" class="inline"
                                                     data-uraian="{{ $item->belanja->uraian }}"
