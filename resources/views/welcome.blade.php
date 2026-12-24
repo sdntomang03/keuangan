@@ -82,6 +82,70 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
         .nav-link:focus-visible::after {
             transform: scaleX(1);
         }
+
+        @keyframes welcome-fade-up {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes welcome-float {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        @keyframes welcome-bar {
+            from {
+                transform: scaleY(0);
+                transform-origin: bottom;
+            }
+            to {
+                transform: scaleY(1);
+                transform-origin: bottom;
+            }
+        }
+
+        .welcome-reveal {
+            opacity: 0;
+            transform: translateY(18px);
+        }
+
+        .welcome-reveal.is-visible {
+            animation: welcome-fade-up 0.7s ease-out both;
+        }
+
+        [data-welcome-mockup].is-visible {
+            animation: welcome-fade-up 0.85s 0.12s ease-out both,
+                welcome-float 5s 1s ease-in-out infinite;
+        }
+
+        [data-welcome-bars].is-visible [data-welcome-bar] {
+            animation: welcome-bar 0.55s ease-out both;
+            animation-delay: calc(var(--welcome-bar-index, 0) * 70ms);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .welcome-reveal,
+            [data-welcome-mockup] {
+                opacity: 1;
+                transform: none;
+            }
+
+            .welcome-reveal.is-visible,
+            [data-welcome-mockup].is-visible,
+            [data-welcome-bars].is-visible [data-welcome-bar] {
+                animation: none;
+            }
+        }
     </style>
 </head>
 
@@ -210,7 +274,7 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
             <div class="absolute inset-0 bg-grid opacity-40" aria-hidden="true"></div>
             <div
                 class="relative grid w-full items-center gap-14 {{ $pad }} py-16 sm:py-20 lg:grid-cols-2 lg:py-24 xl:gap-20 xl:py-28">
-                <div class="min-w-0 text-center lg:text-left">
+                <div class="welcome-reveal min-w-0 text-center lg:text-left" data-welcome-reveal>
                     <div
                         class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm">
                         <span class="h-1.5 w-1.5 rounded-full bg-teal-500"></span>
@@ -259,7 +323,7 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                 </div>
 
                 {{-- Dashboard Mockup --}}
-                <figure class="relative mx-auto w-full min-w-0 max-w-xl lg:max-w-none">
+                <figure class="relative mx-auto w-full min-w-0 max-w-xl lg:max-w-none" data-welcome-mockup>
                     <div class="absolute -inset-4 rounded-3xl bg-gradient-to-br from-blue-600/10 via-teal-500/10 to-transparent blur-2xl"
                         aria-hidden="true"></div>
                     <div class="relative rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl shadow-blue-900/10 sm:p-3"
@@ -309,10 +373,12 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
 
                             <p class="mt-6 text-xs font-semibold text-[#0B1F3A] xl:text-sm">Grafik realisasi per bulan
                             </p>
-                            <div class="mt-3 flex h-24 items-end gap-2 border-b border-slate-200 xl:h-32">
+                            <div class="mt-3 flex h-24 items-end gap-2 border-b border-slate-200 xl:h-32"
+                                data-welcome-bars>
                                 @foreach ([35, 48, 42, 64, 55, 78, 70, 88] as $tinggi)
                                 <div class="flex-1 rounded-t {{ $loop->last ? 'bg-teal-600' : 'bg-blue-700/80' }}"
-                                    style="height: {{ $tinggi }}%"></div>
+                                    data-welcome-bar
+                                    style="height: {{ $tinggi }}%; --welcome-bar-index: {{ $loop->index }}"></div>
                                 @endforeach
                             </div>
 
@@ -345,7 +411,7 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                 class="grid w-full grid-cols-2 gap-x-3 gap-y-5 {{ $pad }} py-8 text-xs font-semibold text-[#0B1F3A] sm:text-sm lg:grid-cols-4 xl:text-base">
                 @foreach (['logo' => 'Sistem Terintegrasi', 'aman' => 'Keamanan Data', 'monitor' => 'Monitoring
                 Anggaran', 'laporan' => 'Pelaporan Digital'] as $key => $label)
-                <li class="flex items-center gap-3 lg:justify-center">
+                <li class="welcome-reveal flex items-center gap-3 lg:justify-center" data-welcome-reveal>
                     <span
                         class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-teal-600 shadow-sm ring-1 ring-slate-200 xl:h-9 xl:w-9">
                         <svg class="h-4 w-4 xl:h-5 xl:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -361,7 +427,7 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
 
         {{-- ============ FEATURE SECTION ============ --}}
         <section id="fitur" class="w-full scroll-mt-16 {{ $pad }} py-16 sm:py-24">
-            <div class="max-w-2xl xl:max-w-3xl">
+            <div class="welcome-reveal max-w-2xl xl:max-w-3xl" data-welcome-reveal>
                 <span class="text-xs font-bold uppercase tracking-wider text-blue-700">Fitur Utama</span>
                 <h2
                     class="mt-2 text-2xl font-extrabold tracking-tight text-[#0B1F3A] sm:text-3xl lg:text-4xl xl:text-5xl">
@@ -384,7 +450,9 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                 'lg:col-span-7'],
                 ] as [$key, $judul, $teks, $lebar])
                 <article
-                    class="{{ $lebar }} group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 xl:p-10 transition duration-200 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/5">
+                    data-welcome-reveal
+                    style="animation-delay: {{ $loop->index * 90 }}ms"
+                    class="welcome-reveal {{ $lebar }} group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 xl:p-10 transition duration-200 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/5">
                     <div class="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-blue-50 opacity-0 transition group-hover:opacity-100"
                         aria-hidden="true"></div>
                     <div class="relative">
@@ -414,7 +482,8 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
                 <div class="absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-blue-600/30 blur-3xl"
                     aria-hidden="true"></div>
 
-                <div class="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+                <div class="welcome-reveal relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between"
+                    data-welcome-reveal>
                     <div class="max-w-xl xl:max-w-2xl">
                         <h2
                             class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl xl:text-5xl">
@@ -514,6 +583,31 @@ $pad = 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16';
             btn.addEventListener('click', () => atur(menu.classList.contains('hidden')));
             window.matchMedia('(min-width: 768px)').addEventListener('change', (e) => e.matches && atur(false));
             menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => atur(false)));
+        })();
+
+        (function () {
+            const targets = document.querySelectorAll(
+                '[data-welcome-reveal], [data-welcome-mockup], [data-welcome-bars]'
+            );
+            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            if (reducedMotion || !('IntersectionObserver' in window)) {
+                targets.forEach((target) => target.classList.add('is-visible'));
+                return;
+            }
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                });
+            }, {
+                threshold: 0.15,
+                rootMargin: '0px 0px -40px'
+            });
+
+            targets.forEach((target) => observer.observe(target));
         })();
     </script>
 </body>
