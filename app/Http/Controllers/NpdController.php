@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Belanja;
 use App\Models\Npd;
 use App\Models\Rkas;
 use App\Models\Sekolah;
@@ -9,6 +10,7 @@ use App\Models\Surat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 
 class NpdController extends Controller
 {
@@ -283,7 +285,36 @@ class NpdController extends Controller
             return back()->with('error', "Tidak ada data NPD yang ditemukan untuk dihapus pada Triwulan $triwulanAktif.");
         }
 
-        // 3. JIKA ADA, HITUNG JUMLAHNYA LALU HAPUS
+        // 3. CEK URUTAN TRANSAKSI: NPD tidak boleh dihapus jika ada
+        // belanja pada atau sesudah tanggal NPD paling awal.
+        $tanggalNpdTerlama = $npdRecords
+            ->min(fn (Npd $npd) => $npd->tanggal?->format('Y-m-d'));
+
+        if ($tanggalNpdTerlama) {
+            $belanjaSetelahNpd = Belanja::where('anggaran_id', $anggaranId)
+                ->whereIn('status', [
+                    Belanja::STATUS_DRAFT,
+                    Belanja::STATUS_POSTED,
+                ])
+                ->whereDate('tanggal', '>=', $tanggalNpdTerlama)
+                ->orderBy('tanggal')
+                ->first();
+
+            if ($belanjaSetelahNpd) {
+                $tanggalBelanja = $belanjaSetelahNpd->tanggal
+                    ? Carbon::parse($belanjaSetelahNpd->tanggal)->locale('id')->translatedFormat('d F Y')
+                    : '-';
+
+                return back()->with(
+                    'error',
+                    "Penghapusan NPD ditolak karena sudah ada transaksi belanja pada atau setelah "
+                    . Carbon::parse($tanggalNpdTerlama)->locale('id')->translatedFormat('d F Y')
+                    . " (belanja tanggal $tanggalBelanja)."
+                );
+            }
+        }
+
+        // 4. JIKA AMAN, HITUNG JUMLAHNYA LALU HAPUS
         DB::beginTransaction();
         try {
             $jumlahDihapus = $npdRecords->count();

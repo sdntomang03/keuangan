@@ -28,11 +28,11 @@
 
                 {{-- Sembunyikan tombol Hapus jika sedang memfilter data menggunakan pencarian --}}
                 @if($totalPengajuan > 0 && !request('nomor_npd') && !request('surat_id'))
-                <form action="{{ route('npd.destroy_triwulan') }}" method="POST"
-                    onsubmit="return confirm('⚠️ PERINGATAN!\n\nApakah Anda yakin ingin menghapus seluruh data pengajuan NPD di Triwulan {{ $triwulanAktif }} ini?\n\nData yang sudah dihapus tidak dapat dikembalikan.');">
+                <form action="{{ route('npd.destroy_triwulan') }}" method="POST" class="inline-block">
                     @csrf
                     @method('DELETE')
-                    <button type="submit"
+                    <button type="button"
+                        onclick="confirmHapusNpd(this)"
                         class="inline-flex items-center px-4 py-2 bg-red-50 text-red-600 border border-red-200 rounded-lg font-bold text-xs uppercase tracking-widest hover:bg-red-600 hover:text-white shadow-sm transition duration-150">
                         <svg class="w-4 h-4 me-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -43,6 +43,25 @@
                     </button>
                 </form>
                 @endif
+                <script>
+                    function confirmHapusNpd(button) {
+                        Swal.fire({
+                            title: 'Hapus NPD Triwulan {{ $triwulanAktif }}?',
+                            text: 'Seluruh data pengajuan NPD pada triwulan ini akan dihapus. Penghapusan tidak dapat dilakukan jika sudah ada transaksi belanja setelah tanggal NPD.',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonText: 'Ya, hapus',
+                            cancelButtonText: 'Batal',
+                            confirmButtonColor: '#dc2626',
+                            cancelButtonColor: '#64748b',
+                            reverseButtons: true
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                button.closest('form').submit();
+                            }
+                        });
+                    }
+                </script>
 
                 {{-- Tombol Export Excel --}}
                 @if($totalPengajuan > 0)
