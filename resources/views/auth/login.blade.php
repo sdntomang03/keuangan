@@ -1,160 +1,129 @@
-<!DOCTYPE html>
-<html lang="id">
-
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Masuk | SI-KEUANGAN</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
-
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-
-@php
-$field = 'block w-full h-12 rounded-lg border bg-white dark:bg-slate-900 px-3.5 text-base text-slate-900 dark:text-white
-placeholder-slate-400 focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 dark:focus:border-blue-400';
-$normal = 'border-slate-300 dark:border-slate-700';
-$invalid = 'border-red-500';
-@endphp
-
-<body class="antialiased bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
-    style="font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif">
-    <div class="min-h-screen lg:grid lg:grid-cols-[5fr_6fr]">
-
-        {{-- Panel identitas (desktop) --}}
-        <aside class="hidden lg:flex flex-col justify-between bg-[#0B2559] text-white p-12 xl:p-16">
-            <p class="text-lg font-extrabold tracking-tight">SI-KEUANGAN</p>
-
-            <div class="max-w-md">
-                <h2 class="text-4xl font-extrabold leading-tight tracking-tight">
-                    Keuangan instansi, tercatat dan terpantau.
-                </h2>
-
-                {{-- Daftar fitur bergaya baris buku kas --}}
-                <ul class="mt-10 divide-y divide-white/15 border-y border-white/15">
-                    @foreach (['E-RKAS', 'Monitoring anggaran', 'Database rekanan', 'Laporan keuangan'] as $fitur)
-                    <li class="flex items-center gap-3 py-3.5 text-blue-100">
-                        <span class="h-2 w-2 rounded-sm bg-emerald-400" aria-hidden="true"></span>
-                        {{ $fitur }}
-                    </li>
-                    @endforeach
-                </ul>
-            </div>
-
-            <p class="text-sm text-blue-200">&copy; {{ date('Y') }} SI-KEUANGAN</p>
-        </aside>
-
-        {{-- Formulir --}}
-        <main class="flex min-h-screen items-center justify-center px-6 py-12">
-            <div class="w-full max-w-sm">
-                <p class="lg:hidden mb-10 text-lg font-extrabold tracking-tight text-[#0B2559] dark:text-white">
-                    SI-KEUANGAN</p>
-
-                <h1 class="text-2xl font-extrabold tracking-tight">Masuk ke akun Anda</h1>
-                <p class="mt-2 mb-8 text-sm text-slate-600 dark:text-slate-400">
-                    Gunakan email instansi yang sudah terdaftar.
-                </p>
-
-                <x-auth-session-status class="mb-4" :status="session('status')" />
-
-                <form id="login-form" method="POST" action="{{ route('login') }}" class="space-y-5">
-                    @csrf
-
-                    <div>
-                        <label for="email" class="mb-1.5 block text-sm font-semibold">Email instansi</label>
-                        <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus
-                            autocomplete="username" placeholder="nama@sekolah.sch.id"
-                            class="{{ $field }} {{ $errors->has('email') ? $invalid : $normal }}" @error('email')
-                            aria-invalid="true" aria-describedby="email-error" @enderror>
-                        @error('email')
-                        <p id="email-error" class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div>
-                        <div class="mb-1.5 flex items-center justify-between">
-                            <label for="password" class="text-sm font-semibold">Kata sandi</label>
-                            @if (Route::has('password.request'))
-                            <a href="{{ route('password.request') }}"
-                                class="text-sm font-semibold text-blue-700 dark:text-blue-400 hover:underline">
-                                Lupa sandi?
-                            </a>
-                            @endif
-                        </div>
-                        <div class="relative">
-                            <input id="password" name="password" type="password" required
-                                autocomplete="current-password"
-                                class="{{ $field }} pr-28 {{ $errors->has('password') ? $invalid : $normal }}"
-                                @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
-                            <button type="button" id="toggle-password" aria-controls="password"
-                                class="absolute inset-y-1 right-1 rounded-md px-3 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
-                                Tampilkan
-                            </button>
-                        </div>
-                        <p id="caps-warning" class="mt-1.5 hidden text-sm text-amber-700 dark:text-amber-400">Caps Lock
-                            aktif.</p>
-                        @error('password')
-                        <p id="password-error" class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <label class="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300">
-                        <input type="checkbox" name="remember" @checked(old('remember'))
-                            class="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-700 dark:bg-slate-900">
-                        Ingat saya
-                    </label>
-
-                    <button type="submit" id="submit-button"
-                        class="h-12 w-full rounded-lg bg-blue-800 text-sm font-bold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-wait disabled:opacity-70">
-                        Masuk
-                    </button>
-                </form>
-
-                @if (Route::has('register'))
-                <p
-                    class="mt-8 border-t border-slate-200 dark:border-slate-800 pt-6 text-center text-sm text-slate-600 dark:text-slate-400">
-                    Belum terdaftar?
-                    <a href="{{ route('register') }}"
-                        class="font-bold text-blue-700 dark:text-blue-400 hover:underline">Daftarkan instansi</a>
-                </p>
-                @endif
-            </div>
-        </main>
+<x-guest-layout>
+    <div class="mb-8 text-center">
+        <div
+            class="inline-flex items-center justify-center w-16 h-16 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-200 mb-4">
+            <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+        </div>
+        <h2 class="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+            Selamat Datang Kembali
+        </h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">
+            Silakan masuk untuk mengakses sistem keuangan.
+        </p>
     </div>
 
-    <script>
-        const password = document.getElementById('password');
-    const toggle = document.getElementById('toggle-password');
-    const caps = document.getElementById('caps-warning');
-    const submit = document.getElementById('submit-button');
+    <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    toggle.addEventListener('click', () => {
-        const show = password.type === 'password';
-        password.type = show ? 'text' : 'password';
-        toggle.textContent = show ? 'Sembunyikan' : 'Tampilkan';
-    });
+    <form method="POST" action="{{ route('login') }}" class="space-y-5" x-data="{ showPassword: false }">
+        @csrf
 
-    ['keydown', 'keyup'].forEach(type => password.addEventListener(type, e => {
-        if (e.getModifierState) caps.classList.toggle('hidden', !e.getModifierState('CapsLock'));
-    }));
-    password.addEventListener('blur', () => caps.classList.add('hidden'));
+        <!-- Email Field -->
+        <div>
+            <x-input-label for="email" :value="__('Email Instansi')"
+                class="font-semibold text-gray-700 dark:text-gray-300" />
+            <div class="relative mt-1.5">
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                            d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <x-text-input id="email"
+                    class="block w-full pl-11 pr-4 py-2.5 border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl shadow-sm transition duration-200 text-gray-900 dark:text-gray-100 dark:bg-gray-800"
+                    type="email" name="email" :value="old('email')" required autofocus
+                    placeholder="nama@sekolah.sch.id" />
+            </div>
+            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+        </div>
 
-    // Cegah klik ganda saat proses masuk
-    document.getElementById('login-form').addEventListener('submit', () => {
-        submit.disabled = true;
-        submit.textContent = 'Memproses...';
-    });
+        <!-- Password Field -->
+        <div>
+            <div class="flex items-center justify-between">
+                <x-input-label for="password" :value="__('Kata Sandi')"
+                    class="font-semibold text-gray-700 dark:text-gray-300" />
+                @if (Route::has('password.request'))
+                <a class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-500 transition duration-150"
+                    href="{{ route('password.request') }}">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    {{ __('Lupa Sandi?') }}
+                </a>
+                @endif
+            </div>
+            <div class="relative mt-1.5">
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </div>
+                <x-text-input id="password"
+                    class="block w-full pl-11 pr-11 py-2.5 border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl shadow-sm transition duration-200 text-gray-900 dark:text-gray-100 dark:bg-gray-800"
+                    x-bind:type="showPassword ? 'text' : 'password'" name="password" required placeholder="••••••••" />
+                <button type="button" @click="showPassword = !showPassword"
+                    class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 focus:outline-none transition-colors duration-150"
+                    :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'">
+                    <svg x-show="!showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                    <svg x-show="showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        style="display: none;">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                            d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                    </svg>
+                </button>
+            </div>
+            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+        </div>
 
-    // Pulihkan tombol bila pengguna kembali lewat tombol Back
-    window.addEventListener('pageshow', () => {
-        submit.disabled = false;
-        submit.textContent = 'Masuk';
-    });
-    </script>
-</body>
+        <!-- Remember Me -->
+        <div class="flex items-center justify-between pt-1">
+            <label for="remember_me" class="inline-flex items-center cursor-pointer group">
+                <input id="remember_me" type="checkbox"
+                    class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-2 focus:ring-indigo-500/20 dark:bg-gray-800 dark:border-gray-600 cursor-pointer"
+                    name="remember">
+                <span
+                    class="ms-2 text-sm text-gray-600 dark:text-gray-400 group-hover:text-gray-800 dark:group-hover:text-gray-200 transition-colors duration-150">
+                    {{ __('Ingat saya') }}
+                </span>
+            </label>
+        </div>
 
-</html>
+        <!-- Submit Button -->
+        <div class="pt-2">
+            <x-primary-button
+                class="w-full justify-center gap-2 py-3 bg-indigo-600 hover:bg-indigo-700 focus:bg-indigo-700 active:bg-indigo-900 rounded-xl text-sm font-bold tracking-widest transition-all duration-200 transform hover:scale-[1.01] active:scale-[0.99] shadow-lg shadow-indigo-200/60 dark:shadow-none">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                </svg>
+                {{ __('Masuk') }}
+            </x-primary-button>
+        </div>
+
+        <!-- Register Link -->
+        @if (Route::has('register'))
+        <div class="pt-4 border-t border-gray-200 dark:border-gray-700">
+            <p class="text-center text-sm text-gray-600 dark:text-gray-400">
+                Belum terdaftar?
+                <a href="{{ route('register') }}"
+                    class="inline-flex items-center gap-1 font-bold text-indigo-600 hover:text-indigo-500 transition duration-150">
+                    Daftarkan Instansi
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                    </svg>
+                </a>
+            </p>
+        </div>
+        @endif
+    </form>
+</x-guest-layout>
