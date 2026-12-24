@@ -8,6 +8,7 @@ use App\Models\Belanja;
 use App\Models\Bku;
 use App\Models\DasarPajak;
 use App\Models\Kegiatan;
+use App\Models\Korek;
 use App\Models\Rekanan;
 use App\Models\Rkas;
 use App\Models\Sekolah;
@@ -274,9 +275,18 @@ class BelanjaController extends Controller
         // Jika tidak ada (baru pertama buka halaman), gunakan $twAktif sebagai default.
         $selectedTw = $request->input('tw', $twAktif);
         $selectedStatus = $request->input('status', 'semua');
+        $selectedKodeRekening = $request->input('kode_rekening', 'semua');
+        $selectedRekanan = $request->input('rekanan', 'semua');
 
         if (! in_array($selectedStatus, ['semua', 'posted', 'draft'], true)) {
             $selectedStatus = 'semua';
+        }
+
+        if ($selectedKodeRekening !== 'semua') {
+            $selectedKodeRekening = (string) (int) $selectedKodeRekening;
+        }
+        if ($selectedRekanan !== 'semua') {
+            $selectedRekanan = (string) (int) $selectedRekanan;
         }
 
         // 3. Query Dasar
@@ -302,10 +312,34 @@ class BelanjaController extends Controller
             ]);
         }
 
-        // 6. Eksekusi Query dengan Pagination
+        // 6. FILTER KODE REKENING DAN REKANAN
+        if ($selectedKodeRekening !== 'semua') {
+            $query->where('kodeakun', $selectedKodeRekening);
+        }
+        if ($selectedRekanan !== 'semua') {
+            $query->where('rekanan_id', $selectedRekanan);
+        }
+
+        // 7. Eksekusi Query dengan Pagination
         $belanjas = $query->orderBy('tanggal', 'asc')
             ->paginate(10)
             ->withQueryString(); // PENTING: Agar filter tidak hilang saat klik halaman 2
+
+        $kodeRekenings = Korek::whereIn(
+            'id',
+            Belanja::where('anggaran_id', $anggaran->id)
+                ->whereNotNull('kodeakun')
+                ->distinct()
+                ->pluck('kodeakun')
+        )->orderBy('kode')->get();
+
+        $rekanans = Rekanan::whereIn(
+            'id',
+            Belanja::where('anggaran_id', $anggaran->id)
+                ->whereNotNull('rekanan_id')
+                ->distinct()
+                ->pluck('rekanan_id')
+        )->orderBy('nama_rekanan')->get();
 
         // Kirim filter ke View agar dapat dipertahankan pada semua aksi/pagination
         return view('belanja.index', compact(
@@ -314,7 +348,11 @@ class BelanjaController extends Controller
             'sekolah',
             'twAktif',
             'selectedTw',
-            'selectedStatus'
+            'selectedStatus',
+            'selectedKodeRekening',
+            'selectedRekanan',
+            'kodeRekenings',
+            'rekanans'
         ));
     }
 

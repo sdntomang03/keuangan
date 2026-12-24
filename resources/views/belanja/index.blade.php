@@ -15,7 +15,7 @@
             <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
 
                 {{-- 1. Filter Triwulan --}}
-                <form method="GET" action="{{ route('belanja.index') }}" class="flex w-full sm:w-auto gap-3">
+                <form method="GET" action="{{ route('belanja.index') }}" class="flex w-full sm:w-auto flex-wrap gap-3">
                     <select name="tw"
                         class="w-full sm:w-48 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:border-indigo-500 focus:ring-indigo-500 rounded-xl shadow-sm text-sm font-medium text-gray-700 dark:text-gray-200 py-2.5"
                         onchange="this.form.submit()">
@@ -37,6 +37,30 @@
                         <option value="semua" {{ $selectedStatus === 'semua' ? 'selected' : '' }}>Keseluruhan</option>
                         <option value="posted" {{ $selectedStatus === 'posted' ? 'selected' : '' }}>Posted</option>
                         <option value="draft" {{ $selectedStatus === 'draft' ? 'selected' : '' }}>Belum Posted</option>
+                    </select>
+
+                    <select name="kode_rekening"
+                        class="w-full sm:w-56 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:border-indigo-500 focus:ring-indigo-500 rounded-xl shadow-sm text-sm font-medium text-gray-700 dark:text-gray-200 py-2.5"
+                        onchange="this.form.submit()"
+                        aria-label="Filter kode rekening">
+                        <option value="semua" {{ $selectedKodeRekening === 'semua' ? 'selected' : '' }}>Semua Kode Rekening</option>
+                        @foreach ($kodeRekenings as $rekening)
+                        <option value="{{ $rekening->id }}" {{ (string) $selectedKodeRekening === (string) $rekening->id ? 'selected' : '' }}>
+                            {{ $rekening->kode }} - {{ $rekening->uraian_singkat }}
+                        </option>
+                        @endforeach
+                    </select>
+
+                    <select name="rekanan"
+                        class="w-full sm:w-56 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:border-indigo-500 focus:ring-indigo-500 rounded-xl shadow-sm text-sm font-medium text-gray-700 dark:text-gray-200 py-2.5"
+                        onchange="this.form.submit()"
+                        aria-label="Filter rekanan">
+                        <option value="semua" {{ $selectedRekanan === 'semua' ? 'selected' : '' }}>Semua Rekanan</option>
+                        @foreach ($rekanans as $rekanan)
+                        <option value="{{ $rekanan->id }}" {{ (string) $selectedRekanan === (string) $rekanan->id ? 'selected' : '' }}>
+                            {{ $rekanan->nama_rekanan }}
+                        </option>
+                        @endforeach
                     </select>
                 </form>
 
