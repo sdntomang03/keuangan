@@ -273,6 +273,11 @@ class BelanjaController extends Controller
         // Jika di URL ada ?tw=... maka gunakan itu.
         // Jika tidak ada (baru pertama buka halaman), gunakan $twAktif sebagai default.
         $selectedTw = $request->input('tw', $twAktif);
+        $selectedStatus = $request->input('status', 'semua');
+
+        if (! in_array($selectedStatus, ['semua', 'posted', 'draft'], true)) {
+            $selectedStatus = 'semua';
+        }
 
         // 3. Query Dasar
         $query = Belanja::with(['rekanan', 'kegiatan', 'korek'])
@@ -285,13 +290,32 @@ class BelanjaController extends Controller
             $query->where('tw', $selectedTw);
         }
 
-        // 5. Eksekusi Query dengan Pagination
+        // 5. FILTER STATUS POSTING
+        if ($selectedStatus === 'posted') {
+            $query->where('status', Belanja::STATUS_POSTED);
+        } elseif ($selectedStatus === 'draft') {
+            $query->where('status', Belanja::STATUS_DRAFT);
+        } else {
+            $query->whereIn('status', [
+                Belanja::STATUS_DRAFT,
+                Belanja::STATUS_POSTED,
+            ]);
+        }
+
+        // 6. Eksekusi Query dengan Pagination
         $belanjas = $query->orderBy('tanggal', 'asc')
             ->paginate(10)
             ->withQueryString(); // PENTING: Agar filter tidak hilang saat klik halaman 2
 
-        // Kirim $selectedTw dan $twAktif ke View agar bisa digunakan di Dropdown/Tab menu
-        return view('belanja.index', compact('belanjas', 'anggaran', 'sekolah', 'twAktif', 'selectedTw'));
+        // Kirim filter ke View agar dapat dipertahankan pada semua aksi/pagination
+        return view('belanja.index', compact(
+            'belanjas',
+            'anggaran',
+            'sekolah',
+            'twAktif',
+            'selectedTw',
+            'selectedStatus'
+        ));
     }
 
     public function destroy($id)

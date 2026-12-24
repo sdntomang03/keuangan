@@ -307,6 +307,22 @@
                                                     </svg>
                                                 </button>
 
+                                                <a href="{{ route('surat.index', $item->belanja_id) }}"
+                                                    title="Kelola Surat"
+                                                    aria-label="Kelola Surat"
+                                                    target="_blank"
+                                                    rel="noopener"
+                                                    class="p-2 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-800 rounded-lg border border-indigo-100 transition-all duration-200 shadow-sm">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                        viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+                                                        class="w-4 h-4" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5A3.375 3.375 0 0010.125 2.25H8.25A2.25 2.25 0 006 4.5v15A2.25 2.25 0 008.25 21h8.25A2.25 2.25 0 0018.75 18.75v-.125" />
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            d="M13.5 2.25v4.875c0 .621.504 1.125 1.125 1.125H19.5M9 13.5h6M9 17.25h3.75M15.75 15l1.5 1.5 3-3" />
+                                                    </svg>
+                                                </a>
+
                                                 @if ($item->belanja && !$item->belanja->pajaks->contains(fn ($pajak) => (bool) $pajak->is_setor))
                                                 <form action="{{ route('bku.unpost', $item->belanja_id) }}"
                                                     method="POST" class="inline"
