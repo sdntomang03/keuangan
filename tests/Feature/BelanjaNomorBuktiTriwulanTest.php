@@ -7,6 +7,7 @@ use App\Models\Belanja;
 use App\Models\Bku;
 use App\Models\Korek;
 use App\Models\Penerimaan;
+use App\Models\Npd;
 use App\Models\RefEkskul;
 use App\Models\Rekanan;
 use App\Models\SpjEkskul;
@@ -20,6 +21,64 @@ use Tests\TestCase;
 class BelanjaNomorBuktiTriwulanTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_deleting_npd_with_existing_belanja_returns_session_error(): void
+    {
+        $owner = User::factory()->create();
+        $sekolah = Sekolah::create([
+            'user_id' => $owner->id,
+            'nama_sekolah' => 'SDN NPD',
+            'nama_kepala_sekolah' => 'Kepala Sekolah',
+            'nip_kepala_sekolah' => '123',
+            'nama_bendahara' => 'Bendahara',
+            'nip_bendahara' => '456',
+            'nama_pengurus_barang' => 'Pengurus Barang',
+            'nip_pengurus_barang' => '789',
+            'triwulan_aktif' => 2,
+        ]);
+        $user = User::factory()->create(['sekolah_id' => $sekolah->id]);
+        $user->givePermissionTo(Permission::findOrCreate('kelola-anggaran', 'web'));
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS 2026',
+            'nama_anggaran' => 'BOS Reguler 2026',
+            'is_aktif' => true,
+            'sekolah_id' => $sekolah->id,
+        ]);
+        $rekanan = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Toko Uji',
+        ]);
+        $korek = Korek::create([
+            'kode' => '5.1.02.04',
+            'singkat' => 'BARANG',
+        ]);
+        $belanja = $this->createPostedBelanja($user, $rekanan, $anggaran, $korek, 2, 'BUKTI-NPD');
+
+        Npd::create([
+            'sekolah_id' => $sekolah->id,
+            'surat_id' => null,
+            'nomor_npd' => '001/NPD',
+            'tanggal' => '2026-01-01',
+            'idbl' => 1,
+            'kodeakun' => $korek->kode,
+            'uraian' => 'Pengajuan NPD',
+            'nilai_npd' => 500000,
+            'pagu_anggaran' => 1000000,
+            'total_realisasi' => 0,
+            'sisa_anggaran' => 1000000,
+            'anggaran_id' => $anggaran->id,
+            'status' => 'diajukan',
+            'triwulan' => 2,
+        ]);
+
+        $this->actingAs($user)
+            ->delete(route('npd.destroy_triwulan'))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('belanjas', ['id' => $belanja->id]);
+    }
 
     public function test_bku_actions_return_session_errors_after_quarter_is_closed(): void
     {

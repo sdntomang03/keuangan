@@ -268,13 +268,17 @@ class NpdController extends Controller
         return back()->with('success', 'Surat berhasil disimpan.');
     }
 
-    public function destroyTriwulan()
+    public function destroyTriwulan(Request $request)
     {
         $user = Auth::user();
         $sekolah = $user->sekolah;
         $triwulanAktif = $sekolah->triwulan_aktif;
-        $anggaranId = $sekolah->anggaran_id_aktif;
-        app(TutupBukuService::class)->ensureOpen((int) $anggaranId, (int) $triwulanAktif);
+        $anggaran = $request->anggaran_data;
+        $anggaranId = (int) ($anggaran?->id ?? $sekolah->anggaran_id_aktif);
+
+        if (app(TutupBukuService::class)->isClosed($anggaranId, (int) $triwulanAktif)) {
+            return back()->with('error', 'Triwulan sudah tutup buku. Penghapusan NPD tidak diperbolehkan.');
+        }
 
         // 1. CARI DATA TERLEBIH DAHULU (GET)
         $npdRecords = Npd::where('sekolah_id', $sekolah->id)
