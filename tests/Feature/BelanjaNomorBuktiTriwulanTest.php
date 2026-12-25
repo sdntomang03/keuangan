@@ -7,7 +7,9 @@ use App\Models\Belanja;
 use App\Models\Bku;
 use App\Models\Korek;
 use App\Models\Penerimaan;
+use App\Models\RefEkskul;
 use App\Models\Rekanan;
+use App\Models\SpjEkskul;
 use App\Models\Sekolah;
 use App\Models\User;
 use App\Services\TutupBukuService;
@@ -54,6 +56,36 @@ class BelanjaNomorBuktiTriwulanTest extends TestCase
         $belanja = $this->createPostedBelanja($user, $rekanan, $anggaran, $korek, 2, 'BUKTI-BKU');
         $this->actingAs($user);
 
+        $refEkskul = RefEkskul::create([
+            'nama' => 'Pramuka',
+            'rekanan_id' => $rekanan->id,
+            'sekolah_id' => $sekolah->id,
+        ]);
+        SpjEkskul::create([
+            'belanja_id' => $belanja->id,
+            'rekanan_id' => $rekanan->id,
+            'ref_ekskul_id' => $refEkskul->id,
+            'tw' => 2,
+            'jumlah_pertemuan' => 4,
+            'honor' => 25000,
+            'total_honor' => 100000,
+            'pph_persen' => 0,
+            'pph_nominal' => 0,
+            'total_netto' => 100000,
+        ]);
+        Bku::catat(
+            $belanja->tanggal,
+            $belanja->no_bukti,
+            $belanja->uraian,
+            0,
+            100000,
+            $belanja->id,
+            null,
+            $anggaran->id,
+            null,
+            2,
+        );
+
         $penerimaan = Penerimaan::create([
             'tanggal' => '2026-04-01',
             'no_bukti' => 'TERIMA-1',
@@ -76,6 +108,11 @@ class BelanjaNomorBuktiTriwulanTest extends TestCase
         );
 
         app(TutupBukuService::class)->close($anggaran->id, 2, $user->id);
+
+        $this->get(route('bku.index', ['tw' => 2]))
+            ->assertOk()
+            ->assertSee(route('ekskul.manage_details', $belanja->id), false)
+            ->assertDontSee(route('surat.index', $belanja->id), false);
 
         $this->actingAs($user)
             ->put(route('bku.unpost', $belanja->id))
