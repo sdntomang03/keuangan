@@ -110,11 +110,13 @@ class RekananExportSourceFundTest extends TestCase
 
         ExcelFacade::assertDownloaded('SELURUH_URK_REKANAN_SEMUA_TW.xlsx', function (SemuaRekananExport $export) {
             $sheets = $export->sheets();
-            $this->assertCount(4, $sheets);
-            $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO UJI', $sheets[0]->headingText());
-            $this->assertSame(['Sumber Dana : BOS'], $sheets[1]->headings()[6]);
-            $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO KEDUA', $sheets[2]->headingText());
-            $this->assertSame(['Sumber Dana : BOS'], $sheets[3]->headings()[6]);
+            $this->assertCount(5, $sheets);
+            $this->assertSame('REKAP SELURUH REKANAN', $sheets[0]->title());
+            $this->assertSame(['NO', 'NAMA REKANAN', 'TW I', 'TW II', 'TW III', 'TW IV', 'TOTAL SETAHUN'], $sheets[0]->headings());
+            $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO UJI', $sheets[1]->headingText());
+            $this->assertSame(['Sumber Dana : BOS'], $sheets[2]->headings()[6]);
+            $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO KEDUA', $sheets[3]->headingText());
+            $this->assertSame(['Sumber Dana : BOS'], $sheets[4]->headings()[6]);
 
             return true;
         });
@@ -124,10 +126,12 @@ class RekananExportSourceFundTest extends TestCase
 
         ExcelFacade::assertDownloaded('SELURUH_URK_REKANAN_TW_2.xlsx', function (SemuaRekananExport $export) {
             $sheets = $export->sheets();
-            $this->assertCount(4, $sheets);
-            $this->assertSame('REKAP BELANJA BOS TW 2 - TOKO UJI', $sheets[0]->headingText());
-            $this->assertSame('REKAP BELANJA BOS TW 2 - TOKO KEDUA', $sheets[2]->headingText());
-            $this->assertNotSame($sheets[0]->title(), $sheets[2]->title());
+            $this->assertCount(5, $sheets);
+            $this->assertSame('REKAP SELURUH REKANAN', $sheets[0]->title());
+            $this->assertSame(['NO', 'NAMA REKANAN', 'TW 2', 'TOTAL'], $sheets[0]->headings());
+            $this->assertSame('REKAP BELANJA BOS TW 2 - TOKO UJI', $sheets[1]->headingText());
+            $this->assertSame('REKAP BELANJA BOS TW 2 - TOKO KEDUA', $sheets[3]->headingText());
+            $this->assertNotSame($sheets[1]->title(), $sheets[3]->title());
 
             return true;
         });
@@ -199,8 +203,9 @@ class RekananExportSourceFundTest extends TestCase
             Excel::XLSX
         ));
         try {
-            $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO UJI', $yearWorkbook->getSheet(0)->getCell('A1')->getValue());
-            $this->assertSame('Sumber Dana : BOS', $yearWorkbook->getSheet(1)->getCell('A7')->getValue());
+            $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - SELURUH REKANAN', $yearWorkbook->getSheet(0)->getCell('A1')->getValue());
+            $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO UJI', $yearWorkbook->getSheet(1)->getCell('A1')->getValue());
+            $this->assertSame('Sumber Dana : BOS', $yearWorkbook->getSheet(2)->getCell('A7')->getValue());
         } finally {
             $yearWorkbook->disconnectWorksheets();
         }

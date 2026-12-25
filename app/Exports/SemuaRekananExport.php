@@ -24,6 +24,7 @@ class SemuaRekananExport implements WithMultipleSheets
         $sheets = [];
         $periode = $this->tw === 'semua' ? 'TAHUN '.$this->anggaran->tahun : 'TW '.$this->tw;
         $sumberDana = $this->anggaran->singkatan;
+        $sheets[] = new RekapSemuaRekananSheet($this->daftarRekanan, $sumberDana, $periode, $this->tw);
 
         foreach ($this->daftarRekanan as $rekanan) {
             $dataBelanja = $rekanan->belanjas;
