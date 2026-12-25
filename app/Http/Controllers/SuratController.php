@@ -39,7 +39,12 @@ class SuratController extends Controller
             },
             'rincis',
             'fotos',
+            'spjEkskul',
         ])->findOrFail($belanjaId);
+
+        if ($belanja->spjEkskul) {
+            return redirect()->route('ekskul.manage_details', $belanja->id);
+        }
 
         $triwulanSurat = (int) $belanja->tw;
         $twAktif = $this->triwulanAktif();

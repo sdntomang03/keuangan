@@ -73,6 +73,8 @@ class BelanjaNomorBuktiTriwulanTest extends TestCase
             'pph_nominal' => 0,
             'total_netto' => 100000,
         ]);
+        $this->get(route('surat.index', $belanja->id))
+            ->assertRedirect(route('ekskul.manage_details', $belanja->id));
         Bku::catat(
             $belanja->tanggal,
             $belanja->no_bukti,
