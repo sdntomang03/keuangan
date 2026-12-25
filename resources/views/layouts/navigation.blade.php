@@ -340,7 +340,11 @@
             </div>
             @endcan
 
-            @hasanyrole('admin|bendahara')
+            @php
+            $canAccessTutupBuku = auth()->check()
+                && (auth()->user()->hasRole('admin') || auth()->user()->hasRole('bendahara'));
+            @endphp
+            @if($canAccessTutupBuku)
             <a href="{{ route(auth()->user()->hasRole('admin') ? 'admin.tutup-buku.index' : 'tutup-buku.index') }}"
                 class="flex items-center px-3 py-2.5 mt-1 text-sm font-bold rounded-lg {{ request()->routeIs('tutup-buku.*', 'admin.tutup-buku.index') ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
                 <svg class="w-5 h-5 mr-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -349,7 +353,7 @@
                 </svg>
                 Tutup Buku Triwulan
             </a>
-            @endhasanyrole
+            @endif
 
 
             {{-- ======================================================= --}}
