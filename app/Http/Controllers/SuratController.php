@@ -1524,16 +1524,30 @@ class SuratController extends Controller
             'jenis_bantuan' => 'required|in:BOP,BOSP',
             'nomor_spj' => 'required|string',
             'rekening_terpilih' => 'required|array|min:1',
-            'logo' => 'nullable|image|max:2048',
+            'logo_source' => 'required|in:instansi,upload',
+            'logo' => 'required_if:logo_source,upload|image|max:2048',
         ]);
 
         $sekolah = Sekolah::with('sudin')->find(auth()->user()->sekolah_id);
 
-        // Konversi logo ke Base64 jika user upload
         $logoBase64 = null;
-        if ($request->hasFile('logo')) {
+        if ($request->logo_source === 'upload' && $request->hasFile('logo')) {
             $file = $request->file('logo');
             $logoBase64 = 'data:'.$file->getMimeType().';base64,'.base64_encode(file_get_contents($file->getRealPath()));
+        } elseif ($sekolah?->logo) {
+            $logoPath = Storage::disk('public')->path($sekolah->logo);
+            if (is_file($logoPath)) {
+                $mimeType = mime_content_type($logoPath) ?: 'image/png';
+                $logoBase64 = 'data:'.$mimeType.';base64,'.base64_encode(file_get_contents($logoPath));
+            }
+        }
+
+        if (! $logoBase64) {
+            $fallbackPath = public_path('images/logo_dki.png');
+            if (is_file($fallbackPath)) {
+                $mimeType = mime_content_type($fallbackPath) ?: 'image/png';
+                $logoBase64 = 'data:'.$mimeType.';base64,'.base64_encode(file_get_contents($fallbackPath));
+            }
         }
 
         $data = [

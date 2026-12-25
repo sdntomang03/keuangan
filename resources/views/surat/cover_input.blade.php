@@ -13,15 +13,41 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-2">Upload Logo (Opsional)</label>
-                            <input type="file" name="logo" accept="image/png, image/jpeg"
-                                class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border rounded-lg">
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Logo Cover</label>
+                            <div class="flex flex-col gap-2 mb-3">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="logo_source" value="instansi" checked
+                                        class="text-indigo-600 focus:ring-indigo-500">
+                                    <span class="text-sm font-semibold">Logo Instansi</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="logo_source" value="upload"
+                                        class="text-indigo-600 focus:ring-indigo-500">
+                                    <span class="text-sm font-semibold">Upload Logo</span>
+                                </label>
+                            </div>
+                            <input type="file" name="logo" id="cover-logo-upload" accept="image/png,image/jpeg"
+                                class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border rounded-lg disabled:bg-gray-100"
+                                disabled>
                         </div>
 
                         <div>
                             <label class="block text-sm font-bold text-gray-700 mb-2">Nomor SPJ</label>
                             <input type="text" name="nomor_spj" required placeholder="Contoh: 01"
                                 class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                    </div>
+
+                    <div class="mb-6 flex items-center gap-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                        <img id="cover-logo-preview"
+                            src="{{ $sekolah->logo ? asset('storage/'.$sekolah->logo) : asset('images/logo_dki.png') }}"
+                            alt="Preview Logo Cover"
+                            class="h-24 w-24 rounded-full border-2 border-gray-300 bg-white object-contain p-2">
+                        <div>
+                            <p class="text-sm font-bold text-gray-800">Preview Logo</p>
+                            <p id="cover-logo-caption" class="text-xs text-gray-500">
+                                Menggunakan logo instansi
+                            </p>
                         </div>
                     </div>
 
@@ -160,4 +186,49 @@
             </form>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const instansiPreview = @json($sekolah->logo ? asset('storage/'.$sekolah->logo) : asset('images/logo_dki.png'));
+            const sourceInputs = document.querySelectorAll('input[name="logo_source"]');
+            const uploadInput = document.getElementById('cover-logo-upload');
+            const preview = document.getElementById('cover-logo-preview');
+            const caption = document.getElementById('cover-logo-caption');
+
+            function updateSource() {
+                const selected = document.querySelector('input[name="logo_source"]:checked').value;
+                const uploadMode = selected === 'upload';
+                uploadInput.disabled = !uploadMode;
+
+                if (uploadMode) {
+                    caption.textContent = uploadInput.files && uploadInput.files[0]
+                        ? 'Menggunakan logo yang dipilih'
+                        : 'Pilih file logo untuk preview';
+                    if (!uploadInput.files || !uploadInput.files[0]) {
+                        preview.src = instansiPreview;
+                    }
+                } else {
+                    preview.src = instansiPreview;
+                    caption.textContent = 'Menggunakan logo instansi';
+                }
+            }
+
+            sourceInputs.forEach(function (input) {
+                input.addEventListener('change', updateSource);
+            });
+
+            uploadInput.addEventListener('change', function () {
+                if (this.files && this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function (event) {
+                        preview.src = event.target.result;
+                        caption.textContent = 'Menggunakan logo yang dipilih';
+                    };
+                    reader.readAsDataURL(this.files[0]);
+                } else {
+                    updateSource();
+                }
+            });
+        });
+    </script>
 </x-app-layout>
