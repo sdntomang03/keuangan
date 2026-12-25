@@ -61,7 +61,7 @@
                                 <td class="px-4 py-4 text-center">
                                     @if($closed)
                                         @role('admin')
-                                            <form method="POST" action="{{ route('admin.anggaran.triwulan.buka', [$anggaran, $triwulan]) }}">
+                                            <form class="reopen-book-form" data-triwulan="{{ $triwulan }}" method="POST" action="{{ route('admin.anggaran.triwulan.buka', [$anggaran, $triwulan]) }}">
                                                 @csrf
                                                 <span class="mb-2 inline-block rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700">Tutup</span>
                                                 <button type="submit" class="block w-full rounded-lg border border-emerald-300 bg-white px-2 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50">
@@ -77,7 +77,7 @@
                                                 ? route('admin.anggaran.triwulan.tutup', [$anggaran, $triwulan])
                                                 : route('tutup-buku.close', [$anggaran, $triwulan]);
                                         @endphp
-                                        <form method="POST" action="{{ $closeRoute }}" onsubmit="return confirm('Tutup buku Triwulan {{ $triwulan }} untuk anggaran ini?')">
+                                        <form class="close-book-form" data-triwulan="{{ $triwulan }}" method="POST" action="{{ $closeRoute }}">
                                             @csrf
                                             <span class="mb-2 inline-block rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700">Buka</span>
                                             <button type="submit" class="block w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
@@ -97,4 +97,50 @@
             </table>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.close-book-form').forEach((form) => {
+                form.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    const triwulan = form.dataset.triwulan;
+
+                    Swal.fire({
+                        title: `Tutup Buku Triwulan ${triwulan}?`,
+                        text: 'Setelah ditutup, perubahan belanja dan BKU pada triwulan ini tidak dapat dilakukan.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Tutup Buku',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#4f46e5',
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                });
+            });
+
+            document.querySelectorAll('.reopen-book-form').forEach((form) => {
+                form.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    const triwulan = form.dataset.triwulan;
+
+                    Swal.fire({
+                        title: `Buka Kembali Triwulan ${triwulan}?`,
+                        text: 'Perubahan belanja dan BKU pada triwulan ini akan dapat dilakukan kembali.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Buka Kembali',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#059669',
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                });
+            });
+        });
+    </script>
 </x-app-layout>

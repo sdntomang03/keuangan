@@ -20,19 +20,29 @@ class AnggaranController extends Controller
     public function tutupBuku(Request $request)
     {
         $tahun = $request->integer('tahun');
+        $bendaharaOnly = auth()->user()->hasRole('bendahara') && ! auth()->user()->hasRole('admin');
 
         $anggarans = Anggaran::with(['sekolah', 'tutupBukus'])
             ->when($tahun > 0, fn ($query) => $query->where('tahun', $tahun))
             ->when(
-                auth()->user()->hasRole('bendahara') && ! auth()->user()->hasRole('admin'),
-                fn ($query) => $query->where('sekolah_id', auth()->user()->sekolah_id)
+                $bendaharaOnly,
+                fn ($query) => $query
+                    ->where('sekolah_id', auth()->user()->sekolah_id)
+                    ->where('is_aktif', true)
             )
             ->orderBy('tahun', 'desc')
             ->orderBy('sekolah_id')
             ->orderBy('singkatan')
             ->get();
 
-        $tahunList = Anggaran::select('tahun')->distinct()->orderByDesc('tahun')->pluck('tahun');
+        $tahunList = Anggaran::select('tahun')
+            ->when($bendaharaOnly, function ($query) {
+                $query->where('sekolah_id', auth()->user()->sekolah_id)
+                    ->where('is_aktif', true);
+            })
+            ->distinct()
+            ->orderByDesc('tahun')
+            ->pluck('tahun');
 
         return view('admin.anggaran.tutup-buku', compact('anggarans', 'tahunList', 'tahun'));
     }
@@ -44,6 +54,7 @@ class AnggaranController extends Controller
             || (
                 auth()->user()->hasRole('bendahara')
                 && (int) $anggaran->sekolah_id === (int) auth()->user()->sekolah_id
+                && (bool) $anggaran->is_aktif
             ),
             403
         );
