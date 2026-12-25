@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Services\TutupBukuService;
 
 class Bku extends Model
 {
@@ -39,6 +40,18 @@ class Bku extends Model
 
     protected static function booted()
     {
+        static::creating(function (Bku $bku) {
+            app(TutupBukuService::class)->ensureOpen((int) $bku->anggaran_id, (int) $bku->tw);
+        });
+
+        static::updating(function (Bku $bku) {
+            app(TutupBukuService::class)->ensureOpen((int) $bku->anggaran_id, (int) $bku->tw);
+        });
+
+        static::deleting(function (Bku $bku) {
+            app(TutupBukuService::class)->ensureOpen((int) $bku->anggaran_id, (int) $bku->tw);
+        });
+
         static::deleted(function ($bku) {
             // Jika baris BKU yang dihapus memiliki relasi penerimaan
             if ($bku->penerimaan_id) {

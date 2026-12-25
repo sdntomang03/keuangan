@@ -366,6 +366,9 @@
                     ['route' => 'admin.anggaran.index', 'label' => 'Generate Anggaran', 'icon' => 'M9 7h6m0 10v-3m-3
                     3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0
                     00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z'],
+                    ['route' => 'admin.tutup-buku.index', 'label' => 'Tutup Buku Triwulan', 'icon' => 'M12
+                    15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0
+                    00-8 0v4h8z'],
                     ['route' => 'admin.dasar-pajak.index', 'label' => 'Master Pajak', 'icon' => 'M9
                     14l6-6m-5.5.5h.01m4.9 4.9h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2zM10
                     8.5a.5.5 0 11-1 0 .5.5 0 011 0zm5 5a.5.5 0 11-1 0 .5.5 0 011 0z'],

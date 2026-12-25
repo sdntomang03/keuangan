@@ -380,6 +380,9 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     // Anggaran & Korek
     Route::get('/anggaran', [AnggaranController::class, 'index'])->name('anggaran.index');
     Route::post('/anggaran/generate', [AnggaranController::class, 'generate'])->name('anggaran.generate');
+    Route::get('/tutup-buku', [AnggaranController::class, 'tutupBuku'])->name('tutup-buku.index');
+    Route::post('/anggaran/{anggaran}/triwulan/{triwulan}/tutup', [AnggaranController::class, 'tutup'])->name('anggaran.triwulan.tutup');
+    Route::post('/anggaran/{anggaran}/triwulan/{triwulan}/buka', [AnggaranController::class, 'buka'])->name('anggaran.triwulan.buka');
 
     Route::resource('korek', KorekController::class)->except(['show']);
     Route::post('korek/import-update', [KorekController::class, 'importKorekUpdate'])->name('korek.import_update');

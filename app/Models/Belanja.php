@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Services\TutupBukuService;
 
 class Belanja extends Model
 {
@@ -33,6 +34,21 @@ class Belanja extends Model
         'tw',
 
     ];
+
+    protected static function booted()
+    {
+        static::creating(function (Belanja $belanja) {
+            app(TutupBukuService::class)->ensureOpen((int) $belanja->anggaran_id, (int) $belanja->tw);
+        });
+
+        static::updating(function (Belanja $belanja) {
+            app(TutupBukuService::class)->ensureOpen((int) $belanja->anggaran_id, (int) $belanja->tw);
+        });
+
+        static::deleting(function (Belanja $belanja) {
+            app(TutupBukuService::class)->ensureOpen((int) $belanja->anggaran_id, (int) $belanja->tw);
+        });
+    }
 
     public function scopeActive($query)
     {

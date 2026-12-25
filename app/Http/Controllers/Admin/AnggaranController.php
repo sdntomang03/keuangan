@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Anggaran;
 use App\Models\Sekolah;
+use App\Services\TutupBukuService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -14,6 +15,42 @@ class AnggaranController extends Controller
     {
         // Menampilkan halaman generate
         return view('admin.anggaran.index');
+    }
+
+    public function tutupBuku(Request $request)
+    {
+        $tahun = $request->integer('tahun');
+
+        $anggarans = Anggaran::with(['sekolah', 'tutupBukus'])
+            ->when($tahun > 0, fn ($query) => $query->where('tahun', $tahun))
+            ->orderBy('tahun', 'desc')
+            ->orderBy('sekolah_id')
+            ->orderBy('singkatan')
+            ->get();
+
+        $tahunList = Anggaran::select('tahun')->distinct()->orderByDesc('tahun')->pluck('tahun');
+
+        return view('admin.anggaran.tutup-buku', compact('anggarans', 'tahunList', 'tahun'));
+    }
+
+    public function tutup(Request $request, Anggaran $anggaran, int $triwulan, TutupBukuService $tutupBuku)
+    {
+        try {
+            $tutupBuku->close($anggaran->id, $triwulan, auth()->id());
+            return back()->with('success', "Triwulan {$triwulan} anggaran {$anggaran->nama_anggaran} berhasil ditutup.");
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function buka(Request $request, Anggaran $anggaran, int $triwulan, TutupBukuService $tutupBuku)
+    {
+        try {
+            $tutupBuku->reopen($anggaran->id, $triwulan, auth()->id());
+            return back()->with('success', "Triwulan {$triwulan} anggaran {$anggaran->nama_anggaran} berhasil dibuka kembali.");
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     public function generate(Request $request)
