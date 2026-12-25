@@ -120,11 +120,12 @@ class RekapSemuaRekananSheet implements FromCollection, WithColumnWidths, WithCu
 
                 $sheet->insertNewRowBefore(2, 1);
                 $sheet->mergeCells("A2:{$lastColumn}2");
-                $sheet->setCellValue("A2", 'Sumber Dana : '.$this->sumberDana);
+                $sheet->setCellValue("A2", 'SUMBER DANA : '.strtoupper($this->sumberDana));
                 $sheet->getStyle("A2:{$lastColumn}2")->applyFromArray([
-                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FFFF00']],
-                    'font' => ['bold' => true],
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F4E78']],
+                    'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
                     'alignment' => ['horizontal' => Alignment::HORIZONTAL_LEFT],
+                    'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN]],
                 ]);
 
                 $headerRow = 4;

@@ -56,7 +56,7 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
             ['', 'Rekanan', $this->belanja->rekanan->nama_rekanan ?? '-'],
             ['', 'Kode Rekening', $this->belanja->korek->ket ?? '-'],
             ['', 'Keterangan', $this->belanja->uraian ?? '-'],
-            ['Sumber Dana : '.$this->sumberDana],
+            ['SUMBER DANA : '.strtoupper($this->sumberDana)],
             [],
             [],
             ['NO', 'KOMPONEN', 'SPESIFIKASI', 'QTY', 'SATUAN', 'HARGA SATUAN', 'TOTAL HARGA', 'HARGA PENAWARAN'],
@@ -125,7 +125,7 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
                 $sheet->setCellValueExplicit('C4', (string) ($rekanan->nama_rekanan ?? '-'), DataType::TYPE_STRING);
                 $sheet->setCellValueExplicit('C5', (string) ($this->belanja->korek->ket ?? '-'), DataType::TYPE_STRING);
                 $sheet->setCellValueExplicit('C6', (string) ($this->belanja->uraian ?? '-'), DataType::TYPE_STRING);
-                $sheet->setCellValueExplicit('C7', (string) $this->sumberDana, DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('C7', strtoupper((string) $this->sumberDana), DataType::TYPE_STRING);
 
                 // B. SET LABEL (KOLOM G)
                 $sheet->setCellValue('G2', 'Nama Bank :');

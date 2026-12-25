@@ -100,7 +100,7 @@ class RekananExportSourceFundTest extends TestCase
         ExcelFacade::assertDownloaded('URK_Belanja_TOKO_UJI_TW_2.xlsx', function (RekananMultipleSheetExport $export) {
             $sheets = $export->sheets();
             $this->assertSame('REKAP BELANJA BOS TW 2 - TOKO UJI', $sheets[0]->headingText());
-            $this->assertSame(['Sumber Dana : BOS'], $sheets[1]->headings()[6]);
+            $this->assertSame(['SUMBER DANA : BOS'], $sheets[1]->headings()[6]);
 
             return true;
         });
@@ -115,9 +115,9 @@ class RekananExportSourceFundTest extends TestCase
             $this->assertSame(['NO', 'REKANAN', 'TANGGAL', 'NO. BUKTI', 'URAIAN', 'KODE REKENING', 'NILAI SPJ (Rp)', 'PPN (Rp)', 'PPH (Rp)', 'TRANSFER (Rp)'], $sheets[0]->headings());
             $this->assertCount(2, $sheets[0]->collection());
             $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO UJI', $sheets[1]->headingText());
-            $this->assertSame(['Sumber Dana : BOS'], $sheets[2]->headings()[6]);
+            $this->assertSame(['SUMBER DANA : BOS'], $sheets[2]->headings()[6]);
             $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO KEDUA', $sheets[3]->headingText());
-            $this->assertSame(['Sumber Dana : BOS'], $sheets[4]->headings()[6]);
+            $this->assertSame(['SUMBER DANA : BOS'], $sheets[4]->headings()[6]);
 
             return true;
         });
@@ -193,7 +193,7 @@ class RekananExportSourceFundTest extends TestCase
         ));
         try {
             $this->assertSame('REKAP BELANJA BOS TW 2 - TOKO UJI', $quarterWorkbook->getSheet(0)->getCell('A1')->getValue());
-            $this->assertSame('Sumber Dana : BOS', $quarterWorkbook->getSheet(1)->getCell('A7')->getValue());
+            $this->assertSame('SUMBER DANA : BOS', $quarterWorkbook->getSheet(1)->getCell('A7')->getValue());
             $this->assertSame('NO', $quarterWorkbook->getSheet(1)->getCell('A10')->getValue());
         } finally {
             $quarterWorkbook->disconnectWorksheets();
@@ -208,7 +208,7 @@ class RekananExportSourceFundTest extends TestCase
             $this->assertSame(100000.0, (float) $yearWorkbook->getSheet(0)->getCell('G6')->getValue());
             $this->assertSame(100000.0, (float) $yearWorkbook->getSheet(0)->getCell('J6')->getValue());
             $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO UJI', $yearWorkbook->getSheet(1)->getCell('A1')->getValue());
-            $this->assertSame('Sumber Dana : BOS', $yearWorkbook->getSheet(2)->getCell('A7')->getValue());
+            $this->assertSame('SUMBER DANA : BOS', $yearWorkbook->getSheet(2)->getCell('A7')->getValue());
         } finally {
             $yearWorkbook->disconnectWorksheets();
         }
