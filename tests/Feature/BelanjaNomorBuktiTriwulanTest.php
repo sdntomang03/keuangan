@@ -8,6 +8,7 @@ use App\Models\Korek;
 use App\Models\Rekanan;
 use App\Models\Sekolah;
 use App\Models\User;
+use App\Services\TutupBukuService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -15,6 +16,54 @@ use Tests\TestCase;
 class BelanjaNomorBuktiTriwulanTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_receipt_number_cannot_be_changed_after_quarter_is_closed(): void
+    {
+        $owner = User::factory()->create();
+        $sekolah = Sekolah::create([
+            'user_id' => $owner->id,
+            'nama_sekolah' => 'SDN Tutup Buku',
+            'nama_kepala_sekolah' => 'Kepala Sekolah',
+            'nip_kepala_sekolah' => '123',
+            'nama_bendahara' => 'Bendahara',
+            'nip_bendahara' => '456',
+            'nama_pengurus_barang' => 'Pengurus Barang',
+            'nip_pengurus_barang' => '789',
+            'triwulan_aktif' => 2,
+        ]);
+        $user = User::factory()->create(['sekolah_id' => $sekolah->id]);
+        $user->givePermissionTo(Permission::findOrCreate('input-belanja', 'web'));
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS 2026',
+            'nama_anggaran' => 'BOS Reguler 2026',
+            'is_aktif' => true,
+            'sekolah_id' => $sekolah->id,
+        ]);
+        $rekanan = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Toko Uji',
+        ]);
+        $korek = Korek::create([
+            'kode' => '5.1.02.02',
+            'singkat' => 'BARANG',
+        ]);
+        $belanja = $this->createPostedBelanja($user, $rekanan, $anggaran, $korek, 2, 'BUKTI-TUTUP');
+
+        app(TutupBukuService::class)->close($anggaran->id, 2, $user->id);
+
+        $this->actingAs($user)
+            ->patch(route('belanja.update-no-bukti', $belanja), [
+                'no_bukti' => 'BUKTI-DIUBAH',
+            ])
+            ->assertRedirect(route('belanja.index'))
+            ->assertSessionHas('error', 'Triwulan sudah tutup buku. Nomor bukti tidak dapat diubah.');
+
+        $this->assertDatabaseHas('belanjas', [
+            'id' => $belanja->id,
+            'no_bukti' => 'BUKTI-TUTUP',
+        ]);
+    }
 
     public function test_only_posted_transactions_in_the_active_quarter_show_and_allow_receipt_number_editing(): void
     {

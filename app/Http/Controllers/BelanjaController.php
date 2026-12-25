@@ -15,6 +15,7 @@ use App\Models\Sekolah;
 use App\Services\BelanjaService;
 use App\Services\BkuDescriptionService;
 use App\Services\SchoolPriceRoundingService;
+use App\Services\TutupBukuService;
 use App\Traits\FinancialContextTrait;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -568,6 +569,11 @@ class BelanjaController extends Controller
         if ($belanja->status !== Belanja::STATUS_POSTED) {
             return redirect()->route('belanja.index')
                 ->with('error', 'Nomor bukti melalui form ini hanya dapat diubah untuk transaksi yang sudah diposting.');
+        }
+
+        if (app(TutupBukuService::class)->isClosed((int) $belanja->anggaran_id, (int) $belanja->tw)) {
+            return redirect()->route('belanja.index')
+                ->with('error', 'Triwulan sudah tutup buku. Nomor bukti tidak dapat diubah.');
         }
 
         $validated = $request->validate([
