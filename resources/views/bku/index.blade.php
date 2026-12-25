@@ -73,7 +73,9 @@
                 {{-- Alert Success Sederhana --}}
                 @if (session('success'))
                 <div class="mb-4 p-4 bg-emerald-100 border-l-4 border-emerald-500 text-emerald-700 rounded-r-xl shadow-sm flex items-center justify-between"
-                    x-data="{ show: true }" x-show="show">
+                    x-data="{ show: true }" x-show="show"
+                    x-init="setTimeout(() => show = false, 5000)"
+                    x-transition.opacity.duration.300ms>
                     <div class="flex items-center">
                         <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
                             <path fill-rule="evenodd"
@@ -94,7 +96,9 @@
                 {{-- Alert Error Sederhana --}}
                 @if (session('error') || $errors->any())
                 <div class="mb-4 p-4 bg-red-100 border-l-4 border-red-500 text-red-700 rounded-r-xl shadow-sm"
-                    x-data="{ show: true }" x-show="show">
+                    x-data="{ show: true }" x-show="show"
+                    x-init="setTimeout(() => show = false, 5000)"
+                    x-transition.opacity.duration.300ms>
                     <div class="flex items-center justify-between">
                         <div class="flex items-center">
                             <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
