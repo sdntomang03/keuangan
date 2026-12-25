@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithCustomStartCell;
@@ -36,7 +37,9 @@ class RekapSemuaRekananSheet implements FromCollection, WithColumnWidths, WithCu
 
     public function collection()
     {
-        return $this->daftarRekanan;
+        return collect($this->daftarRekanan)->flatMap(function ($rekanan) {
+            return $rekanan->belanjas;
+        });
     }
 
     public function title(): string
@@ -51,48 +54,50 @@ class RekapSemuaRekananSheet implements FromCollection, WithColumnWidths, WithCu
 
     public function headings(): array
     {
-        if ($this->tw === 'semua') {
-            return ['NO', 'NAMA REKANAN', 'TW I', 'TW II', 'TW III', 'TW IV', 'TOTAL SETAHUN'];
-        }
-
-        return ['NO', 'NAMA REKANAN', 'TW '.$this->tw, 'TOTAL'];
+        return ['NO', 'REKANAN', 'TANGGAL', 'NO. BUKTI', 'URAIAN', 'KODE REKENING', 'NILAI SPJ (Rp)', 'PPN (Rp)', 'PPH (Rp)', 'TRANSFER (Rp)'];
     }
 
-    public function map($rekanan): array
+    public function map($belanja): array
     {
         $this->rowNumber++;
-        $belanjas = $rekanan->belanjas;
+        $kodeRekening = $belanja->rincis->map(function ($item) {
+            return $item->rkas->korek->ket ?? '-';
+        })->unique()->implode("\n");
 
-        if ($this->tw !== 'semua') {
-            $total = $belanjas->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn);
+        $totalPph = $belanja->pajaks
+            ->where('masterPajak.nama_pajak', '!=', 'PPN')
+            ->sum('nominal');
+        $bruto = (float) $belanja->subtotal + (float) $belanja->ppn;
+        $transfer = $bruto - (float) $belanja->ppn - (float) $totalPph;
 
-            return [$this->rowNumber, $rekanan->nama_rekanan, $total, $total];
-        }
-
-        $tw1 = $belanjas->where('tw', 1)->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn);
-        $tw2 = $belanjas->where('tw', 2)->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn);
-        $tw3 = $belanjas->where('tw', 3)->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn);
-        $tw4 = $belanjas->where('tw', 4)->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn);
-        $total = $tw1 + $tw2 + $tw3 + $tw4;
-
-        return [$this->rowNumber, $rekanan->nama_rekanan, $tw1, $tw2, $tw3, $tw4, $total];
+        return [
+            $this->rowNumber,
+            $belanja->rekanan->nama_rekanan ?? '-',
+            Carbon::parse($belanja->tanggal)->translatedFormat('d F Y'),
+            $belanja->no_bukti,
+            $belanja->uraian,
+            $kodeRekening,
+            $bruto,
+            (float) $belanja->ppn,
+            (float) $totalPph,
+            $transfer,
+        ];
     }
 
     public function columnWidths(): array
     {
-        if ($this->tw === 'semua') {
-            return [
-                'A' => 6,
-                'B' => 40,
-                'C' => 18,
-                'D' => 18,
-                'E' => 18,
-                'F' => 18,
-                'G' => 18,
-            ];
-        }
-
-        return ['A' => 6, 'B' => 40, 'C' => 18, 'D' => 18];
+        return [
+            'A' => 6,
+            'B' => 30,
+            'C' => 18,
+            'D' => 20,
+            'E' => 40,
+            'F' => 30,
+            'G' => 18,
+            'H' => 15,
+            'I' => 15,
+            'J' => 18,
+        ];
     }
 
     public function registerEvents(): array
@@ -100,7 +105,7 @@ class RekapSemuaRekananSheet implements FromCollection, WithColumnWidths, WithCu
         return [
             AfterSheet::class => function (AfterSheet $event) {
                 $sheet = $event->sheet->getDelegate();
-                $lastColumn = $this->tw === 'semua' ? 'G' : 'D';
+                $lastColumn = 'J';
                 $lastRow = $sheet->getHighestRow();
                 $footerRow = $lastRow + 1;
 
@@ -136,17 +141,13 @@ class RekapSemuaRekananSheet implements FromCollection, WithColumnWidths, WithCu
                     'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN]],
                     'alignment' => ['vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
                 ]);
-                $sheet->getStyle("A{$startDataRow}:A{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-
-                $numberStart = $this->tw === 'semua' ? 'C' : 'C';
-                $numberEnd = $lastColumn;
-                $sheet->getStyle("{$numberStart}{$startDataRow}:{$numberEnd}{$lastDataRow}")
+                $sheet->getStyle("A{$startDataRow}:D{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->getStyle("G{$startDataRow}:J{$lastDataRow}")
                     ->getNumberFormat()->setFormatCode('#,##0');
 
-                $sheet->mergeCells("A{$footerRow}:B{$footerRow}");
+                $sheet->mergeCells("A{$footerRow}:F{$footerRow}");
                 $sheet->setCellValue("A{$footerRow}", 'TOTAL KESELURUHAN');
-                $firstTotalColumn = $this->tw === 'semua' ? 'C' : 'C';
-                for ($column = $firstTotalColumn; $column <= $lastColumn; $column++) {
+                foreach (['G', 'H', 'I', 'J'] as $column) {
                     $sheet->setCellValue("{$column}{$footerRow}", "=SUM({$column}{$startDataRow}:{$column}{$lastDataRow})");
                 }
                 $sheet->getStyle("A{$footerRow}:{$lastColumn}{$footerRow}")->applyFromArray([
@@ -154,7 +155,7 @@ class RekapSemuaRekananSheet implements FromCollection, WithColumnWidths, WithCu
                     'font' => ['bold' => true],
                     'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN]],
                 ]);
-                $sheet->getStyle("{$firstTotalColumn}{$footerRow}:{$lastColumn}{$footerRow}")
+                $sheet->getStyle("G{$footerRow}:J{$footerRow}")
                     ->getNumberFormat()->setFormatCode('#,##0');
             },
         ];

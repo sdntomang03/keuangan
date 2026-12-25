@@ -112,7 +112,8 @@ class RekananExportSourceFundTest extends TestCase
             $sheets = $export->sheets();
             $this->assertCount(5, $sheets);
             $this->assertSame('REKAP SELURUH REKANAN', $sheets[0]->title());
-            $this->assertSame(['NO', 'NAMA REKANAN', 'TW I', 'TW II', 'TW III', 'TW IV', 'TOTAL SETAHUN'], $sheets[0]->headings());
+            $this->assertSame(['NO', 'REKANAN', 'TANGGAL', 'NO. BUKTI', 'URAIAN', 'KODE REKENING', 'NILAI SPJ (Rp)', 'PPN (Rp)', 'PPH (Rp)', 'TRANSFER (Rp)'], $sheets[0]->headings());
+            $this->assertCount(2, $sheets[0]->collection());
             $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO UJI', $sheets[1]->headingText());
             $this->assertSame(['Sumber Dana : BOS'], $sheets[2]->headings()[6]);
             $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO KEDUA', $sheets[3]->headingText());
@@ -128,7 +129,7 @@ class RekananExportSourceFundTest extends TestCase
             $sheets = $export->sheets();
             $this->assertCount(5, $sheets);
             $this->assertSame('REKAP SELURUH REKANAN', $sheets[0]->title());
-            $this->assertSame(['NO', 'NAMA REKANAN', 'TW 2', 'TOTAL'], $sheets[0]->headings());
+            $this->assertSame(['NO', 'REKANAN', 'TANGGAL', 'NO. BUKTI', 'URAIAN', 'KODE REKENING', 'NILAI SPJ (Rp)', 'PPN (Rp)', 'PPH (Rp)', 'TRANSFER (Rp)'], $sheets[0]->headings());
             $this->assertSame('REKAP BELANJA BOS TW 2 - TOKO UJI', $sheets[1]->headingText());
             $this->assertSame('REKAP BELANJA BOS TW 2 - TOKO KEDUA', $sheets[3]->headingText());
             $this->assertNotSame($sheets[1]->title(), $sheets[3]->title());
