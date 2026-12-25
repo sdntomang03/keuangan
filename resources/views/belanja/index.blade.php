@@ -113,9 +113,20 @@
         }">
         <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
             @if (session('success') || session('error'))
-            <div class="mb-5 rounded-xl border p-4 text-sm font-medium {{ session('success') ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200' : 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200' }}"
+            <div x-data="{ show: true }" x-show="show"
+                x-init="setTimeout(() => show = false, 5000)"
+                x-transition.opacity.duration.300ms
+                class="mb-5 flex items-start justify-between gap-4 rounded-xl border p-4 text-sm font-medium {{ session('success') ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200' : 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200' }}"
                 role="status">
-                {{ session('success') ?? session('error') }}
+                <span>{{ session('success') ?? session('error') }}</span>
+                <button type="button" @click="show = false"
+                    class="shrink-0 rounded-md p-1 opacity-70 transition hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"
+                    aria-label="Tutup pemberitahuan">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
             @endif
 
