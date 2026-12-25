@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Anggaran;
 use App\Models\Belanja;
+use App\Models\Bku;
 use App\Models\Korek;
+use App\Models\Penerimaan;
 use App\Models\Rekanan;
 use App\Models\Sekolah;
 use App\Models\User;
@@ -16,6 +18,83 @@ use Tests\TestCase;
 class BelanjaNomorBuktiTriwulanTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_bku_actions_return_session_errors_after_quarter_is_closed(): void
+    {
+        $owner = User::factory()->create();
+        $sekolah = Sekolah::create([
+            'user_id' => $owner->id,
+            'nama_sekolah' => 'SDN Tutup Buku BKU',
+            'nama_kepala_sekolah' => 'Kepala Sekolah',
+            'nip_kepala_sekolah' => '123',
+            'nama_bendahara' => 'Bendahara',
+            'nip_bendahara' => '456',
+            'nama_pengurus_barang' => 'Pengurus Barang',
+            'nip_pengurus_barang' => '789',
+            'triwulan_aktif' => 2,
+        ]);
+        $user = User::factory()->create(['sekolah_id' => $sekolah->id]);
+        $user->givePermissionTo(Permission::findOrCreate('input-belanja', 'web'));
+        $user->givePermissionTo(Permission::findOrCreate('kelola-anggaran', 'web'));
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS 2026',
+            'nama_anggaran' => 'BOS Reguler 2026',
+            'is_aktif' => true,
+            'sekolah_id' => $sekolah->id,
+        ]);
+        $rekanan = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Toko Uji',
+        ]);
+        $korek = Korek::create([
+            'kode' => '5.1.02.03',
+            'singkat' => 'BARANG',
+        ]);
+        $belanja = $this->createPostedBelanja($user, $rekanan, $anggaran, $korek, 2, 'BUKTI-BKU');
+        $this->actingAs($user);
+
+        $penerimaan = Penerimaan::create([
+            'tanggal' => '2026-04-01',
+            'no_bukti' => 'TERIMA-1',
+            'uraian' => 'Penerimaan dana',
+            'nominal' => 500000,
+            'anggaran_id' => $anggaran->id,
+            'tw' => 2,
+        ]);
+        $bku = Bku::catat(
+            $penerimaan->tanggal,
+            $penerimaan->no_bukti,
+            $penerimaan->uraian,
+            $penerimaan->nominal,
+            0,
+            null,
+            null,
+            $anggaran->id,
+            $penerimaan->id,
+            2,
+        );
+
+        app(TutupBukuService::class)->close($anggaran->id, 2, $user->id);
+
+        $this->actingAs($user)
+            ->put(route('bku.unpost', $belanja->id))
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Triwulan sudah tutup buku. Pembatalan posting tidak diperbolehkan.');
+
+        $this->delete(route('bku.destroy', $bku->id))
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Triwulan sudah tutup buku. Penghapusan BKU tidak diperbolehkan.');
+
+        $this->put(route('penerimaan.update', $penerimaan->id), [
+            'tanggal' => '2026-04-02',
+            'no_bukti' => 'TERIMA-2',
+            'uraian' => 'Penerimaan diperbarui',
+            'nominal' => 600000,
+        ])
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Triwulan sudah tutup buku. Perubahan penerimaan tidak diperbolehkan.');
+    }
 
     public function test_receipt_number_cannot_be_changed_after_quarter_is_closed(): void
     {
@@ -33,6 +112,7 @@ class BelanjaNomorBuktiTriwulanTest extends TestCase
         ]);
         $user = User::factory()->create(['sekolah_id' => $sekolah->id]);
         $user->givePermissionTo(Permission::findOrCreate('input-belanja', 'web'));
+        $user->givePermissionTo(Permission::findOrCreate('kelola-anggaran', 'web'));
         $anggaran = Anggaran::create([
             'tahun' => '2026',
             'singkatan' => 'BOS 2026',

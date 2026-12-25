@@ -85,6 +85,11 @@ class PenerimaanController extends Controller
         $penerimaan = Penerimaan::where('anggaran_id', $anggaran->id)
             ->findOrFail($id);
 
+        $tutupBuku = app(TutupBukuService::class);
+        if ($tutupBuku->isClosed((int) $penerimaan->anggaran_id, (int) $penerimaan->tw)) {
+            return back()->with('error', 'Triwulan sudah tutup buku. Perubahan penerimaan tidak diperbolehkan.');
+        }
+
         $validated = $request->validate([
             'tanggal' => 'required|date',
             'no_bukti' => 'required|string',
@@ -92,18 +97,22 @@ class PenerimaanController extends Controller
             'nominal' => 'required|numeric',
         ]);
 
-        DB::transaction(function () use ($penerimaan, $validated) {
-            $penerimaan->update($validated);
+        try {
+            DB::transaction(function () use ($penerimaan, $validated) {
+                $penerimaan->update($validated);
 
-            // Sinkronkan ke BKU
-            DB::table('bkus')->where('penerimaan_id', $penerimaan->id)->update([
-                'tanggal' => $validated['tanggal'],
-                'no_bukti' => $validated['no_bukti'],
-                'uraian' => $validated['uraian'],
-                'debit' => $validated['nominal'],
-            ]);
-        });
+                // Sinkronkan ke BKU
+                DB::table('bkus')->where('penerimaan_id', $penerimaan->id)->update([
+                    'tanggal' => $validated['tanggal'],
+                    'no_bukti' => $validated['no_bukti'],
+                    'uraian' => $validated['uraian'],
+                    'debit' => $validated['nominal'],
+                ]);
+            });
 
-        return back()->with('success', 'Data berhasil diperbarui.');
+            return back()->with('success', 'Data berhasil diperbarui.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Terjadi kesalahan: '.$e->getMessage());
+        }
     }
 }
