@@ -72,6 +72,25 @@ class RekananExportSourceFundTest extends TestCase
             'kodeakun' => $korek->id,
             'tw' => 2,
         ]);
+        $rekananLain = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Toko Kedua',
+        ]);
+        Belanja::create([
+            'user_id' => $user->id,
+            'rekanan_id' => $rekananLain->id,
+            'tanggal' => '2026-05-15',
+            'no_bukti' => 'BUKTI-TW2-LAIN',
+            'uraian' => 'Belanja uji kedua',
+            'subtotal' => 125000,
+            'ppn' => 0,
+            'pph' => 0,
+            'transfer' => 125000,
+            'status' => Belanja::STATUS_POSTED,
+            'anggaran_id' => $anggaran->id,
+            'kodeakun' => $korek->id,
+            'tw' => 2,
+        ]);
 
         ExcelFacade::fake();
         $this->actingAs($user)
@@ -91,8 +110,24 @@ class RekananExportSourceFundTest extends TestCase
 
         ExcelFacade::assertDownloaded('SELURUH_URK_REKANAN_SEMUA_TW.xlsx', function (SemuaRekananExport $export) {
             $sheets = $export->sheets();
+            $this->assertCount(4, $sheets);
             $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO UJI', $sheets[0]->headingText());
             $this->assertSame(['Sumber Dana : BOS'], $sheets[1]->headings()[6]);
+            $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO KEDUA', $sheets[2]->headingText());
+            $this->assertSame(['Sumber Dana : BOS'], $sheets[3]->headings()[6]);
+
+            return true;
+        });
+
+        $this->get(route('rekap-rekanan.export-semua', ['tw' => 2]))
+            ->assertOk();
+
+        ExcelFacade::assertDownloaded('SELURUH_URK_REKANAN_TW_2.xlsx', function (SemuaRekananExport $export) {
+            $sheets = $export->sheets();
+            $this->assertCount(4, $sheets);
+            $this->assertSame('REKAP BELANJA BOS TW 2 - TOKO UJI', $sheets[0]->headingText());
+            $this->assertSame('REKAP BELANJA BOS TW 2 - TOKO KEDUA', $sheets[2]->headingText());
+            $this->assertNotSame($sheets[0]->title(), $sheets[2]->title());
 
             return true;
         });

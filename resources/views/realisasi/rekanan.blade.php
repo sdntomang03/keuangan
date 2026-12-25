@@ -12,11 +12,11 @@
                 {{-- Tambahkan Dropdown Pilihan TW --}}
                 <select id="tw-filter"
                     class="border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 font-semibold text-gray-700 py-2">
-                    <option value="semua">Semua TW</option>
-                    <option value="1">TW I</option>
-                    <option value="2">TW II</option>
-                    <option value="3">TW III</option>
-                    <option value="4">TW IV</option>
+                    <option value="semua" @selected($tw === 'semua')>Semua TW</option>
+                    <option value="1" @selected($tw === '1')>TW I</option>
+                    <option value="2" @selected($tw === '2')>TW II</option>
+                    <option value="3" @selected($tw === '3')>TW III</option>
+                    <option value="4" @selected($tw === '4')>TW IV</option>
                 </select>
 
                 {{-- Tombol Export Semua (Tambahkan ID id="export-semua-btn") --}}

@@ -51,7 +51,10 @@ class RekapRekananSheet implements FromCollection, WithColumnWidths, WithCustomS
 
     public function title(): string
     {
-        return 'REKAP';
+        $name = 'REKAP - '.$this->rekanan->nama_rekanan;
+        $cleanName = str_replace(['/', '\\', '*', ':', '?', '[', ']'], '-', $name);
+
+        return substr($cleanName, 0, 31);
     }
 
     public function headingText(): string

@@ -339,6 +339,9 @@ class RealisasiController extends Controller
         if (! $anggaran) {
             return redirect()->back()->with('error', 'Silakan pilih Anggaran Aktif terlebih dahulu.');
         }
+        $tw = in_array((string) $request->query('tw', 'semua'), ['semua', '1', '2', '3', '4'], true)
+            ? (string) $request->query('tw', 'semua')
+            : 'semua';
 
         $dataRekap = Belanja::with('rekanan')
             ->where('anggaran_id', $anggaran->id)
@@ -365,14 +368,16 @@ class RealisasiController extends Controller
         $user = Auth::user();
         $sekolah = $user->sekolah ?? Sekolah::find($user->sekolah_id);
 
-        return view('realisasi.rekanan', compact('dataRekap', 'grandTotal', 'anggaran', 'sekolah'));
+        return view('realisasi.rekanan', compact('dataRekap', 'grandTotal', 'anggaran', 'sekolah', 'tw'));
     }
 
     public function exportDetailRekanan(Request $request, $id)
     {
         $anggaran = $request->anggaran_data ?? Auth::user()->sekolah->anggaranAktif;
-        $tw = $request->query('tw', 'semua');
-        $rekanan = Rekanan::findOrFail($id);
+        $tw = in_array((string) $request->query('tw', 'semua'), ['semua', '1', '2', '3', '4'], true)
+            ? (string) $request->query('tw', 'semua')
+            : 'semua';
+        $rekanan = Rekanan::where('sekolah_id', $anggaran->sekolah_id)->findOrFail($id);
 
         $dataBelanja = Belanja::with(['anggaran', 'korek', 'rekanan', 'rincis.rkas.kegiatan', 'rincis.rkas.korek', 'pajaks.masterPajak'])
             ->where('anggaran_id', $anggaran->id)
@@ -399,14 +404,17 @@ class RealisasiController extends Controller
     public function exportSemuaRekanan(Request $request)
     {
         $anggaran = $request->anggaran_data ?? Auth::user()->sekolah->anggaranAktif;
-        $tw = $request->query('tw', 'semua');
+        $tw = in_array((string) $request->query('tw', 'semua'), ['semua', '1', '2', '3', '4'], true)
+            ? (string) $request->query('tw', 'semua')
+            : 'semua';
 
-        $daftarRekanan = Rekanan::whereHas('belanjas', function ($q) use ($anggaran, $tw) {
-            $q->where('anggaran_id', $anggaran->id);
-            if ($tw !== 'semua') {
-                $q->where('tw', $tw);
-            }
-        })
+        $daftarRekanan = Rekanan::where('sekolah_id', $anggaran->sekolah_id)
+            ->whereHas('belanjas', function ($q) use ($anggaran, $tw) {
+                $q->where('anggaran_id', $anggaran->id);
+                if ($tw !== 'semua') {
+                    $q->where('tw', $tw);
+                }
+            })
             ->with(['belanjas' => function ($q) use ($anggaran, $tw) {
                 $q->where('anggaran_id', $anggaran->id);
                 if ($tw !== 'semua') {

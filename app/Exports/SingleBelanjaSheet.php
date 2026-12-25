@@ -37,8 +37,8 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
 
     public function title(): string
     {
-        // 1. Gabungkan kode singkat dan nomor bukti
-        $name = $this->belanja->korek->singkat.'-'.$this->belanja->no_bukti;
+        $rekananName = $this->belanja->rekanan->nama_rekanan ?? '-';
+        $name = $rekananName.'-'.$this->belanja->korek->singkat.'-'.$this->belanja->no_bukti;
 
         // 2. Bersihkan karakter yang dilarang oleh Excel
         $cleanName = str_replace(['/', '\\', '*', ':', '?', '[', ']'], '-', $name);
@@ -56,7 +56,7 @@ class SingleBelanjaSheet implements FromCollection, WithColumnWidths, WithEvents
             ['', 'Rekanan', $this->belanja->rekanan->nama_rekanan ?? '-'],
             ['', 'Kode Rekening', $this->belanja->korek->ket ?? '-'],
             ['', 'Keterangan', $this->belanja->uraian ?? '-'],
-            ['', 'Sumber Dana', $this->sumberDana],
+            ['Sumber Dana : '.$this->sumberDana],
             [],
             [],
             ['NO', 'KOMPONEN', 'SPESIFIKASI', 'QTY', 'SATUAN', 'HARGA SATUAN', 'TOTAL HARGA', 'HARGA PENAWARAN'],
