@@ -377,7 +377,7 @@ class RealisasiController extends Controller
         $tw = in_array((string) $request->query('tw', 'semua'), ['semua', '1', '2', '3', '4'], true)
             ? (string) $request->query('tw', 'semua')
             : 'semua';
-        $rekanan = Rekanan::where('sekolah_id', $anggaran->sekolah_id)->findOrFail($id);
+        $rekanan = Rekanan::findOrFail($id);
 
         $dataBelanja = Belanja::with(['anggaran', 'korek', 'rekanan', 'rincis.rkas.kegiatan', 'rincis.rkas.korek', 'pajaks.masterPajak'])
             ->where('anggaran_id', $anggaran->id)
@@ -408,13 +408,13 @@ class RealisasiController extends Controller
             ? (string) $request->query('tw', 'semua')
             : 'semua';
 
-        $daftarRekanan = Rekanan::where('sekolah_id', $anggaran->sekolah_id)
-            ->whereHas('belanjas', function ($q) use ($anggaran, $tw) {
-                $q->where('anggaran_id', $anggaran->id);
-                if ($tw !== 'semua') {
-                    $q->where('tw', $tw);
-                }
-            })
+        $rekananIds = Belanja::where('anggaran_id', $anggaran->id)
+            ->whereNotNull('rekanan_id')
+            ->when($tw !== 'semua', fn ($q) => $q->where('tw', $tw))
+            ->distinct()
+            ->pluck('rekanan_id');
+
+        $daftarRekanan = Rekanan::whereIn('id', $rekananIds)
             ->with(['belanjas' => function ($q) use ($anggaran, $tw) {
                 $q->where('anggaran_id', $anggaran->id);
                 if ($tw !== 'semua') {
