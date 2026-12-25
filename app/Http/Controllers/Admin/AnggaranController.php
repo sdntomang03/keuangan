@@ -23,6 +23,10 @@ class AnggaranController extends Controller
 
         $anggarans = Anggaran::with(['sekolah', 'tutupBukus'])
             ->when($tahun > 0, fn ($query) => $query->where('tahun', $tahun))
+            ->when(
+                auth()->user()->hasRole('bendahara') && ! auth()->user()->hasRole('admin'),
+                fn ($query) => $query->where('sekolah_id', auth()->user()->sekolah_id)
+            )
             ->orderBy('tahun', 'desc')
             ->orderBy('sekolah_id')
             ->orderBy('singkatan')
@@ -35,6 +39,15 @@ class AnggaranController extends Controller
 
     public function tutup(Request $request, Anggaran $anggaran, int $triwulan, TutupBukuService $tutupBuku)
     {
+        abort_unless(
+            auth()->user()->hasRole('admin')
+            || (
+                auth()->user()->hasRole('bendahara')
+                && (int) $anggaran->sekolah_id === (int) auth()->user()->sekolah_id
+            ),
+            403
+        );
+
         try {
             $tutupBuku->close($anggaran->id, $triwulan, auth()->id());
             return back()->with('success', "Triwulan {$triwulan} anggaran {$anggaran->nama_anggaran} berhasil ditutup.");

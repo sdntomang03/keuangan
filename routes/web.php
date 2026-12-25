@@ -57,6 +57,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('catatan/{catatan}/toggle-tl', [CatatanController::class, 'toggleTl'])->name('catatan.toggle-tl');
     Route::delete('catatan/{catatan}/lampiran/{lampiran}', [CatatanController::class, 'destroyLampiran'])->name('catatan.lampiran.destroy');
     Route::delete('catatan/{catatan}/lampiran-lama', [CatatanController::class, 'destroyLampiranLama'])->name('catatan.lampiran-lama.destroy');
+
+    Route::middleware(['role:admin|bendahara'])->group(function () {
+        Route::get('/tutup-buku', [AnggaranController::class, 'tutupBuku'])->name('tutup-buku.index');
+        Route::post('/tutup-buku/{anggaran}/triwulan/{triwulan}', [AnggaranController::class, 'tutup'])->name('tutup-buku.close');
+    });
 });
 
 // =========================================================================

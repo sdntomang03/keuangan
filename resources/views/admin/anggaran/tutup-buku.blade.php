@@ -60,15 +60,24 @@
                                 @php $status = $statusByTw->get($triwulan); $closed = (bool) ($status?->is_closed); @endphp
                                 <td class="px-4 py-4 text-center">
                                     @if($closed)
-                                        <form method="POST" action="{{ route('admin.anggaran.triwulan.buka', [$anggaran, $triwulan]) }}">
-                                            @csrf
-                                            <span class="mb-2 inline-block rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700">Tutup</span>
-                                            <button type="submit" class="block w-full rounded-lg border border-emerald-300 bg-white px-2 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50">
-                                                Buka Kembali
-                                            </button>
-                                        </form>
+                                        @role('admin')
+                                            <form method="POST" action="{{ route('admin.anggaran.triwulan.buka', [$anggaran, $triwulan]) }}">
+                                                @csrf
+                                                <span class="mb-2 inline-block rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700">Tutup</span>
+                                                <button type="submit" class="block w-full rounded-lg border border-emerald-300 bg-white px-2 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50">
+                                                    Buka Kembali
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span class="inline-block rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700">Tutup</span>
+                                        @endrole
                                     @else
-                                        <form method="POST" action="{{ route('admin.anggaran.triwulan.tutup', [$anggaran, $triwulan]) }}" onsubmit="return confirm('Tutup buku Triwulan {{ $triwulan }} untuk anggaran ini?')">
+                                        @php
+                                            $closeRoute = auth()->user()->hasRole('admin')
+                                                ? route('admin.anggaran.triwulan.tutup', [$anggaran, $triwulan])
+                                                : route('tutup-buku.close', [$anggaran, $triwulan]);
+                                        @endphp
+                                        <form method="POST" action="{{ $closeRoute }}" onsubmit="return confirm('Tutup buku Triwulan {{ $triwulan }} untuk anggaran ini?')">
                                             @csrf
                                             <span class="mb-2 inline-block rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700">Buka</span>
                                             <button type="submit" class="block w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">

@@ -7,6 +7,7 @@ use App\Models\Bku;
 use App\Models\Penerimaan;
 use App\Models\Sekolah;
 use App\Services\BkuService;
+use App\Services\TutupBukuService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,8 @@ class BkuController extends Controller
         $belanja = Belanja::where('anggaran_id', $anggaran->id)
             ->findOrFail($id);
 
+        app(TutupBukuService::class)->ensureOpen((int) $belanja->anggaran_id, (int) $belanja->tw);
+
         // 2. Validasi status
         if ($belanja->status !== 'posted') {
             return back()->with('error', 'Hanya transaksi berstatus "posted" yang dapat dibatalkan.');
@@ -99,6 +102,7 @@ class BkuController extends Controller
     {
         // 1. Cari data BKU berdasarkan ID dan proteksi user_id
         $bku = Bku::where('user_id', auth()->id())->findOrFail($id);
+        app(TutupBukuService::class)->ensureOpen((int) $bku->anggaran_id, (int) $bku->tw);
 
         // 2. Proteksi: Jangan izinkan hapus jika baris berasal dari Belanja (harus lewat Unpost)
         if ($bku->belanja_id) {

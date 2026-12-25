@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
+use App\Services\TutupBukuService;
 
 class NpdController extends Controller
 {
@@ -273,6 +274,7 @@ class NpdController extends Controller
         $sekolah = $user->sekolah;
         $triwulanAktif = $sekolah->triwulan_aktif;
         $anggaranId = $sekolah->anggaran_id_aktif;
+        app(TutupBukuService::class)->ensureOpen((int) $anggaranId, (int) $triwulanAktif);
 
         // 1. CARI DATA TERLEBIH DAHULU (GET)
         $npdRecords = Npd::where('sekolah_id', $sekolah->id)

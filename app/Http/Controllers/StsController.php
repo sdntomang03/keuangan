@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Bku;
 use App\Models\Sts;
+use App\Services\TutupBukuService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -73,6 +74,7 @@ class StsController extends Controller
     {
         $request->validate(['tanggal' => 'required|date', 'no_bukti' => 'required|string', 'uraian' => 'required|string', 'nominal' => 'required|numeric|min:1']);
         $sts = Sts::where('anggaran_id', $request->anggaran_data->id)->findOrFail($id);
+        app(TutupBukuService::class)->ensureOpen((int) $sts->anggaran_id, (int) $sts->tw);
 
         try {
             DB::transaction(function () use ($request, $sts) {
@@ -92,6 +94,7 @@ class StsController extends Controller
     {
         // Tetap pertahankan validasi anggaran_id ini karena sangat bagus untuk keamanan
         $sts = Sts::where('anggaran_id', $request->anggaran_data->id)->findOrFail($id);
+        app(TutupBukuService::class)->ensureOpen((int) $sts->anggaran_id, (int) $sts->tw);
 
         try {
             DB::transaction(function () use ($sts) {

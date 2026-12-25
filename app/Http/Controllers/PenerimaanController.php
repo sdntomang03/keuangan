@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Bku;
 use App\Models\Penerimaan;
 use App\Models\Sekolah;
+use App\Services\TutupBukuService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
