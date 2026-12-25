@@ -147,9 +147,22 @@ class RekapSemuaRekananSheet implements FromCollection, WithColumnWidths, WithCu
 
                 $sheet->mergeCells("A{$footerRow}:F{$footerRow}");
                 $sheet->setCellValue("A{$footerRow}", 'TOTAL KESELURUHAN');
-                foreach (['G', 'H', 'I', 'J'] as $column) {
-                    $sheet->setCellValue("{$column}{$footerRow}", "=SUM({$column}{$startDataRow}:{$column}{$lastDataRow})");
-                }
+                $dataBelanja = collect($this->daftarRekanan)->flatMap(function ($rekanan) {
+                    return $rekanan->belanjas;
+                });
+                $totalSpj = $dataBelanja->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn);
+                $totalPpn = $dataBelanja->sum(fn ($belanja) => (float) $belanja->ppn);
+                $totalPph = $dataBelanja->sum(function ($belanja) {
+                    return $belanja->pajaks
+                        ->where('masterPajak.nama_pajak', '!=', 'PPN')
+                        ->sum('nominal');
+                });
+                $totalTransfer = $totalSpj - $totalPpn - $totalPph;
+
+                $sheet->setCellValue('G'.$footerRow, (float) $totalSpj);
+                $sheet->setCellValue('H'.$footerRow, (float) $totalPpn);
+                $sheet->setCellValue('I'.$footerRow, (float) $totalPph);
+                $sheet->setCellValue('J'.$footerRow, (float) $totalTransfer);
                 $sheet->getStyle("A{$footerRow}:{$lastColumn}{$footerRow}")->applyFromArray([
                     'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'D9EAD3']],
                     'font' => ['bold' => true],

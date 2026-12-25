@@ -205,6 +205,8 @@ class RekananExportSourceFundTest extends TestCase
         ));
         try {
             $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - SELURUH REKANAN', $yearWorkbook->getSheet(0)->getCell('A1')->getValue());
+            $this->assertSame(100000.0, (float) $yearWorkbook->getSheet(0)->getCell('G6')->getValue());
+            $this->assertSame(100000.0, (float) $yearWorkbook->getSheet(0)->getCell('J6')->getValue());
             $this->assertSame('REKAP BELANJA BOS TAHUN 2026 - TOKO UJI', $yearWorkbook->getSheet(1)->getCell('A1')->getValue());
             $this->assertSame('Sumber Dana : BOS', $yearWorkbook->getSheet(2)->getCell('A7')->getValue());
         } finally {
