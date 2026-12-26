@@ -37,7 +37,7 @@
         @endphp
 
         <div class="min-h-screen bg-gray-50 dark:bg-gray-900 py-6 lg:py-8">
-            <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+            <div class="mx-auto w-full max-w-[1920px] space-y-6 px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
 
                 {{-- 1. Identitas sekolah + filter periode --}}
                 <section class="rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-sm">
