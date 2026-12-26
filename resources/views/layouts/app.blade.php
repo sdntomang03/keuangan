@@ -210,7 +210,7 @@
             </main>
 
             <footer
-                class="shrink-0 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3 sm:px-6 lg:px-8">
+                class="relative z-0 shrink-0 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3 sm:px-6 lg:px-8">
                 <div
                     class="mx-auto flex w-full max-w-[1920px] flex-col items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400 sm:flex-row">
                     <p class="text-center sm:text-left">
