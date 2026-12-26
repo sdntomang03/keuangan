@@ -423,14 +423,24 @@
                     type: 'bar',
                     data: {
                         labels: {!! json_encode($rekapKorek->pluck('label')->values()) !!},
-                        datasets: [{
-                            label: 'Realisasi',
-                            data: {!! json_encode($rekapKorek->pluck('total')->values()) !!},
-                            backgroundColor: 'rgba(99, 102, 241, 0.82)',
-                            borderRadius: 6,
-                            barPercentage: 0.65,
-                            categoryPercentage: 0.8
-                        }]
+                        datasets: [
+                            {
+                                label: 'Anggaran',
+                                data: {!! json_encode($rekapKorek->pluck('pagu')->values()) !!},
+                                backgroundColor: 'rgba(59, 130, 246, 0.82)',
+                                borderRadius: 6,
+                                barPercentage: 0.65,
+                                categoryPercentage: 0.8
+                            },
+                            {
+                                label: 'Realisasi',
+                                data: {!! json_encode($rekapKorek->pluck('total')->values()) !!},
+                                backgroundColor: 'rgba(16, 185, 129, 0.82)',
+                                borderRadius: 6,
+                                barPercentage: 0.65,
+                                categoryPercentage: 0.8
+                            }
+                        ]
                     },
                     options: {
                         indexAxis: 'y',
@@ -461,11 +471,15 @@
                             }
                         },
                         plugins: {
-                            legend: { display: false },
+                            legend: {
+                                position: 'top',
+                                align: 'end',
+                                labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 } }
+                            },
                             tooltip: {
                                 callbacks: {
                                     label: function(context) {
-                                        return 'Realisasi: Rp ' + new Intl.NumberFormat('id-ID').format(context.parsed.x);
+                                        return context.dataset.label + ': Rp ' + new Intl.NumberFormat('id-ID').format(context.parsed.x);
                                     }
                                 }
                             }

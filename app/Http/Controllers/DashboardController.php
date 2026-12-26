@@ -261,17 +261,32 @@ class DashboardController extends Controller
                 $kode = $korek->kode ?? '-';
                 $nama = $korek->ket ?? $korek->singkat ?? 'Kode Rekening '.$kode;
                 $singkatan = $korek->singkat ?? $kode;
+                $kodeId = (int) $items->first()->kodeakun;
 
                 return (object) [
                     'kode' => $kode,
                     'nama' => $nama,
                     'singkatan' => $singkatan,
                     'label' => $singkatan,
+                    'kode_id' => $kodeId,
                     'total' => (float) $items->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn),
                 ];
             })
             ->sortByDesc('total')
             ->values();
+
+        $paguPerKode = \App\Models\Rkas::where('anggaran_id', $anggaran->id)
+            ->get(['kodeakun', 'totalharga'])
+            ->groupBy('kodeakun')
+            ->map(fn ($items) => (float) $items->sum('totalharga'));
+
+        $rekapKorek = $rekapKorek->map(function ($item) use ($paguPerKode) {
+            $item->pagu = (float) ($paguPerKode->get((string) $item->kode_id)
+                ?? $paguPerKode->get((int) $item->kode_id)
+                ?? 0);
+
+            return $item;
+        });
 
         $persenPpn = \App\Models\DasarPajak::where('nama_pajak', 'PPN')->value('persen') ?? 11;
         $multiplier = 1 + ($persenPpn / 100);

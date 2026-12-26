@@ -7,6 +7,7 @@ use App\Models\Belanja;
 use App\Models\Bku;
 use App\Models\Korek;
 use App\Models\Rekanan;
+use App\Models\Rkas;
 use App\Models\RefEkskul;
 use App\Models\SpjEkskul;
 use App\Models\Surat;
@@ -59,6 +60,14 @@ class DashboardActivePeriodTest extends TestCase
             'kode' => '5.1.02.05',
             'singkat' => 'BARANG',
             'ket' => 'Belanja Barang',
+        ]);
+        Rkas::create([
+            'idblrinci' => 'RKAS-BARANG-UJI',
+            'idbl' => 'KEGIATAN-UJI',
+            'kodeakun' => (string) $korek->id,
+            'namaakun' => 'Belanja Barang',
+            'totalharga' => 200000,
+            'anggaran_id' => $anggaran->id,
         ]);
         Belanja::create([
             'user_id' => $bendahara->id,
@@ -140,6 +149,8 @@ class DashboardActivePeriodTest extends TestCase
             ->assertSee('Realisasi per kegiatan')
             ->assertSee('Realisasi per kode rekening')
             ->assertSee('BARANG')
+            ->assertSee('label: \'Anggaran\'', false)
+            ->assertSee('[200000]', false)
             ->assertSee('Saldo BKU')
             ->assertSee('data-target="350000"', false)
             ->assertSee('Realisasi belanja (TW 3)')
