@@ -152,6 +152,9 @@ class DashboardActivePeriodTest extends TestCase
             ->assertSee('SPJ ekskul')
             ->assertSee('1 SPJ')
             ->assertSee('Pramuka')
+            ->assertSee('Sistem Informasi Keuangan Instansi')
+            ->assertSee('Dokumentasi')
+            ->assertSee('Kebijakan Privasi')
             ->assertDontSee('Anggaran BOP');
     }
 }

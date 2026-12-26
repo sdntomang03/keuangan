@@ -208,6 +208,31 @@
                 {{ $slot }}
 
             </main>
+
+            <footer
+                class="shrink-0 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3 sm:px-6 lg:px-8">
+                <div
+                    class="mx-auto flex w-full max-w-[1920px] flex-col items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400 sm:flex-row">
+                    <p class="text-center sm:text-left">
+                        &copy; {{ date('Y') }} {{ config('app.name', 'SI-KEUANGAN') }}.
+                        Sistem Informasi Keuangan Instansi.
+                    </p>
+                    <nav class="flex items-center gap-4" aria-label="Footer aplikasi">
+                        @if (Route::has('documentation'))
+                        <a href="{{ route('documentation') }}" target="_blank" rel="noopener"
+                            class="font-medium transition hover:text-indigo-600 dark:hover:text-indigo-400">
+                            Dokumentasi
+                        </a>
+                        @endif
+                        @if (Route::has('privacy'))
+                        <a href="{{ route('privacy') }}" target="_blank" rel="noopener"
+                            class="font-medium transition hover:text-indigo-600 dark:hover:text-indigo-400">
+                            Kebijakan Privasi
+                        </a>
+                        @endif
+                    </nav>
+                </div>
+            </footer>
         </div>
     </div>
 
