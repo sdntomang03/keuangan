@@ -102,6 +102,9 @@
                         <p class="{{ $sub }}">Realisasi belanja BKU ({{ $periode }})</p>
                         <p class="counter-currency mt-2 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
                             data-target="{{ $stats['active']['realisasi'] ?? 0 }}">Rp 0</p>
+                        <p class="mt-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                            *Berdasarkan realisasi yang sudah diposted di BKU.
+                        </p>
                     </div>
                     <div class="{{ $card }} p-5">
                         <p class="{{ $sub }}">Pajak ({{ $periode }})</p>
