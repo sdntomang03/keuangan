@@ -260,11 +260,13 @@ class DashboardController extends Controller
                 $korek = $items->first()->korek;
                 $kode = $korek->kode ?? '-';
                 $nama = $korek->ket ?? $korek->singkat ?? 'Kode Rekening '.$kode;
+                $singkatan = $korek->singkat ?? $kode;
 
                 return (object) [
                     'kode' => $kode,
                     'nama' => $nama,
-                    'label' => $kode.' - '.$nama,
+                    'singkatan' => $singkatan,
+                    'label' => $singkatan.' ('.$kode.')',
                     'total' => (float) $items->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn),
                 ];
             })
