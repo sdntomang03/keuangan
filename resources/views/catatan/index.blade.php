@@ -236,6 +236,49 @@
                         </div>
                     </div>
 
+                    <div id="catatan-detail-modal" x-cloak class="fixed inset-0 z-50 hidden items-center justify-center px-4 py-8">
+                        <div class="fixed inset-0 bg-gray-900/60" onclick="closeCatatanDetail()"></div>
+                        <div class="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+                            <div class="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-6 py-4">
+                                <div>
+                                    <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Detail Catatan</p>
+                                    <h3 id="catatan-detail-judul" class="mt-1 text-lg font-bold text-gray-900"></h3>
+                                </div>
+                                <button type="button" onclick="closeCatatanDetail()"
+                                    class="rounded-lg px-2 py-1 text-gray-500 hover:bg-gray-100" aria-label="Tutup detail">✕</button>
+                            </div>
+                            <div class="space-y-5 p-6">
+                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                    <div class="rounded-xl border border-gray-200 bg-gray-50 p-3">
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Tahun Anggaran</p>
+                                        <p id="catatan-detail-anggaran" class="mt-1 text-sm font-bold text-gray-800"></p>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-200 bg-gray-50 p-3">
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Triwulan</p>
+                                        <p id="catatan-detail-tw" class="mt-1 text-sm font-bold text-gray-800"></p>
+                                    </div>
+                                    <div class="rounded-xl border border-gray-200 bg-gray-50 p-3">
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Status TL</p>
+                                        <p id="catatan-detail-status" class="mt-1 text-sm font-bold"></p>
+                                    </div>
+                                </div>
+                                <div>
+                                    <p class="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Isi Catatan</p>
+                                    <div id="catatan-detail-text"
+                                        class="min-h-28 whitespace-pre-line rounded-xl border border-gray-200 bg-white p-4 text-sm leading-relaxed text-gray-700"></div>
+                                </div>
+                                <div>
+                                    <p class="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Lampiran</p>
+                                    <div id="catatan-detail-lampirans" class="flex flex-wrap gap-2"></div>
+                                </div>
+                                <div class="flex justify-end border-t pt-4">
+                                    <button type="button" onclick="closeCatatanDetail()"
+                                        class="rounded-lg bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-900">Tutup</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div id="catatan-create-modal" x-cloak class="fixed inset-0 z-50 hidden items-center justify-center px-4 py-8">
                         <div class="fixed inset-0 bg-gray-900/60" onclick="closeCatatanCreateModal()"></div>
                         <div class="relative z-10 w-full max-w-2xl rounded-xl bg-white shadow-2xl">
@@ -612,6 +655,56 @@
 
         function closeCatatanEdit() {
             const modal = document.getElementById('catatan-edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openCatatanDetail(button) {
+            const data = JSON.parse(button.dataset.catatan || '{}');
+            const lampirans = JSON.parse(button.dataset.lampirans || '[]');
+            const modal = document.getElementById('catatan-detail-modal');
+            const anggaranSelect = document.getElementById('catatan-edit-anggaran');
+            const selectedOption = anggaranSelect
+                ? anggaranSelect.querySelector('option[value="' + data.anggaran_id + '"]')
+                : null;
+
+            document.getElementById('catatan-detail-judul').textContent = data.judul || 'Catatan';
+            document.getElementById('catatan-detail-anggaran').textContent = selectedOption?.textContent.trim() || '-';
+            document.getElementById('catatan-detail-tw').textContent = data.tw ? 'Triwulan ' + data.tw : '-';
+
+            const status = document.getElementById('catatan-detail-status');
+            status.textContent = data.is_tl ? 'Sudah di-TL' : 'Belum di-TL';
+            status.className = 'mt-1 text-sm font-bold ' + (data.is_tl ? 'text-emerald-700' : 'text-amber-700');
+            document.getElementById('catatan-detail-text').textContent = data.catatan || '-';
+
+            const container = document.getElementById('catatan-detail-lampirans');
+            container.innerHTML = '';
+            if (!lampirans.length) {
+                container.innerHTML = '<span class="text-sm text-gray-400">Tidak ada lampiran</span>';
+            } else {
+                lampirans.forEach(function (lampiran) {
+                    const extension = (lampiran.name.split('.').pop() || '').toLowerCase();
+                    const isImage = ['jpg', 'jpeg', 'png', 'webp'].includes(extension);
+                    const icon = isImage
+                        ? '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="8.5" cy="9" r="1.5"></circle><path d="M21 15l-5-5L5 20"></path></svg>'
+                        : '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><path d="M14 2v6h6M8 15h8M8 18h5"></path></svg>';
+                    const link = document.createElement('a');
+                    link.href = lampiran.url;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.title = lampiran.name;
+                    link.className = 'inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-blue-600 transition hover:border-blue-200 hover:bg-blue-50';
+                    link.innerHTML = icon;
+                    container.appendChild(link);
+                });
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCatatanDetail() {
+            const modal = document.getElementById('catatan-detail-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }

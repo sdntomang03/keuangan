@@ -165,6 +165,7 @@ class CatatanController extends Controller
 
             $actionHtml =
                 '<div class="flex flex-wrap items-center justify-end gap-1">'
+                .'<button type="button" class="rounded-lg px-2 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50" data-catatan="'.$catatanJson.'" data-lampirans="'.$lampiranJson.'" onclick="openCatatanDetail(this)">Detail</button>'
                 .'<form action="'.e(route('catatan.toggle-tl', $catatan)).'" method="POST">'
                 .'<input type="hidden" name="_token" value="'.e(csrf_token()).'">'
                 .'<input type="hidden" name="_method" value="PATCH">'
