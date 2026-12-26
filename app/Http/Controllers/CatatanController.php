@@ -134,10 +134,19 @@ class CatatanController extends Controller
 
             $lampiranHtml = $lampirans->isEmpty()
                 ? '<span class="text-xs text-gray-400">-</span>'
-                : $lampirans->map(fn ($lampiran) =>
-                    '<a href="'.e($lampiran['url']).'" target="_blank" rel="noopener" class="text-xs font-semibold text-blue-700 hover:underline">'
-                    .e($lampiran['name']).'</a>'
-                )->implode('<br>');
+                : $lampirans->map(function ($lampiran) {
+                    $extension = strtolower(pathinfo($lampiran['name'], PATHINFO_EXTENSION));
+                    $isImage = in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true);
+                    $icon = $isImage
+                        ? '<i class="fa fa-image text-lg"></i>'
+                        : '<i class="fa fa-file-pdf text-lg"></i>';
+
+                    return '<a href="'.e($lampiran['url']).'" target="_blank" rel="noopener"
+                        title="'.e($lampiran['name']).'"
+                        aria-label="Lihat lampiran '.e($lampiran['name']).'"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-blue-600 transition hover:border-blue-200 hover:bg-blue-50">'
+                        .$icon.'</a>';
+                })->implode(' ');
 
             $statusHtml = $catatan->is_tl
                 ? '<span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700">Sudah di-TL</span>'
