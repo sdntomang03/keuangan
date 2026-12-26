@@ -7,8 +7,8 @@ use App\Models\Npd;
 use App\Models\Rkas;
 use App\Models\Sekolah;
 use App\Models\Surat;
-use App\Models\Penerimaan;
 use App\Models\Bku;
+use App\Models\Penerimaan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -342,11 +342,8 @@ class NpdController extends Controller
             ->min(fn (Npd $npd) => $npd->tanggal?->format('Y-m-d'));
 
         if ($tanggalNpdTerlama) {
-            $belanjaSetelahNpd = Belanja::where('anggaran_id', $anggaranId)
-                ->whereIn('status', [
-                    Belanja::STATUS_DRAFT,
-                    Belanja::STATUS_POSTED,
-                ])
+            $belanjaSetelahNpd = Bku::where('anggaran_id', $anggaranId)
+                ->whereNotNull('belanja_id')
                 ->whereDate('tanggal', '>=', $tanggalNpdTerlama)
                 ->orderBy('tanggal')
                 ->first();

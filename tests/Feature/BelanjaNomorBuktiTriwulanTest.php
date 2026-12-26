@@ -200,6 +200,19 @@ class BelanjaNomorBuktiTriwulanTest extends TestCase
             'singkat' => 'BARANG',
         ]);
         $belanja = $this->createPostedBelanja($user, $rekanan, $anggaran, $korek, 2, 'BUKTI-NPD');
+        $this->actingAs($user);
+        Bku::catat(
+            $belanja->tanggal,
+            $belanja->no_bukti,
+            $belanja->uraian,
+            0,
+            100000,
+            $belanja->id,
+            null,
+            $anggaran->id,
+            null,
+            2,
+        );
 
         Npd::create([
             'sekolah_id' => $sekolah->id,
