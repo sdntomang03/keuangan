@@ -36,8 +36,9 @@ class CatatanTest extends TestCase
         ])->assertRedirect();
 
         $this->assertDatabaseCount('catatan_lampirans', 2);
-        $this->get(route('catatan.index', ['tw' => 'semua']))
+        $this->get(route('catatan.index'))
             ->assertOk()
+            ->assertSee('value="semua" selected', false)
             ->assertSee('Catatan tahun aktif')
             ->assertSee('Catatan tahun sebelumnya')
             ->assertSee('2025')

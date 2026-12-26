@@ -28,7 +28,7 @@ class CatatanController extends Controller
         }
 
         $sekolah = auth()->user()->sekolah;
-        $filterTw = (string) $request->input('tw', $sekolah?->triwulan_aktif ?? 'semua');
+        $filterTw = (string) $request->input('tw', 'semua');
         $filterAnggaran = (string) $request->input('anggaran', 'semua');
         $request->validate([
             'tw' => ['nullable', Rule::in(['semua', '0', '1', '2', '3', '4'])],
