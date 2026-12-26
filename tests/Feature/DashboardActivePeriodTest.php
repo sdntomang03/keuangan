@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Anggaran;
 use App\Models\Belanja;
+use App\Models\Bku;
 use App\Models\Korek;
 use App\Models\Rekanan;
 use App\Models\RefEkskul;
@@ -101,6 +102,32 @@ class DashboardActivePeriodTest extends TestCase
             'pph_nominal' => 0,
             'total_netto' => 100000,
         ]);
+        Bku::create([
+            'anggaran_id' => $anggaran->id,
+            'no_urut' => 1,
+            'tanggal' => '2026-07-01',
+            'no_bukti' => 'BUKU-KAS-1',
+            'uraian' => 'Penerimaan dana',
+            'debit' => 500000,
+            'kredit' => 0,
+            'belanja_id' => null,
+            'pajak_id' => null,
+            'user_id' => $bendahara->id,
+            'tw' => 3,
+        ]);
+        Bku::create([
+            'anggaran_id' => $anggaran->id,
+            'no_urut' => 2,
+            'tanggal' => '2026-09-15',
+            'no_bukti' => 'BUKU-KAS-2',
+            'uraian' => 'Pembelanjaan',
+            'debit' => 0,
+            'kredit' => 150000,
+            'belanja_id' => $belanjaPosted->id,
+            'pajak_id' => null,
+            'user_id' => $bendahara->id,
+            'tw' => 3,
+        ]);
 
         $this->actingAs($bendahara)
             ->get(route('dashboard'))
@@ -110,6 +137,8 @@ class DashboardActivePeriodTest extends TestCase
             ->assertSee('Anggaran Aktif · 2026')
             ->assertSee('TW 3')
             ->assertSee('Anggaran Aktif')
+            ->assertSee('Saldo BKU')
+            ->assertSee('data-target="350000"', false)
             ->assertSee('Realisasi belanja (TW 3)')
             ->assertSee('data-target="110000"', false)
             ->assertSee('data-target="15000"', false)

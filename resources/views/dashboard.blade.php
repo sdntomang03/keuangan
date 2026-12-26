@@ -85,6 +85,15 @@
                 {{-- 2. Ringkasan angka utama --}}
                 <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <div class="{{ $card }} p-5">
+                        <p class="{{ $sub }}">Saldo BKU ({{ $periode }})</p>
+                        <p class="counter-currency mt-2 text-2xl font-bold tabular-nums text-blue-600 dark:text-blue-400"
+                            data-target="{{ $saldoBku }}">Rp 0</p>
+                        <a href="{{ $tw === 'tahun' ? route('bku.index') : route('bku.index', ['tw' => $tw]) }}"
+                            class="mt-3 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-800">
+                            Buka Buku Kas Umum
+                        </a>
+                    </div>
+                    <div class="{{ $card }} p-5">
                         <p class="{{ $sub }}">Total pagu</p>
                         <p class="counter-currency mt-2 text-2xl font-bold tabular-nums text-gray-900 dark:text-white"
                             data-target="{{ $stats['active']['pagu'] ?? 0 }}">Rp 0</p>
@@ -98,11 +107,6 @@
                         <p class="{{ $sub }}">Pajak ({{ $periode }})</p>
                         <p class="counter-currency mt-2 text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400"
                             data-target="{{ $stats['active']['pajak'] ?? 0 }}">Rp 0</p>
-                    </div>
-                    <div class="{{ $card }} p-5">
-                        <p class="{{ $sub }}">Komponen anggaran aktif</p>
-                        <p class="mt-2 text-2xl font-bold tabular-nums text-gray-900 dark:text-white">{{
-                            number_format($stats['active']['komponen'] ?? 0, 0, ',', '.') }}</p>
                     </div>
                 </section>
 

@@ -6,6 +6,7 @@ use App\Models\Anggaran;
 use App\Models\Ekskul;
 use App\Models\Belanja;
 use App\Models\Pajak;
+use App\Models\Bku;
 use App\Models\Surat;
 use App\Models\SpjEkskul;
 use App\Models\SpjEkskulDetail;
@@ -94,6 +95,7 @@ class DashboardController extends Controller
             $jumlahPertemuanEkskul = 0;
             $totalHonorEkskul = 0;
             $rekapEkskul = collect();
+            $saldoBku = 0;
 
             session()->now('warning', 'Silakan pilih atau import anggaran terlebih dahulu di menu Pengaturan.');
 
@@ -102,7 +104,8 @@ class DashboardController extends Controller
                 'setting', 'stats', 'anggaran', 'dataRkas', 'tw', 'persenPpn',
                 'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru', 'triwulanAktif',
                 'jumlahInputBelanja', 'jumlahPostedBelanja', 'totalPajakDiterima', 'totalPajakDisetor', 'rekapRekanan',
-                'jumlahSurat', 'suratPerJenis', 'jumlahSpjEkskul', 'jumlahPertemuanEkskul', 'totalHonorEkskul', 'rekapEkskul'
+                'jumlahSurat', 'suratPerJenis', 'jumlahSpjEkskul', 'jumlahPertemuanEkskul', 'totalHonorEkskul', 'rekapEkskul',
+                'saldoBku'
             ));
         }
 
@@ -156,6 +159,14 @@ class DashboardController extends Controller
             'realisasi' => $realisasiAktif,
             'pajak' => $pajakAktif,
         ];
+
+        $bkuSaldoQuery = Bku::where('anggaran_id', $anggaran->id);
+        if (in_array($tw, ['1', '2', '3', '4'], true)) {
+            $bkuSaldoQuery->where('tw', '<=', (int) $tw);
+        }
+        $totalDebitBku = (float) (clone $bkuSaldoQuery)->sum('debit');
+        $totalKreditBku = (float) (clone $bkuSaldoQuery)->sum('kredit');
+        $saldoBku = $totalDebitBku - $totalKreditBku;
 
         $belanjaRingkasQuery = Belanja::where('anggaran_id', $anggaran->id)
             ->whereIn('status', [Belanja::STATUS_DRAFT, Belanja::STATUS_POSTED])
@@ -269,7 +280,8 @@ class DashboardController extends Controller
             'setting', 'stats', 'anggaran', 'dataRkas', 'tw', 'persenPpn',
             'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru', 'triwulanAktif',
             'jumlahInputBelanja', 'jumlahPostedBelanja', 'totalPajakDiterima', 'totalPajakDisetor', 'rekapRekanan',
-            'jumlahSurat', 'suratPerJenis', 'jumlahSpjEkskul', 'jumlahPertemuanEkskul', 'totalHonorEkskul', 'rekapEkskul'
+            'jumlahSurat', 'suratPerJenis', 'jumlahSpjEkskul', 'jumlahPertemuanEkskul', 'totalHonorEkskul', 'rekapEkskul',
+            'saldoBku'
         ));
     }
 
