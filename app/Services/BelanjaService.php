@@ -6,6 +6,8 @@ use App\Models\Belanja;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use App\Models\Bku;
+use RuntimeException;
 
 class BelanjaService
 {
@@ -112,6 +114,17 @@ class BelanjaService
     public function postingKeBku(Belanja $belanja, $anggaran, $sekolah): void
     {
         DB::transaction(function () use ($belanja, $anggaran, $sekolah) {
+            $nilaiBelanja = (float) $belanja->subtotal + (float) $belanja->ppn;
+            $saldoBku = (float) Bku::where('anggaran_id', $anggaran->id)
+                ->sum(DB::raw('debit - kredit'));
+
+            if ($saldoBku < $nilaiBelanja) {
+                throw new RuntimeException(
+                    'Saldo BKU tidak mencukupi. Saldo tersedia Rp '.number_format($saldoBku, 0, ',', '.')
+                    .', sedangkan nilai belanja Rp '.number_format($nilaiBelanja, 0, ',', '.').'.'
+                );
+            }
+
             // 1. Catat Transaksi Belanja Utama ke BKU
             \App\Models\Bku::catat(
                 now()->today()->format('Y-m-d'),

@@ -22,6 +22,64 @@ class BelanjaNomorBuktiTriwulanTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_posting_belanja_is_rejected_when_bku_balance_is_insufficient(): void
+    {
+        $owner = User::factory()->create();
+        $sekolah = Sekolah::create([
+            'user_id' => $owner->id,
+            'nama_sekolah' => 'SDN Saldo BKU',
+            'nama_kepala_sekolah' => 'Kepala Sekolah',
+            'nip_kepala_sekolah' => '123',
+            'nama_bendahara' => 'Bendahara',
+            'nip_bendahara' => '456',
+            'nama_pengurus_barang' => 'Pengurus Barang',
+            'nip_pengurus_barang' => '789',
+            'triwulan_aktif' => 2,
+        ]);
+        $user = User::factory()->create(['sekolah_id' => $sekolah->id]);
+        $user->givePermissionTo(Permission::findOrCreate('input-belanja', 'web'));
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS',
+            'nama_anggaran' => 'BOS Reguler',
+            'is_aktif' => true,
+            'sekolah_id' => $sekolah->id,
+        ]);
+        $rekanan = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Toko Uji',
+        ]);
+        $korek = Korek::create([
+            'kode' => '5.1.02.07',
+            'singkat' => 'BARANG',
+        ]);
+        $belanja = Belanja::create([
+            'user_id' => $user->id,
+            'rekanan_id' => $rekanan->id,
+            'tanggal' => '2026-05-15',
+            'no_bukti' => 'BUKTI-SALDO',
+            'uraian' => 'Belanja saldo tidak cukup',
+            'subtotal' => 150000,
+            'ppn' => 15000,
+            'pph' => 0,
+            'transfer' => 165000,
+            'kodeakun' => $korek->id,
+            'anggaran_id' => $anggaran->id,
+            'tw' => 2,
+            'status' => Belanja::STATUS_DRAFT,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('belanja.post', $belanja->id))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('belanjas', [
+            'id' => $belanja->id,
+            'status' => Belanja::STATUS_DRAFT,
+        ]);
+    }
+
     public function test_receipt_can_be_deleted_when_only_draft_belanja_exists_without_bku_row(): void
     {
         $owner = User::factory()->create();
