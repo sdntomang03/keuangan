@@ -4,12 +4,10 @@
     <div class="max-w-screen-2xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
 
         {{-- Header --}}
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-2">
+        <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h3 class="text-2xl font-bold text-gray-800 flex items-center">
-                    <i class="fa fa-sticky-note text-blue-600 mr-3"></i> Catatan &amp; Tindak Lanjut
-                </h3>
-                <p class="text-sm text-gray-500 mt-1">
+                <h3 class="text-2xl font-bold tracking-tight text-gray-900">Catatan &amp; Tindak Lanjut</h3>
+                <p class="mt-1 text-sm text-gray-500">
                     {{ $sekolah->nama_sekolah ?? $sekolah->name ?? '' }}
                     @if ($anggaran)
                     <span class="mx-1">&middot;</span> Anggaran aktif: {{ $anggaran->nama_anggaran }} {{
@@ -17,6 +15,10 @@
                     @endif
                 </p>
             </div>
+            <button type="button" onclick="openCatatanCreateModal()"
+                class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                <i class="fa fa-plus"></i> Tambah Catatan
+            </button>
         </div>
 
         {{-- Alert Messages --}}
@@ -131,17 +133,11 @@
 
             {{-- Daftar Catatan --}}
             <div>
-                <div class="bg-white rounded-xl shadow-md border-t-4 border-blue-600 overflow-hidden">
+                <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 
                     <div
-                        class="p-6 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
-                        <h4 class="font-bold text-gray-800">Daftar Catatan</h4>
-
-                        <button type="button" onclick="openCatatanCreateModal()"
-                            class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
-                            <i class="fa fa-plus"></i>
-                            Tambah Catatan
-                        </button>
+                        class="flex flex-col gap-3 border-b border-gray-200 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
+                        <h4 class="font-semibold text-gray-900">Daftar Catatan</h4>
 
                         {{-- Filter tahun dan triwulan catatan --}}
                         <form method="GET" class="flex flex-wrap items-center gap-2">
@@ -171,20 +167,143 @@
 
                     <link href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" rel="stylesheet">
                     <style>
-                        #catatan-table_wrapper .dataTables_length select {
-                            width: 7.25rem !important;
-                            min-width: 7.25rem !important;
-                            padding-right: 2.25rem;
+                        #catatan-table_wrapper {
+                            font-size: .875rem;
+                            color: #374151;
+                        }
+
+                        .catatan-bar {
+                            display: flex;
+                            flex-wrap: wrap;
+                            align-items: center;
+                            justify-content: space-between;
+                            gap: .75rem;
+                            padding: 1rem 1.5rem;
+                        }
+
+                        .catatan-scroll {
+                            overflow-x: auto;
+                            border-top: 1px solid #e5e7eb;
+                            border-bottom: 1px solid #e5e7eb;
                         }
 
                         #catatan-table_wrapper .dataTables_length label,
                         #catatan-table_wrapper .dataTables_filter label {
                             display: inline-flex;
                             align-items: center;
-                            gap: 0.5rem;
+                            gap: .5rem;
+                        }
+
+                        #catatan-table_wrapper .dataTables_length select,
+                        #catatan-table_wrapper .dataTables_filter input {
+                            border: 1px solid #d1d5db;
+                            border-radius: .5rem;
+                            padding: .45rem .75rem;
+                            font-size: .875rem;
+                            background-color: #fff;
+                        }
+
+                        #catatan-table_wrapper .dataTables_length select {
+                            width: 5.5rem;
+                            padding-right: 2rem;
+                        }
+
+                        #catatan-table_wrapper .dataTables_filter input {
+                            width: 18rem;
+                            max-width: 100%;
+                            margin: 0;
+                        }
+
+                        #catatan-table {
+                            width: 100% !important;
+                            margin: 0 !important;
+                            border-collapse: collapse;
+                        }
+
+                        #catatan-table thead th {
+                            background: #f9fafb;
+                            color: #4b5563;
+                            font-weight: 600;
+                            text-align: left;
+                            white-space: nowrap;
+                            padding: .75rem 1rem;
+                            border-bottom: 1px solid #e5e7eb;
+                        }
+
+                        #catatan-table tbody td {
+                            padding: .75rem 1rem;
+                            vertical-align: top;
+                            border-top: 1px solid #f3f4f6;
+                        }
+
+                        #catatan-table tbody tr:hover td {
+                            background: #f8fafc;
+                            box-shadow: none;
+                        }
+
+                        #catatan-table td.col-judul {
+                            font-weight: 600;
+                            color: #111827;
+                            min-width: 12rem;
+                        }
+
+                        #catatan-table td.col-catatan {
+                            min-width: 16rem;
+                            max-width: 28rem;
+                            overflow-wrap: anywhere;
+                            line-height: 1.6;
+                        }
+
+                        #catatan-table td.col-nowrap {
+                            white-space: nowrap;
+                        }
+
+                        #catatan-table_wrapper .dataTables_info {
+                            padding: 0;
+                            color: #6b7280;
+                        }
+
+                        #catatan-table_wrapper .dataTables_paginate {
+                            padding: 0;
+                        }
+
+                        #catatan-table_wrapper .paginate_button {
+                            border-radius: .5rem !important;
+                            border: 1px solid transparent !important;
+                            padding: .35rem .75rem !important;
+                        }
+
+                        #catatan-table_wrapper .paginate_button:hover {
+                            background: #f3f4f6 !important;
+                            color: #111827 !important;
+                        }
+
+                        #catatan-table_wrapper .paginate_button.current,
+                        #catatan-table_wrapper .paginate_button.current:hover {
+                            background: #2563eb !important;
+                            color: #fff !important;
+                        }
+
+                        #catatan-table_wrapper .paginate_button.disabled:hover {
+                            background: transparent !important;
+                            color: #9ca3af !important;
+                        }
+
+                        .catatan-panel {
+                            max-height: calc(100vh - 4rem);
+                            overflow-y: auto !important;
+                        }
+
+                        @media (max-width: 640px) {
+
+                            #catatan-table_wrapper .dataTables_filter,
+                            #catatan-table_wrapper .dataTables_filter label,
+                            #catatan-table_wrapper .dataTables_filter input {
+                                width: 100%;
+                            }
                         }
                     </style>
-                    <div class="p-6">
+                    <div>
                         <table id="catatan-table" class="w-full text-sm">
                             <thead>
                                 <tr>
@@ -201,12 +320,14 @@
                         </table>
                     </div>
 
-                    <div id="catatan-edit-modal" x-cloak class="fixed inset-0 z-50 hidden items-center justify-center px-4 py-8">
+                    <div id="catatan-edit-modal" x-cloak
+                        class="fixed inset-0 z-50 hidden items-center justify-center px-4 py-8">
                         <div class="fixed inset-0 bg-gray-900/60" onclick="closeCatatanEdit()"></div>
-                        <div class="relative z-10 w-full max-w-2xl rounded-xl bg-white p-6 shadow-2xl">
+                        <div class="catatan-panel relative z-10 w-full max-w-2xl rounded-xl bg-white p-6 shadow-2xl">
                             <div class="mb-5 flex items-center justify-between">
                                 <h3 class="text-lg font-bold text-gray-900">Edit Catatan</h3>
-                                <button type="button" onclick="closeCatatanEdit()" class="rounded-lg px-2 py-1 text-gray-500 hover:bg-gray-100">✕</button>
+                                <button type="button" onclick="closeCatatanEdit()"
+                                    class="rounded-lg px-2 py-1 text-gray-500 hover:bg-gray-100">✕</button>
                             </div>
                             <div id="catatan-edit-lampirans" class="mb-4 space-y-2"></div>
                             <form id="catatan-edit-form" method="POST" enctype="multipart/form-data" class="space-y-4">
@@ -217,12 +338,14 @@
                                     <select id="catatan-edit-anggaran" name="anggaran_id" required
                                         class="block w-full rounded-lg border-gray-300 text-sm">
                                         @foreach ($anggarans as $pilihanAnggaran)
-                                        <option value="{{ $pilihanAnggaran->id }}">{{ $pilihanAnggaran->nama_anggaran }} · {{ $pilihanAnggaran->tahun }}</option>
+                                        <option value="{{ $pilihanAnggaran->id }}">{{ $pilihanAnggaran->nama_anggaran }}
+                                            · {{ $pilihanAnggaran->tahun }}</option>
                                         @endforeach
                                     </select>
                                 </div>
                                 <div>
-                                    <label for="catatan-edit-judul" class="mb-1 block text-sm font-semibold text-gray-700">Judul catatan</label>
+                                    <label for="catatan-edit-judul"
+                                        class="mb-1 block text-sm font-semibold text-gray-700">Judul catatan</label>
                                     <input id="catatan-edit-judul" type="text" name="judul" required maxlength="255"
                                         class="block w-full rounded-lg border-gray-300 text-sm">
                                 </div>
@@ -236,53 +359,61 @@
                                     Tandai sebagai Tindak Lanjut
                                 </label>
                                 <div>
-                                    <label class="mb-1 block text-sm font-semibold text-gray-700">Tambah lampiran</label>
-                                    <input type="file" name="files[]" multiple accept="image/png,image/jpeg,image/webp,application/pdf"
+                                    <label class="mb-1 block text-sm font-semibold text-gray-700">Tambah
+                                        lampiran</label>
+                                    <input type="file" name="files[]" multiple
+                                        accept="image/png,image/jpeg,image/webp,application/pdf"
                                         class="block w-full text-sm text-gray-600">
                                 </div>
                                 <div class="flex justify-end gap-3 border-t pt-4">
                                     <button type="button" onclick="closeCatatanEdit()"
                                         class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Batal</button>
                                     <button type="submit"
-                                        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Simpan Perubahan</button>
+                                        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Simpan
+                                        Perubahan</button>
                                 </div>
                             </form>
                         </div>
                     </div>
 
-                    <div id="catatan-detail-modal" x-cloak class="fixed inset-0 z-50 hidden items-center justify-center px-4 py-8">
+                    <div id="catatan-detail-modal" x-cloak
+                        class="fixed inset-0 z-50 hidden items-center justify-center px-4 py-8">
                         <div class="fixed inset-0 bg-gray-900/60" onclick="closeCatatanDetail()"></div>
-                        <div class="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-                            <div class="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-6 py-4">
+                        <div class="catatan-panel relative z-10 w-full max-w-2xl rounded-xl bg-white shadow-2xl">
+                            <div
+                                class="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-6 py-4">
                                 <div>
-                                    <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Detail Catatan</p>
+                                    <p class="text-xs font-medium text-gray-500">Detail catatan</p>
                                     <h3 id="catatan-detail-judul" class="mt-1 text-lg font-bold text-gray-900"></h3>
                                 </div>
                                 <button type="button" onclick="closeCatatanDetail()"
-                                    class="rounded-lg px-2 py-1 text-gray-500 hover:bg-gray-100" aria-label="Tutup detail">✕</button>
+                                    class="rounded-lg px-2 py-1 text-gray-500 hover:bg-gray-100"
+                                    aria-label="Tutup detail">✕</button>
                             </div>
                             <div class="space-y-5 p-6">
                                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                     <div class="rounded-xl border border-gray-200 bg-gray-50 p-3">
-                                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Tahun Anggaran</p>
-                                        <p id="catatan-detail-anggaran" class="mt-1 text-sm font-bold text-gray-800"></p>
+                                        <p class="text-xs font-medium text-gray-500">Tahun Anggaran</p>
+                                        <p id="catatan-detail-anggaran" class="mt-1 text-sm font-bold text-gray-800">
+                                        </p>
                                     </div>
                                     <div class="rounded-xl border border-gray-200 bg-gray-50 p-3">
-                                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Triwulan</p>
+                                        <p class="text-xs font-medium text-gray-500">Triwulan</p>
                                         <p id="catatan-detail-tw" class="mt-1 text-sm font-bold text-gray-800"></p>
                                     </div>
                                     <div class="rounded-xl border border-gray-200 bg-gray-50 p-3">
-                                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Status TL</p>
+                                        <p class="text-xs font-medium text-gray-500">Status TL</p>
                                         <p id="catatan-detail-status" class="mt-1 text-sm font-bold"></p>
                                     </div>
                                 </div>
                                 <div>
-                                    <p class="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Isi Catatan</p>
+                                    <p class="mb-2 text-sm font-semibold text-gray-700">Isi Catatan</p>
                                     <div id="catatan-detail-text"
-                                        class="min-h-28 whitespace-pre-line rounded-xl border border-gray-200 bg-white p-4 text-sm leading-relaxed text-gray-700"></div>
+                                        class="min-h-28 whitespace-pre-line rounded-xl border border-gray-200 bg-white p-4 text-sm leading-relaxed text-gray-700">
+                                    </div>
                                 </div>
                                 <div>
-                                    <p class="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Lampiran</p>
+                                    <p class="mb-2 text-sm font-semibold text-gray-700">Lampiran</p>
                                     <div id="catatan-detail-lampirans" class="flex flex-wrap gap-2"></div>
                                 </div>
                                 <div class="flex justify-end border-t pt-4">
@@ -293,59 +424,73 @@
                         </div>
                     </div>
 
-                    <div id="catatan-create-modal" x-cloak class="fixed inset-0 z-50 hidden items-center justify-center px-4 py-8">
+                    <div id="catatan-create-modal" x-cloak
+                        class="fixed inset-0 z-50 hidden items-center justify-center px-4 py-8">
                         <div class="fixed inset-0 bg-gray-900/60" onclick="closeCatatanCreateModal()"></div>
-                        <div class="relative z-10 w-full max-w-2xl rounded-xl bg-white shadow-2xl">
+                        <div class="catatan-panel relative z-10 w-full max-w-2xl rounded-xl bg-white shadow-2xl">
                             <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
                                 <div>
-                                    <p class="text-xs font-bold uppercase tracking-wider text-blue-600">Catatan Baru</p>
                                     <h3 class="text-lg font-bold text-gray-900">Tambah Catatan &amp; Tindak Lanjut</h3>
                                 </div>
-                                <button type="button" onclick="closeCatatanCreateModal()" class="rounded-lg px-2 py-1 text-gray-500 hover:bg-gray-100">✕</button>
+                                <button type="button" onclick="closeCatatanCreateModal()"
+                                    class="rounded-lg px-2 py-1 text-gray-500 hover:bg-gray-100">✕</button>
                             </div>
-                            <form action="{{ route('catatan.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5 p-6">
+                            <form action="{{ route('catatan.store') }}" method="POST" enctype="multipart/form-data"
+                                class="space-y-5 p-6">
                                 @csrf
                                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div>
-                                        <label for="create-catatan-anggaran" class="mb-1 block text-sm font-semibold text-gray-700">Tahun anggaran</label>
+                                        <label for="create-catatan-anggaran"
+                                            class="mb-1 block text-sm font-semibold text-gray-700">Tahun
+                                            anggaran</label>
                                         <select id="create-catatan-anggaran" name="anggaran_id" required
                                             class="block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
                                             @foreach ($anggarans as $pilihanAnggaran)
-                                            <option value="{{ $pilihanAnggaran->id }}" {{ (string) old('anggaran_id', $anggaran?->id) === (string) $pilihanAnggaran->id ? 'selected' : '' }}>
+                                            <option value="{{ $pilihanAnggaran->id }}" {{ (string) old('anggaran_id',
+                                                $anggaran?->id) === (string) $pilihanAnggaran->id ? 'selected' : '' }}>
                                                 {{ $pilihanAnggaran->nama_anggaran }} · {{ $pilihanAnggaran->tahun }}
                                             </option>
                                             @endforeach
                                         </select>
                                     </div>
                                     <div>
-                                        <label for="create-catatan-judul" class="mb-1 block text-sm font-semibold text-gray-700">Judul catatan</label>
-                                        <input id="create-catatan-judul" type="text" name="judul" required maxlength="255"
-                                            value="{{ old('judul') }}" placeholder="Contoh: Kendala pencairan dana"
+                                        <label for="create-catatan-judul"
+                                            class="mb-1 block text-sm font-semibold text-gray-700">Judul catatan</label>
+                                        <input id="create-catatan-judul" type="text" name="judul" required
+                                            maxlength="255" value="{{ old('judul') }}"
+                                            placeholder="Contoh: Kendala pencairan dana"
                                             class="block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
                                     </div>
                                 </div>
                                 <div>
-                                    <label for="create-catatan-text" class="mb-1 block text-sm font-semibold text-gray-700">Isi catatan</label>
+                                    <label for="create-catatan-text"
+                                        class="mb-1 block text-sm font-semibold text-gray-700">Isi catatan</label>
                                     <textarea id="create-catatan-text" name="catatan" rows="5" required
                                         placeholder="Tuliskan catatan, kendala, atau tindak lanjut..."
                                         class="block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old('catatan') }}</textarea>
                                 </div>
-                                <label class="flex items-center gap-2 rounded-lg border border-gray-200 p-3 text-sm text-gray-700">
-                                    <input type="checkbox" name="is_tl" value="1" class="rounded border-gray-300 text-blue-600"
-                                        {{ old('is_tl') ? 'checked' : '' }}>
+                                <label
+                                    class="flex items-center gap-2 rounded-lg border border-gray-200 p-3 text-sm text-gray-700">
+                                    <input type="checkbox" name="is_tl" value="1"
+                                        class="rounded border-gray-300 text-blue-600" {{ old('is_tl') ? 'checked' : ''
+                                        }}>
                                     Tandai sebagai Tindak Lanjut (TL)
                                 </label>
                                 <div>
                                     <label class="mb-1 block text-sm font-semibold text-gray-700">Lampiran</label>
-                                    <input type="file" name="files[]" multiple accept="image/png,image/jpeg,image/webp,application/pdf"
+                                    <input type="file" name="files[]" multiple
+                                        accept="image/png,image/jpeg,image/webp,application/pdf"
                                         class="block w-full rounded-lg border-gray-300 text-sm text-gray-600">
-                                    <p class="mt-1 text-xs text-gray-500">PDF atau gambar JPG, PNG, WEBP; maksimal 5 MB per berkas.</p>
+                                    <p class="mt-1 text-xs text-gray-500">PDF atau gambar JPG, PNG, WEBP; maksimal 5 MB
+                                        per berkas.</p>
                                 </div>
                                 <div class="flex justify-end gap-3 border-t pt-4">
                                     <button type="button" onclick="closeCatatanCreateModal()"
                                         class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Batal</button>
                                     <button type="submit" {{ $anggarans->isEmpty() ? 'disabled' : '' }}
-                                        class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                                        class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm
+                                        font-semibold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed
+                                        disabled:opacity-50">
                                         <i class="fa fa-save"></i>
                                         Simpan Catatan
                                     </button>
@@ -603,26 +748,38 @@
                         params.tw = document.getElementById('filter-tw')?.value || 'semua';
                     }
                 },
+                dom: '<"catatan-bar"lf>r<"catatan-scroll"t><"catatan-bar"ip>',
+                autoWidth: false,
+                searchDelay: 400,
                 pageLength: 25,
                 lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
                 order: [[6, 'desc']],
                 columns: [
-                    { data: 'tw', orderable: true, searchable: false },
-                    { data: 'judul', orderable: true, searchable: true },
+                    { data: 'tw', orderable: true, searchable: false, className: 'col-nowrap' },
+                    { data: 'judul', orderable: true, searchable: true, className: 'col-judul' },
                     { data: 'anggaran', orderable: true, searchable: true },
-                    { data: 'catatan', orderable: true, searchable: true },
+                    { data: 'catatan', orderable: true, searchable: true, className: 'col-catatan' },
                     { data: 'lampiran', orderable: false, searchable: false },
-                    { data: 'status', orderable: true, searchable: false },
-                    { data: 'created_at', orderable: true, searchable: false },
-                    { data: 'action', orderable: false, searchable: false }
+                    { data: 'status', orderable: true, searchable: false, className: 'col-nowrap' },
+                    { data: 'created_at', orderable: true, searchable: false, className: 'col-nowrap' },
+                    { data: 'action', orderable: false, searchable: false, className: 'col-nowrap' }
                 ],
                 language: {
-                    url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json'
+                    url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json',
+                    search: '',
+                    searchPlaceholder: 'Cari judul, isi, atau anggaran'
                 }
             });
 
             document.getElementById('filter-anggaran')?.addEventListener('change', () => table.ajax.reload());
             document.getElementById('filter-tw')?.addEventListener('change', () => table.ajax.reload());
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key !== 'Escape') return;
+            closeCatatanEdit();
+            closeCatatanDetail();
+            closeCatatanCreateModal();
         });
 
         function openCatatanEdit(button) {
