@@ -22,6 +22,77 @@ class BelanjaNomorBuktiTriwulanTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_npd_massal_also_creates_penerimaan_and_bku_entry(): void
+    {
+        $owner = User::factory()->create();
+        $sekolah = Sekolah::create([
+            'user_id' => $owner->id,
+            'nama_sekolah' => 'SDN NPD Penerimaan',
+            'nama_kepala_sekolah' => 'Kepala Sekolah',
+            'nip_kepala_sekolah' => '123',
+            'nama_bendahara' => 'Bendahara',
+            'nip_bendahara' => '456',
+            'nama_pengurus_barang' => 'Pengurus Barang',
+            'nip_pengurus_barang' => '789',
+            'triwulan_aktif' => 2,
+            'kode_surat' => '420.1/SD',
+            'nomor_surat' => '1',
+        ]);
+        $user = User::factory()->create(['sekolah_id' => $sekolah->id]);
+        $user->givePermissionTo(Permission::findOrCreate('kelola-anggaran', 'web'));
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS',
+            'nama_anggaran' => 'BOS Reguler',
+            'is_aktif' => true,
+            'sekolah_id' => $sekolah->id,
+        ]);
+        $sekolah->update(['anggaran_id_aktif' => $anggaran->id]);
+
+        $this->actingAs($user)
+            ->post(route('npd.store_massal'), [
+                'tanggal' => '2026-05-10',
+                'no_bukti' => '001/NPD',
+                'uraian' => 'Pencairan Dana NPD',
+                'items' => [
+                    [
+                        'idbl' => 'KEGIATAN-1',
+                        'kodeakun' => '5.1.02.01',
+                        'pagu_hidden' => 1000000,
+                        'realisasi_hidden' => 0,
+                        'nama_rekening_hidden' => 'Belanja Barang',
+                        'nominal' => '250.000',
+                    ],
+                    [
+                        'idbl' => 'KEGIATAN-2',
+                        'kodeakun' => '5.1.02.02',
+                        'pagu_hidden' => 1000000,
+                        'realisasi_hidden' => 0,
+                        'nama_rekening_hidden' => 'Belanja Jasa',
+                        'nominal' => '300.000',
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('npd.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('penerimaans', [
+            'no_bukti' => '001/NPD',
+            'uraian' => 'Pencairan Dana NPD',
+            'nominal' => 550000,
+            'anggaran_id' => $anggaran->id,
+            'tw' => 2,
+        ]);
+        $this->assertDatabaseHas('bkus', [
+            'no_bukti' => '001/NPD',
+            'uraian' => 'Pencairan Dana NPD',
+            'debit' => 550000,
+            'kredit' => 0,
+            'anggaran_id' => $anggaran->id,
+            'tw' => 2,
+        ]);
+    }
+
     public function test_deleting_npd_with_existing_belanja_returns_session_error(): void
     {
         $owner = User::factory()->create();

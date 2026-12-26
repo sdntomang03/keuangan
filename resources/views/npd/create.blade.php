@@ -12,11 +12,22 @@
 
                 <div
                     class="bg-white p-4 rounded-lg shadow-sm mb-4 border-l-4 border-indigo-500 flex justify-between items-center text-sm">
-                    <div class="flex items-center gap-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1">
                         <div>
                             <label class="block text-xs font-bold text-gray-500 uppercase">Tanggal NPD</label>
                             <input type="date" name="tanggal" value="{{ date('Y-m-d') }}" required
                                 class="mt-1 border-gray-300 rounded-md shadow-sm text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase">Nomor Bukti Penerimaan BKU</label>
+                            <input type="text" name="no_bukti" value="{{ old('no_bukti') }}" required
+                                placeholder="Contoh: 001/NPD"
+                                class="mt-1 w-full border-gray-300 rounded-md shadow-sm text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase">Uraian Penerimaan BKU</label>
+                            <input type="text" name="uraian" value="{{ old('uraian', 'Pencairan NPD') }}" required
+                                class="mt-1 w-full border-gray-300 rounded-md shadow-sm text-sm font-bold">
                         </div>
                     </div>
                     <div class="text-right">

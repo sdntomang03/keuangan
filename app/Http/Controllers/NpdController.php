@@ -7,6 +7,8 @@ use App\Models\Npd;
 use App\Models\Rkas;
 use App\Models\Sekolah;
 use App\Models\Surat;
+use App\Models\Penerimaan;
+use App\Models\Bku;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -91,6 +93,8 @@ class NpdController extends Controller
         // 1. Validasi Input Dasar
         $request->validate([
             'tanggal' => 'required|date',
+            'no_bukti' => 'required|string|max:255',
+            'uraian' => 'required|string|max:255',
             'items' => 'required|array',
         ]);
 
@@ -180,6 +184,29 @@ class NpdController extends Controller
                     'sisa_anggaran' => $pagu - $nominal,
                 ]);
             }
+
+            $totalPenerimaan = (float) collect($validItems)->sum('nominal');
+            $penerimaan = Penerimaan::create([
+                'tanggal' => $request->tanggal,
+                'no_bukti' => $request->no_bukti,
+                'uraian' => $request->uraian,
+                'nominal' => $totalPenerimaan,
+                'anggaran_id' => $anggaranIdAktif,
+                'tw' => $triwulanAktif,
+            ]);
+
+            Bku::catat(
+                $penerimaan->tanggal,
+                $penerimaan->no_bukti,
+                $penerimaan->uraian,
+                $penerimaan->nominal,
+                0,
+                null,
+                null,
+                $anggaranIdAktif,
+                $penerimaan->id,
+                $triwulanAktif,
+            );
 
             DB::commit();
 
