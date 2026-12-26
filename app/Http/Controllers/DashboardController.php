@@ -266,7 +266,7 @@ class DashboardController extends Controller
                     'kode' => $kode,
                     'nama' => $nama,
                     'singkatan' => $singkatan,
-                    'label' => $singkatan.' ('.$kode.')',
+                    'label' => $singkatan,
                     'total' => (float) $items->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn),
                 ];
             })
