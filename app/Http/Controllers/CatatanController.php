@@ -182,7 +182,7 @@ class CatatanController extends Controller
             return [
                 'tw' => '<span class="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">TW '.$catatan->tw.'</span>',
                 'judul' => '<p class="font-bold text-gray-900">'.e($catatan->judul).'</p>',
-                'anggaran' => '<span class="text-xs font-semibold text-indigo-700">'.e($catatan->anggaran?->singkatan).' &middot; '.e($catatan->anggaran?->tahun).'</span>',
+                'anggaran' => '<span class="text-xs font-semibold text-indigo-700">'.e(mb_strtoupper($catatan->anggaran?->singkatan ?? '')).' &middot; '.e($catatan->anggaran?->tahun).'</span>',
                 'catatan' => '<p class="whitespace-pre-line break-words text-sm text-gray-700">'.e($catatan->catatan).'</p>',
                 'lampiran' => $lampiranHtml,
                 'status' => $statusHtml,
