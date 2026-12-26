@@ -370,10 +370,10 @@
 
                                             @if($belanja->status == 'draft')
                                             <form action="{{ route('belanja.post', $belanja->id) }}" method="POST"
-                                                class="inline-block">
+                                                class="inline-block"
+                                                onsubmit="return confirmPostingBelanja(event, this)">
                                                 @csrf
                                                 <button type="submit"
-                                                    onclick="return confirm('Posting belanja ini ke BKU? Data tidak akan bisa diedit setelah diposting.')"
                                                     class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold py-1.5 px-3 rounded-lg shadow-sm transition-all duration-200 active:scale-95">
                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
                                                         viewBox="0 0 24 24">
@@ -477,6 +477,34 @@
 
 
     <script>
+        async function confirmPostingBelanja(event, form) {
+            event.preventDefault();
+
+            const result = await Swal.fire({
+                title: 'Posting Belanja ke BKU?',
+                text: 'Data tidak akan bisa diedit setelah diposting.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Posting',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#059669',
+                cancelButtonColor: '#6b7280',
+                reverseButtons: true
+            });
+
+            if (result.isConfirmed) {
+                Swal.fire({
+                    title: 'Memposting...',
+                    text: 'Sedang mencatat belanja ke BKU',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+                form.submit();
+            }
+
+            return false;
+        }
+
         function confirmDelete(id) {
         Swal.fire({
             title: 'Hapus Transaksi?',
