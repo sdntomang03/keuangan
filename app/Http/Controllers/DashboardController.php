@@ -63,8 +63,12 @@ class DashboardController extends Controller
         // 2. INISIALISASI DASAR KEUANGAN (Hanya dieksekusi jika punya permission)
         // =========================================================================
         $anggaran = $request->anggaran_data; // Data dari Middleware
-        $tw = $request->get('tw', 'tahun'); // Ambil filter Triwulan dari request
         $setting = Sekolah::where('id', $sekolahId)->first();
+        $triwulanAktif = (int) ($setting->triwulan_aktif ?? 0);
+        $twRequest = (string) $request->get('tw', '');
+        $tw = in_array($twRequest, ['1', '2', '3', '4', 'tahun'], true)
+            ? $twRequest
+            : ($triwulanAktif >= 1 && $triwulanAktif <= 4 ? (string) $triwulanAktif : 'tahun');
 
         // CEK APAKAH ANGGARAN ADA
         if (! $anggaran) {
@@ -80,7 +84,7 @@ class DashboardController extends Controller
             // Kembalikan view utama
             return view('dashboard', compact(
                 'setting', 'stats', 'anggaran', 'dataRkas', 'tw', 'persenPpn',
-                'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru'
+                'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru', 'triwulanAktif'
             ));
         }
 
@@ -149,7 +153,7 @@ class DashboardController extends Controller
         // Final Return menggabungkan data Keuangan dan Ekskul (Untuk Admin/Kepsek)
         return view('dashboard', compact(
             'setting', 'stats', 'anggaran', 'dataRkas', 'tw', 'persenPpn',
-            'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru'
+            'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru', 'triwulanAktif'
         ));
     }
 

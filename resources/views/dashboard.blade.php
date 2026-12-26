@@ -1,5 +1,4 @@
 <x-app-layout>
-    @can('kelola-sekolah')
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
             {{ __('Dashboard Keuangan') }}
@@ -52,10 +51,18 @@
                 <div
                     class="relative p-8 md:p-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                     <div class="space-y-2">
-                        <p class="text-blue-100 text-sm font-medium tracking-wide uppercase">Tahun Anggaran Aktif: <span
-                                class="font-bold text-white">{{ $anggaran->tahun ?? '-' }} {{
-                                isset($anggaran->singkatan) ? '(' . strtoupper($anggaran->singkatan) . ')' : ''
-                                }}</span></p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-blue-50">
+                                Sumber Dana: {{ strtoupper($anggaran->singkatan ?? '-') }}
+                            </span>
+                            <span class="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-blue-50">
+                                Tahun Anggaran: {{ $anggaran->tahun ?? '-' }}
+                            </span>
+                            <span class="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-white">
+                                Triwulan Aktif:
+                                {{ ($triwulanAktif ?? 0) >= 1 && ($triwulanAktif ?? 0) <= 4 ? 'TW '.$triwulanAktif : 'Semua / Tahunan' }}
+                            </span>
+                        </div>
                         <h3 class="text-3xl md:text-4xl font-extrabold tracking-tight">
                             {{ $setting->nama_sekolah ?? 'Nama Sekolah Belum Diatur' }}
                         </h3>
@@ -438,5 +445,4 @@
             });
         });
     </script>
-    @endcan
 </x-app-layout>
