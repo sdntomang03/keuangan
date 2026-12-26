@@ -79,10 +79,10 @@ class CatatanController extends Controller
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('catatan', 'like', '%'.$search.'%')
-                        ->orWhere('judul', 'like', '%'.$search.'%')
+                    ->orWhere('judul', 'like', '%'.$search.'%')
                     ->orWhere('tw', 'like', '%'.$search.'%')
                     ->orWhereHas('anggaran', function ($anggaranQuery) use ($search) {
-                        $anggaranQuery->where('nama_anggaran', 'like', '%'.$search.'%')
+                        $anggaranQuery->where('singkatan', 'like', '%'.$search.'%')
                             ->orWhere('tahun', 'like', '%'.$search.'%');
                     });
             });
@@ -102,7 +102,7 @@ class CatatanController extends Controller
         if ($orderName === 'anggaran') {
             $query->join('anggarans', 'anggarans.id', '=', 'catatans.anggaran_id')
                 ->orderBy('anggarans.tahun', $orderDirection)
-                ->orderBy('anggarans.nama_anggaran', $orderDirection)
+                ->orderBy('anggarans.singkatan', $orderDirection)
                 ->select('catatans.*');
         } elseif ($orderName === 'lampiran') {
             $query->orderBy('catatans.created_at', $orderDirection);
@@ -182,7 +182,7 @@ class CatatanController extends Controller
             return [
                 'tw' => '<span class="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">TW '.$catatan->tw.'</span>',
                 'judul' => '<p class="font-bold text-gray-900">'.e($catatan->judul).'</p>',
-                'anggaran' => '<span class="text-xs font-semibold text-indigo-700">'.e($catatan->anggaran?->nama_anggaran).' &middot; '.e($catatan->anggaran?->tahun).'</span>',
+                'anggaran' => '<span class="text-xs font-semibold text-indigo-700">'.e($catatan->anggaran?->singkatan).' &middot; '.e($catatan->anggaran?->tahun).'</span>',
                 'catatan' => '<p class="whitespace-pre-line break-words text-sm text-gray-700">'.e($catatan->catatan).'</p>',
                 'lampiran' => $lampiranHtml,
                 'status' => $statusHtml,
