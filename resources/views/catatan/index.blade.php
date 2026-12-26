@@ -183,6 +183,7 @@
                     </div>
 
                     <link href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" rel="stylesheet">
+                    <link href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.dataTables.min.css" rel="stylesheet">
                     <style>
                         #catatan-table_wrapper {
                             font-size: .875rem;
@@ -945,6 +946,7 @@
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             @if($errors->any())
@@ -958,6 +960,7 @@
             const table = jQuery('#catatan-table').DataTable({
                 processing: true,
                 serverSide: true,
+                responsive: true,
                 ajax: {
                     url: "{{ route('catatan.data') }}",
                     data: function (params) {
@@ -992,14 +995,14 @@
                 lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
                 order: [[6, 'desc']],
                 columns: [
-                    { data: 'tw', orderable: true, searchable: false, className: 'col-tw col-nowrap' },
-                    { data: 'judul', orderable: true, searchable: true, className: 'col-judul' },
-                    { data: 'anggaran', orderable: true, searchable: true },
-                    { data: 'catatan', orderable: true, searchable: true, className: 'col-catatan' },
-                    { data: 'lampiran', orderable: false, searchable: false },
-                    { data: 'status', orderable: true, searchable: false, className: 'col-status col-nowrap' },
-                    { data: 'created_at', orderable: true, searchable: false, className: 'col-nowrap' },
-                    { data: 'action', orderable: false, searchable: false, className: 'col-action col-nowrap' }
+                    { data: 'tw', orderable: true, searchable: false, className: 'col-tw col-nowrap', responsivePriority: 3 },
+                    { data: 'judul', orderable: true, searchable: true, className: 'col-judul', responsivePriority: 1 },
+                    { data: 'anggaran', orderable: true, searchable: true, responsivePriority: 4 },
+                    { data: 'catatan', orderable: true, searchable: true, className: 'col-catatan', responsivePriority: 2 },
+                    { data: 'lampiran', orderable: false, searchable: false, responsivePriority: 7 },
+                    { data: 'status', orderable: true, searchable: false, className: 'col-status col-nowrap', responsivePriority: 5 },
+                    { data: 'created_at', orderable: true, searchable: false, className: 'col-nowrap', responsivePriority: 6 },
+                    { data: 'action', orderable: false, searchable: false, className: 'col-action col-nowrap', responsivePriority: 1 }
                 ],
                 language: {
                     url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json',
