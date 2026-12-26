@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Anggaran;
 use App\Models\Belanja;
 use App\Models\Bku;
+use App\Models\Akb;
+use App\Models\AkbRinci;
 use App\Models\Korek;
 use App\Models\Rekanan;
 use App\Models\Rkas;
@@ -69,6 +71,22 @@ class DashboardActivePeriodTest extends TestCase
             'totalharga' => 200000,
             'anggaran_id' => $anggaran->id,
         ]);
+        $akb = Akb::create([
+            'idblrinci' => 'RKAS-BARANG-UJI',
+            'totalrincian' => 120000,
+            'totalakb' => 120000,
+            'anggaran_id' => $anggaran->id,
+        ]);
+        foreach ([7, 8, 9] as $bulan) {
+            AkbRinci::create([
+                'akb_id' => $akb->id,
+                'idblrinci' => 'RKAS-BARANG-UJI',
+                'bulan' => $bulan,
+                'nominal' => 40000,
+                'volume' => 1,
+                'anggaran_id' => $anggaran->id,
+            ]);
+        }
         Belanja::create([
             'user_id' => $bendahara->id,
             'rekanan_id' => $rekanan->id,
@@ -149,6 +167,7 @@ class DashboardActivePeriodTest extends TestCase
             ->assertSee('Realisasi per kegiatan')
             ->assertSee('Realisasi per kode rekening')
             ->assertSee('BARANG')
+            ->assertSee('data-target="120000"', false)
             ->assertSee('label: \'Anggaran\'', false)
             ->assertSee('Saldo BKU')
             ->assertSee('data-target="350000"', false)
@@ -169,5 +188,10 @@ class DashboardActivePeriodTest extends TestCase
             ->assertSee('Dokumentasi')
             ->assertSee('Kebijakan Privasi')
             ->assertDontSee('Anggaran BOP');
+
+        $this->get(route('dashboard', ['tw' => 'tahun']))
+            ->assertOk()
+            ->assertSee('Tahunan (semua)')
+            ->assertSee('data-target="200000"', false);
     }
 }

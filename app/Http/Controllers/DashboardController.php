@@ -154,9 +154,23 @@ class DashboardController extends Controller
         $realisasiAktif = (float) $belanjaAktif->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn);
         $pajakAktif = (float) $belanjaAktif->sum(fn ($belanja) => (float) $belanja->ppn + (float) $belanja->pph);
 
+        if ($tw === 'tahun') {
+            $paguAktif = (float) \App\Models\Rkas::where('anggaran_id', $anggaran->id)->sum('totalharga');
+        } else {
+            $paguAktif = (float) \App\Models\Rkas::withSum([
+                'akbrincis as pagu_periode' => function ($query) use ($anggaran, $bulanArray) {
+                    $query->where('anggaran_id', $anggaran->id)
+                        ->when($bulanArray, fn ($q) => $q->whereIn('bulan', $bulanArray));
+                },
+            ], 'nominal')
+                ->where('anggaran_id', $anggaran->id)
+                ->get()
+                ->sum('pagu_periode');
+        }
+
         $stats['active'] = [
             'komponen' => \App\Models\Rkas::where('anggaran_id', $anggaran->id)->count(),
-            'pagu' => (float) \App\Models\Rkas::where('anggaran_id', $anggaran->id)->sum('totalharga'),
+            'pagu' => $paguAktif,
             'realisasi' => $realisasiAktif,
             'pajak' => $pajakAktif,
         ];
