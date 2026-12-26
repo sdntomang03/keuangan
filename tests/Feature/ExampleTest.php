@@ -16,4 +16,15 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(200);
     }
+
+    public function test_privacy_policy_page_is_public_and_linked_from_welcome(): void
+    {
+        $this->get(route('privacy'))
+            ->assertOk()
+            ->assertSee('Kebijakan Privasi');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee(route('privacy'), false);
+    }
 }

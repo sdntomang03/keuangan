@@ -43,6 +43,10 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/kebijakan-privasi', function () {
+    return view('privacy');
+})->name('privacy');
+
 // =========================================================================
 // ZONA 2: SEMUA USER YANG LOGIN
 // =========================================================================
