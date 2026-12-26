@@ -52,10 +52,10 @@
         </div>
         @endif
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div class="grid grid-cols-1 gap-6 items-start">
 
             {{-- Form Tambah Catatan --}}
-            <div class="lg:col-span-1">
+            <div class="hidden">
                 <div class="bg-white rounded-xl shadow-md border-t-4 border-blue-600 p-6">
                     <h4 class="font-bold text-gray-800 mb-4 flex items-center">
                         <i class="fa fa-plus-circle text-blue-600 mr-2"></i> Tambah Catatan
@@ -130,12 +130,18 @@
             </div>
 
             {{-- Daftar Catatan --}}
-            <div class="lg:col-span-2">
+            <div>
                 <div class="bg-white rounded-xl shadow-md border-t-4 border-blue-600 overflow-hidden">
 
                     <div
                         class="p-6 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                         <h4 class="font-bold text-gray-800">Daftar Catatan</h4>
+
+                        <button type="button" onclick="openCatatanCreateModal()"
+                            class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
+                            <i class="fa fa-plus"></i>
+                            Tambah Catatan
+                        </button>
 
                         {{-- Filter tahun dan triwulan catatan --}}
                         <form method="GET" class="flex flex-wrap items-center gap-2">
@@ -169,6 +175,7 @@
                             <thead>
                                 <tr>
                                     <th>TW</th>
+                                    <th>Judul</th>
                                     <th>Tahun Anggaran</th>
                                     <th>Catatan</th>
                                     <th>Lampiran</th>
@@ -201,6 +208,11 @@
                                     </select>
                                 </div>
                                 <div>
+                                    <label for="catatan-edit-judul" class="mb-1 block text-sm font-semibold text-gray-700">Judul catatan</label>
+                                    <input id="catatan-edit-judul" type="text" name="judul" required maxlength="255"
+                                        class="block w-full rounded-lg border-gray-300 text-sm">
+                                </div>
+                                <div>
                                     <label class="mb-1 block text-sm font-semibold text-gray-700">Isi catatan</label>
                                     <textarea id="catatan-edit-text" name="catatan" rows="4" required
                                         class="block w-full rounded-lg border-gray-300 text-sm"></textarea>
@@ -219,6 +231,67 @@
                                         class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Batal</button>
                                     <button type="submit"
                                         class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Simpan Perubahan</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div id="catatan-create-modal" x-cloak class="fixed inset-0 z-50 hidden items-center justify-center px-4 py-8">
+                        <div class="fixed inset-0 bg-gray-900/60" onclick="closeCatatanCreateModal()"></div>
+                        <div class="relative z-10 w-full max-w-2xl rounded-xl bg-white shadow-2xl">
+                            <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+                                <div>
+                                    <p class="text-xs font-bold uppercase tracking-wider text-blue-600">Catatan Baru</p>
+                                    <h3 class="text-lg font-bold text-gray-900">Tambah Catatan &amp; Tindak Lanjut</h3>
+                                </div>
+                                <button type="button" onclick="closeCatatanCreateModal()" class="rounded-lg px-2 py-1 text-gray-500 hover:bg-gray-100">✕</button>
+                            </div>
+                            <form action="{{ route('catatan.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5 p-6">
+                                @csrf
+                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <label for="create-catatan-anggaran" class="mb-1 block text-sm font-semibold text-gray-700">Tahun anggaran</label>
+                                        <select id="create-catatan-anggaran" name="anggaran_id" required
+                                            class="block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                            @foreach ($anggarans as $pilihanAnggaran)
+                                            <option value="{{ $pilihanAnggaran->id }}" {{ (string) old('anggaran_id', $anggaran?->id) === (string) $pilihanAnggaran->id ? 'selected' : '' }}>
+                                                {{ $pilihanAnggaran->nama_anggaran }} · {{ $pilihanAnggaran->tahun }}
+                                            </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="create-catatan-judul" class="mb-1 block text-sm font-semibold text-gray-700">Judul catatan</label>
+                                        <input id="create-catatan-judul" type="text" name="judul" required maxlength="255"
+                                            value="{{ old('judul') }}" placeholder="Contoh: Kendala pencairan dana"
+                                            class="block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="create-catatan-text" class="mb-1 block text-sm font-semibold text-gray-700">Isi catatan</label>
+                                    <textarea id="create-catatan-text" name="catatan" rows="5" required
+                                        placeholder="Tuliskan catatan, kendala, atau tindak lanjut..."
+                                        class="block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old('catatan') }}</textarea>
+                                </div>
+                                <label class="flex items-center gap-2 rounded-lg border border-gray-200 p-3 text-sm text-gray-700">
+                                    <input type="checkbox" name="is_tl" value="1" class="rounded border-gray-300 text-blue-600"
+                                        {{ old('is_tl') ? 'checked' : '' }}>
+                                    Tandai sebagai Tindak Lanjut (TL)
+                                </label>
+                                <div>
+                                    <label class="mb-1 block text-sm font-semibold text-gray-700">Lampiran</label>
+                                    <input type="file" name="files[]" multiple accept="image/png,image/jpeg,image/webp,application/pdf"
+                                        class="block w-full rounded-lg border-gray-300 text-sm text-gray-600">
+                                    <p class="mt-1 text-xs text-gray-500">PDF atau gambar JPG, PNG, WEBP; maksimal 5 MB per berkas.</p>
+                                </div>
+                                <div class="flex justify-end gap-3 border-t pt-4">
+                                    <button type="button" onclick="closeCatatanCreateModal()"
+                                        class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Batal</button>
+                                    <button type="submit" {{ $anggarans->isEmpty() ? 'disabled' : '' }}
+                                        class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                                        <i class="fa fa-save"></i>
+                                        Simpan Catatan
+                                    </button>
                                 </div>
                             </form>
                         </div>
@@ -455,6 +528,10 @@
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            @if($errors->any())
+            openCatatanCreateModal();
+            @endif
+
             if (!window.jQuery || !jQuery.fn.DataTable) {
                 return;
             }
@@ -471,9 +548,10 @@
                 },
                 pageLength: 25,
                 lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
-                order: [[5, 'desc']],
+                order: [[6, 'desc']],
                 columns: [
                     { data: 'tw', orderable: true, searchable: false },
+                    { data: 'judul', orderable: true, searchable: true },
                     { data: 'anggaran', orderable: true, searchable: true },
                     { data: 'catatan', orderable: true, searchable: true },
                     { data: 'lampiran', orderable: false, searchable: false },
@@ -498,6 +576,7 @@
 
             form.action = "{{ url('/catatan') }}/" + data.id;
             document.getElementById('catatan-edit-anggaran').value = data.anggaran_id;
+            document.getElementById('catatan-edit-judul').value = data.judul || '';
             document.getElementById('catatan-edit-text').value = data.catatan;
             document.getElementById('catatan-edit-tl').checked = !!data.is_tl;
 
@@ -533,6 +612,19 @@
 
         function closeCatatanEdit() {
             const modal = document.getElementById('catatan-edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openCatatanCreateModal() {
+            const modal = document.getElementById('catatan-create-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('create-catatan-judul')?.focus();
+        }
+
+        function closeCatatanCreateModal() {
+            const modal = document.getElementById('catatan-create-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }

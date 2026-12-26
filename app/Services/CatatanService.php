@@ -20,6 +20,7 @@ class CatatanService
                 $catatan = Catatan::create([
                     'anggaran_id' => $anggaran->id,
                     'tw' => $twAktif,
+                    'judul' => $data['judul'],
                     'catatan' => $data['catatan'],
                     'is_tl' => $data['is_tl'] ?? false,
                     'user_id' => auth()->id(),
@@ -46,6 +47,7 @@ class CatatanService
             DB::transaction(function () use ($catatan, $data, $anggaran, $paths) {
                 $catatan->update([
                     'anggaran_id' => $anggaran->id,
+                    'judul' => $data['judul'],
                     'catatan' => $data['catatan'],
                     'is_tl' => $data['is_tl'] ?? false,
                 ]);

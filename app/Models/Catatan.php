@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Catatan extends Model
 {
-    protected $fillable = ['anggaran_id', 'tw', 'catatan', 'file_path', 'is_tl', 'user_id'];
+    protected $fillable = ['anggaran_id', 'tw', 'judul', 'catatan', 'file_path', 'is_tl', 'user_id'];
 
     public function anggaran()
     {

@@ -17,6 +17,7 @@ class CatatanRequest extends FormRequest
         $schoolId = $this->user()?->sekolah_id;
 
         return [
+            'judul' => 'required|string|max:255',
             'catatan' => 'required|string',
             'is_tl' => 'nullable|boolean',
             'anggaran_id' => [

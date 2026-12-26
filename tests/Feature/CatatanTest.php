@@ -60,6 +60,7 @@ class CatatanTest extends TestCase
 
         $this->post(route('catatan.store'), [
             'anggaran_id' => $activeBudget->id,
+            'judul' => 'Judul aktif',
             'catatan' => 'Catatan tahun aktif',
             'files' => [
                 UploadedFile::fake()->create('bukti.pdf', 30, 'application/pdf'),
@@ -69,6 +70,7 @@ class CatatanTest extends TestCase
 
         $this->post(route('catatan.store'), [
             'anggaran_id' => $previousBudget->id,
+            'judul' => 'Judul sebelumnya',
             'catatan' => 'Catatan tahun sebelumnya',
         ])->assertRedirect();
 
@@ -108,6 +110,7 @@ class CatatanTest extends TestCase
 
         $this->patch(route('catatan.update', $catatan), [
             'anggaran_id' => $previousBudget->id,
+            'judul' => 'Judul diperbarui',
             'catatan' => 'Isi diperbarui',
             'is_tl' => 1,
             'files' => [UploadedFile::fake()->create('tambahan.pdf', 10, 'application/pdf')],

@@ -79,6 +79,7 @@ class CatatanController extends Controller
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('catatan', 'like', '%'.$search.'%')
+                        ->orWhere('judul', 'like', '%'.$search.'%')
                     ->orWhere('tw', 'like', '%'.$search.'%')
                     ->orWhereHas('anggaran', function ($anggaranQuery) use ($search) {
                         $anggaranQuery->where('nama_anggaran', 'like', '%'.$search.'%')
@@ -92,7 +93,7 @@ class CatatanController extends Controller
         $length = (int) $request->input('length', 25);
         $length = $length === -1 ? 100000 : max(min($length, 100), 1);
 
-        $columns = ['tw', 'anggaran', 'catatan', 'lampiran', 'status', 'created_at'];
+        $columns = ['tw', 'judul', 'anggaran', 'catatan', 'lampiran', 'status', 'created_at'];
         $order = $request->input('order.0', []);
         $orderColumn = (int) ($order['column'] ?? 5);
         $orderDirection = strtolower((string) ($order['dir'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
@@ -106,7 +107,7 @@ class CatatanController extends Controller
         } elseif ($orderName === 'lampiran') {
             $query->orderBy('catatans.created_at', $orderDirection);
         } else {
-            $allowed = ['tw', 'catatan', 'status', 'created_at'];
+            $allowed = ['tw', 'judul', 'catatan', 'status', 'created_at'];
             $orderColumnName = in_array($orderName, $allowed, true) ? 'catatans.'.$orderName : 'catatans.created_at';
             if ($orderName === 'status') {
                 $orderColumnName = 'catatans.is_tl';
@@ -147,6 +148,7 @@ class CatatanController extends Controller
                 'id' => $catatan->id,
                 'anggaran_id' => $catatan->anggaran_id,
                 'tw' => $catatan->tw,
+                'judul' => $catatan->judul,
                 'catatan' => $catatan->catatan,
                 'is_tl' => (bool) $catatan->is_tl,
                 'lampirans' => $lampirans,
@@ -169,6 +171,7 @@ class CatatanController extends Controller
 
             return [
                 'tw' => '<span class="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">TW '.$catatan->tw.'</span>',
+                'judul' => '<p class="font-bold text-gray-900">'.e($catatan->judul).'</p>',
                 'anggaran' => '<span class="text-xs font-semibold text-indigo-700">'.e($catatan->anggaran?->nama_anggaran).' &middot; '.e($catatan->anggaran?->tahun).'</span>',
                 'catatan' => '<p class="whitespace-pre-line break-words text-sm text-gray-700">'.e($catatan->catatan).'</p>',
                 'lampiran' => $lampiranHtml,
