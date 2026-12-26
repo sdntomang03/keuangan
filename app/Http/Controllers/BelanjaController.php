@@ -185,14 +185,21 @@ class BelanjaController extends Controller
             return response()->json([]);
         }
 
+        $tw = (int) filter_var($sekolah->triwulan_aktif, FILTER_SANITIZE_NUMBER_INT);
+        $bulanRange = $this->getBulanDariTw($tw);
+
         $data = DB::table('rkas')
-            ->where('anggaran_id', $anggaran->id)
-            ->where('idbl', $request->idbl)
-            ->where('kodeakun', $request->koderekening) // Ini mencocokkan nilai ID
-            ->whereNotNull('keterangan')
-            ->where('keterangan', '!=', '')
-            ->where('keterangan', '!=', '-')
-            ->select('keterangan')
+            ->join('akb_rincis', 'rkas.idblrinci', '=', 'akb_rincis.idblrinci')
+            ->where('rkas.anggaran_id', $anggaran->id)
+            ->where('akb_rincis.anggaran_id', $anggaran->id)
+            ->where('rkas.idbl', $request->idbl)
+            ->where('rkas.kodeakun', $request->koderekening)
+            ->whereIn('akb_rincis.bulan', $bulanRange)
+            ->where('akb_rincis.nominal', '>', 0)
+            ->whereNotNull('rkas.keterangan')
+            ->where('rkas.keterangan', '!=', '')
+            ->where('rkas.keterangan', '!=', '-')
+            ->select('rkas.keterangan')
             ->distinct()
             ->orderBy('keterangan', 'asc')
             ->get();
