@@ -170,6 +170,20 @@
                     </div>
 
                     <link href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" rel="stylesheet">
+                    <style>
+                        #catatan-table_wrapper .dataTables_length select {
+                            width: 7.25rem !important;
+                            min-width: 7.25rem !important;
+                            padding-right: 2.25rem;
+                        }
+
+                        #catatan-table_wrapper .dataTables_length label,
+                        #catatan-table_wrapper .dataTables_filter label {
+                            display: inline-flex;
+                            align-items: center;
+                            gap: 0.5rem;
+                        }
+                    </style>
                     <div class="p-6">
                         <table id="catatan-table" class="w-full text-sm">
                             <thead>
