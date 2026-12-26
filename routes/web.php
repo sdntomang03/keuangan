@@ -47,6 +47,10 @@ Route::get('/kebijakan-privasi', function () {
     return view('privacy');
 })->name('privacy');
 
+Route::get('/dokumentasi', function () {
+    return view('documentation');
+})->name('documentation');
+
 // =========================================================================
 // ZONA 2: SEMUA USER YANG LOGIN
 // =========================================================================

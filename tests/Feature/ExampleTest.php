@@ -27,4 +27,17 @@ class ExampleTest extends TestCase
             ->assertOk()
             ->assertSee(route('privacy'), false);
     }
+
+    public function test_documentation_page_is_public_and_linked_from_welcome(): void
+    {
+        $this->get(route('documentation'))
+            ->assertOk()
+            ->assertSee('Dokumentasi Fitur SI-KEUANGAN')
+            ->assertSee('Input Belanja & Talangan')
+            ->assertSee('Tutup Buku');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('/dokumentasi', false);
+    }
 }

@@ -12,7 +12,13 @@ $ikon = [
 'aman' => 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zm-3 9l2 2 4-4',
 ];
 
-$nav = ['#beranda' => 'Beranda', '#fitur' => 'Fitur', '#mulai' => 'Mulai', '#kontak' => 'Kontak'];
+$nav = [
+    '#beranda' => 'Beranda',
+    '#fitur' => 'Fitur',
+    '/dokumentasi' => 'Dokumentasi',
+    '#mulai' => 'Mulai',
+    '#kontak' => 'Kontak',
+];
 
 $btn = 'inline-flex items-center justify-center rounded-xl px-4 sm:px-5 lg:px-6 py-3 text-sm font-semibold transition
 duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2
