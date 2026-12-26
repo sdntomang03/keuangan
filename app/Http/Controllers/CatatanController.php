@@ -179,11 +179,15 @@ class CatatanController extends Controller
                 .'<button type="submit" class="rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">Hapus</button>'
                 .'</form></div>';
 
+            $catatanPreview = mb_strlen($catatan->catatan) > 100
+                ? mb_substr($catatan->catatan, 0, 100).'...'
+                : $catatan->catatan;
+
             return [
                 'tw' => '<span class="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">TW '.$catatan->tw.'</span>',
                 'judul' => '<p class="font-bold text-gray-900">'.e($catatan->judul).'</p>',
                 'anggaran' => '<span class="text-xs font-semibold text-indigo-700">'.e(mb_strtoupper($catatan->anggaran?->singkatan ?? '')).' &middot; '.e($catatan->anggaran?->tahun).'</span>',
-                'catatan' => '<p class="whitespace-pre-line break-words text-sm text-gray-700">'.e($catatan->catatan).'</p>',
+                'catatan' => '<p class="whitespace-pre-line break-words text-sm text-gray-700">'.e($catatanPreview).'</p>',
                 'lampiran' => $lampiranHtml,
                 'status' => $statusHtml,
                 'created_at' => optional($catatan->created_at)->translatedFormat('d M Y, H:i'),

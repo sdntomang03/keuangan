@@ -19,12 +19,13 @@ class CatatanTest extends TestCase
     {
         [$user, , $activeBudget, ] = $this->createSchoolWithBudgets();
         $this->actingAs($user);
+        $longText = str_repeat('A', 101);
 
         Catatan::create([
             'anggaran_id' => $activeBudget->id,
             'user_id' => $user->id,
             'tw' => 1,
-            'catatan' => 'Catatan TW satu',
+            'catatan' => $longText,
             'is_tl' => false,
         ]);
         Catatan::create([
@@ -49,7 +50,7 @@ class CatatanTest extends TestCase
                 'recordsTotal' => 2,
                 'recordsFiltered' => 1,
             ])
-            ->assertJsonFragment(['catatan' => '<p class="whitespace-pre-line break-words text-sm text-gray-700">Catatan TW satu</p>']);
+            ->assertJsonFragment(['catatan' => '<p class="whitespace-pre-line break-words text-sm text-gray-700">'.str_repeat('A', 100).'...</p>']);
     }
 
     public function test_notes_can_be_created_with_multiple_pdf_and_image_attachments_and_listed_across_years(): void
