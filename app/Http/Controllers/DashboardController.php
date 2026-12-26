@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Anggaran;
 use App\Models\Ekskul;
+use App\Models\Belanja;
 use App\Models\LaporanEkskul;
 use App\Models\LaporanEkskulFoto;
 use App\Models\Sekolah;
@@ -123,6 +124,21 @@ class DashboardController extends Controller
             '4' => [10, 11, 12],
             default => null,
         };
+
+        $belanjaAktifQuery = Belanja::where('anggaran_id', $anggaran->id)
+            ->where('status', Belanja::STATUS_POSTED)
+            ->when(in_array($tw, ['1', '2', '3', '4'], true), fn ($query) => $query->where('tw', (int) $tw));
+
+        $belanjaAktif = $belanjaAktifQuery->get(['subtotal', 'ppn', 'pph']);
+        $realisasiAktif = (float) $belanjaAktif->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn);
+        $pajakAktif = (float) $belanjaAktif->sum(fn ($belanja) => (float) $belanja->ppn + (float) $belanja->pph);
+
+        $stats['active'] = [
+            'komponen' => \App\Models\Rkas::where('anggaran_id', $anggaran->id)->count(),
+            'pagu' => (float) \App\Models\Rkas::where('anggaran_id', $anggaran->id)->sum('totalharga'),
+            'realisasi' => $realisasiAktif,
+            'pajak' => $pajakAktif,
+        ];
 
         $persenPpn = \App\Models\DasarPajak::where('nama_pajak', 'PPN')->value('persen') ?? 11;
         $multiplier = 1 + ($persenPpn / 100);

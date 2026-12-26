@@ -126,7 +126,7 @@
             </div>
 
             {{-- 2. KARTU STATISTIK (Animasi Masuk dengan Delay + Counter Up) --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1">
                 <div
                     class="animate-enter delay-100 bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
                     <div
@@ -140,10 +140,10 @@
                     <div class="flex justify-between items-start mb-6 relative z-10">
                         <div>
                             <p class="text-sm font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-                                Anggaran BOS</p>
+                                Anggaran Aktif</p>
                             {{-- Alpine.js Counter Animation untuk Jumlah Komponen --}}
                             <h3 class="text-4xl font-black text-gray-800 dark:text-white mt-2"
-                                x-data="{ current: 0, target: {{ $stats['total_bos'] ?? 0 }} }"
+                                x-data="{ current: 0, target: {{ $stats['active']['komponen'] ?? 0 }} }"
                                 x-init="setTimeout(() => { const duration = 1000; const step = target / (duration / 16); let handle = setInterval(() => { current += step; if (current >= target) { current = target; clearInterval(handle); } }, 16); }, 200)">
                                 <span x-text="Math.round(current)">0</span>
                                 <span class="text-base font-medium text-gray-400">Komponen</span>
@@ -151,81 +151,29 @@
                         </div>
                         <div
                             class="px-3 py-1.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg text-xs font-bold uppercase tracking-widest shadow-sm border border-blue-100 dark:border-blue-800">
-                            BOS</div>
-                    </div>
-                    <div class="space-y-3 bg-gray-50 dark:bg-gray-700/30 rounded-2xl p-4 relative z-10">
-                        {{-- Counter Animation untuk Rupiah --}}
-                        <div class="flex justify-between items-center">
-                            <span class="text-sm text-gray-500 dark:text-gray-400">Total Pagu</span>
-                            <span class="text-base font-bold text-gray-800 dark:text-gray-200 counter-currency"
-                                data-target="{{ $stats['harga_bos'] ?? 0 }}">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-sm text-gray-500 dark:text-gray-400">Total Pajak</span>
-                            <span class="text-base font-bold text-rose-500 dark:text-rose-400 counter-currency"
-                                data-target="{{ $stats['pajak_bos'] ?? 0 }}">Rp 0</span>
+                            {{ strtoupper($anggaran->singkatan ?? '-') }}
                         </div>
                     </div>
-                    <div class="mt-5 relative z-10">
-                        <a href="#"
-                            class="inline-flex items-center text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 group-hover:translate-x-2 transition-transform duration-300">
-                            Lihat Rincian <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-                                <path d="M9 5l7 7-7 7" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round" />
-                            </svg>
-                        </a>
-                    </div>
-                </div>
-
-                <div
-                    class="animate-enter delay-200 bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
-                    <div
-                        class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity duration-500 group-hover:scale-110 transform origin-top-right">
-                        <svg class="w-24 h-24 text-orange-600" fill="currentColor" viewBox="0 0 20 20">
-                            <path
-                                d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z">
-                            </path>
-                        </svg>
-                    </div>
-                    <div class="flex justify-between items-start mb-6 relative z-10">
-                        <div>
-                            <p class="text-sm font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-                                Anggaran BOP</p>
-                            {{-- Alpine.js Counter Animation untuk Jumlah Komponen --}}
-                            <h3 class="text-4xl font-black text-gray-800 dark:text-white mt-2"
-                                x-data="{ current: 0, target: {{ $stats['total_bop'] ?? 0 }} }"
-                                x-init="setTimeout(() => { const duration = 1000; const step = target / (duration / 16); let handle = setInterval(() => { current += step; if (current >= target) { current = target; clearInterval(handle); } }, 16); }, 300)">
-                                <span x-text="Math.round(current)">0</span>
-                                <span class="text-base font-medium text-gray-400">Komponen</span>
-                            </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-gray-50 dark:bg-gray-700/30 rounded-2xl p-4 relative z-10">
+                        <div class="rounded-xl bg-white/80 dark:bg-gray-800/60 p-4">
+                            <span class="block text-sm text-gray-500 dark:text-gray-400">Total Pagu</span>
+                            <span class="mt-1 block text-lg font-bold text-gray-800 dark:text-gray-200 counter-currency"
+                                data-target="{{ $stats['active']['pagu'] ?? 0 }}">Rp 0</span>
                         </div>
-                        <div
-                            class="px-3 py-1.5 bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 rounded-lg text-xs font-bold uppercase tracking-widest shadow-sm border border-orange-100 dark:border-orange-800">
-                            BOP</div>
-                    </div>
-                    <div class="space-y-3 bg-gray-50 dark:bg-gray-700/30 rounded-2xl p-4 relative z-10">
-                        {{-- Counter Animation untuk Rupiah --}}
-                        <div class="flex justify-between items-center">
-                            <span class="text-sm text-gray-500 dark:text-gray-400">Total Pagu</span>
-                            <span class="text-base font-bold text-gray-800 dark:text-gray-200 counter-currency"
-                                data-target="{{ $stats['harga_bop'] ?? 0 }}">Rp 0</span>
+                        <div class="rounded-xl bg-white/80 dark:bg-gray-800/60 p-4">
+                            <span class="block text-sm text-gray-500 dark:text-gray-400">Realisasi Belanja
+                                {{ ($triwulanAktif ?? 0) >= 1 && ($triwulanAktif ?? 0) <= 4 ? 'TW '.$triwulanAktif : '' }}
+                            </span>
+                            <span class="mt-1 block text-lg font-bold text-emerald-600 dark:text-emerald-400 counter-currency"
+                                data-target="{{ $stats['active']['realisasi'] ?? 0 }}">Rp 0</span>
                         </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-sm text-gray-500 dark:text-gray-400">Total Pajak</span>
-                            <span class="text-base font-bold text-rose-500 dark:text-rose-400 counter-currency"
-                                data-target="{{ $stats['pajak_bop'] ?? 0 }}">Rp 0</span>
+                        <div class="rounded-xl bg-white/80 dark:bg-gray-800/60 p-4">
+                            <span class="block text-sm text-gray-500 dark:text-gray-400">Pajak
+                                {{ ($triwulanAktif ?? 0) >= 1 && ($triwulanAktif ?? 0) <= 4 ? 'TW '.$triwulanAktif : '' }}
+                            </span>
+                            <span class="mt-1 block text-lg font-bold text-rose-500 dark:text-rose-400 counter-currency"
+                                data-target="{{ $stats['active']['pajak'] ?? 0 }}">Rp 0</span>
                         </div>
-                    </div>
-                    <div class="mt-5 relative z-10">
-                        <a href="#"
-                            class="inline-flex items-center text-sm font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-800 dark:hover:text-orange-300 group-hover:translate-x-2 transition-transform duration-300">
-                            Lihat Rincian <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-                                <path d="M9 5l7 7-7 7" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round" />
-                            </svg>
-                        </a>
                     </div>
                 </div>
             </div>
