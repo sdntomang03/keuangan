@@ -22,6 +22,81 @@ class BelanjaNomorBuktiTriwulanTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_receipt_can_be_deleted_when_only_draft_belanja_exists_without_bku_row(): void
+    {
+        $owner = User::factory()->create();
+        $sekolah = Sekolah::create([
+            'user_id' => $owner->id,
+            'nama_sekolah' => 'SDN Penerimaan Draft',
+            'nama_kepala_sekolah' => 'Kepala Sekolah',
+            'nip_kepala_sekolah' => '123',
+            'nama_bendahara' => 'Bendahara',
+            'nip_bendahara' => '456',
+            'nama_pengurus_barang' => 'Pengurus Barang',
+            'nip_pengurus_barang' => '789',
+            'triwulan_aktif' => 2,
+        ]);
+        $user = User::factory()->create(['sekolah_id' => $sekolah->id]);
+        $user->givePermissionTo(Permission::findOrCreate('kelola-anggaran', 'web'));
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS',
+            'nama_anggaran' => 'BOS Reguler',
+            'is_aktif' => true,
+            'sekolah_id' => $sekolah->id,
+        ]);
+        $rekanan = Rekanan::create([
+            'sekolah_id' => $sekolah->id,
+            'nama_rekanan' => 'Toko Draft',
+        ]);
+        $korek = Korek::create([
+            'kode' => '5.1.02.06',
+            'singkat' => 'BARANG',
+        ]);
+        Belanja::create([
+            'user_id' => $user->id,
+            'rekanan_id' => $rekanan->id,
+            'tanggal' => '2026-12-26',
+            'no_bukti' => 'BUKTI-DRAFT',
+            'uraian' => 'Belanja belum posted',
+            'subtotal' => 100000,
+            'ppn' => 0,
+            'pph' => 0,
+            'transfer' => 100000,
+            'kodeakun' => $korek->id,
+            'anggaran_id' => $anggaran->id,
+            'tw' => 2,
+            'status' => Belanja::STATUS_DRAFT,
+        ]);
+        $this->actingAs($user);
+        $penerimaan = Penerimaan::create([
+            'tanggal' => '2026-12-26',
+            'no_bukti' => 'TERIMA-26',
+            'uraian' => 'Penerimaan dana',
+            'nominal' => 500000,
+            'anggaran_id' => $anggaran->id,
+            'tw' => 2,
+        ]);
+        $bku = Bku::catat(
+            $penerimaan->tanggal,
+            $penerimaan->no_bukti,
+            $penerimaan->uraian,
+            $penerimaan->nominal,
+            0,
+            null,
+            null,
+            $anggaran->id,
+            $penerimaan->id,
+            2,
+        );
+
+        $this->delete(route('bku.destroy', $bku->id))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('penerimaans', ['id' => $penerimaan->id]);
+    }
+
     public function test_npd_massal_also_creates_penerimaan_and_bku_entry(): void
     {
         $owner = User::factory()->create();

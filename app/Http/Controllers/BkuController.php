@@ -115,8 +115,8 @@ class BkuController extends Controller
             return back()->with('error', 'Transaksi belanja tidak bisa dihapus langsung. Gunakan tombol "Batal Post".');
         }
 
-        // 3. Proteksi penerimaan: tidak boleh dihapus jika ada belanja
-        // pada atau sesudah tanggal penerimaan dibuat.
+        // 3. Proteksi penerimaan: cek hanya baris Belanja yang masih ada di BKU.
+        // Data draft tanpa baris BKU atau belanja yang sudah dihapus tidak menghalangi.
         if ($bku->penerimaan_id) {
             $penerimaan = Penerimaan::where('anggaran_id', $bku->anggaran_id)
                 ->find($bku->penerimaan_id);
@@ -125,11 +125,8 @@ class BkuController extends Controller
                 return back()->with('error', 'Data penerimaan dana tidak ditemukan.');
             }
 
-            $belanjaSetelahPenerimaan = Belanja::where('anggaran_id', $bku->anggaran_id)
-                ->whereIn('status', [
-                    Belanja::STATUS_DRAFT,
-                    Belanja::STATUS_POSTED,
-                ])
+            $belanjaSetelahPenerimaan = Bku::where('anggaran_id', $bku->anggaran_id)
+                ->whereNotNull('belanja_id')
                 ->whereDate('tanggal', '>=', $penerimaan->tanggal)
                 ->orderBy('tanggal')
                 ->first();
