@@ -36,8 +36,11 @@ class NpdController extends Controller
             default => []
         };
 
-        $tahun = date('Y');
-        $count = Npd::where('sekolah_id', $sekolah->id)->whereYear('tanggal', $tahun)->count() + 1;
+        $tahun = (int) $anggaran->tahun;
+        $count = Npd::where('sekolah_id', $sekolah->id)
+            ->where('anggaran_id', $anggaran->id)
+            ->whereYear('tanggal', $tahun)
+            ->count() + 1;
         $nomorNpd = sprintf('%03d/NPD/%s', $count, $tahun);
 
         // 1. Ambil semua data RKAS
@@ -108,9 +111,13 @@ class NpdController extends Controller
         $sekolah = $user->sekolah; // Ambil data sekolah dari user yang login
         $sekolahId = $user->sekolah_id;
         $triwulanAktif = $sekolah->triwulan_aktif; // Ambil triwulan aktif
-        $anggaranIdAktif = $sekolah->anggaran_id_aktif; // Pastikan kolom ini sesuai di model Sekolah
+        $anggaran = $request->anggaran_data ?? $sekolah->anggaranAktif;
+        if (! $anggaran) {
+            return back()->with('error', 'Tidak ada anggaran aktif.');
+        }
+        $anggaranIdAktif = $anggaran->id;
 
-        $tahun = date('Y', strtotime($request->tanggal));
+        $tahun = (int) $anggaran->tahun;
         $validItems = [];
 
         // 2. Kumpulkan baris item yang valid (Nominal > 0 dan Tidak Melebihi Pagu)
@@ -230,6 +237,8 @@ class NpdController extends Controller
         $user = auth()->user();
         $sekolahId = $user->sekolah_id;
         $triwulanAktif = $user->sekolah->triwulan_aktif;
+        $anggaran = $request->anggaran_data ?? $user->sekolah->anggaranAktif;
+        $anggaranId = $anggaran?->id;
 
         // Tentukan filter bulan berdasarkan triwulan
         $bulanArray = match ($triwulanAktif) {
@@ -242,6 +251,7 @@ class NpdController extends Controller
 
         // 1. AMBIL DATA DROPDOWN (Sekarang mengambil surat_id dan nomor_npd)
         $listNomorNpd = Npd::where('sekolah_id', $sekolahId)
+            ->when($anggaranId, fn ($q) => $q->where('anggaran_id', $anggaranId))
             ->where('triwulan', $triwulanAktif)
             ->whereNotNull('surat_id') // Hanya ambil data yang sudah memiliki relasi surat_id
             ->select('surat_id', 'nomor_npd')
@@ -251,6 +261,7 @@ class NpdController extends Controller
         // 2. Inisialisasi Query Dasar
         $query = Npd::with(['kegiatan', 'korek'])
             ->where('sekolah_id', $sekolahId)
+            ->when($anggaranId, fn ($q) => $q->where('anggaran_id', $anggaranId))
             ->withSum(['belanjas as realisasi_nota' => function ($q) use ($bulanArray) {
                 $q->whereIn('status', [Belanja::STATUS_DRAFT, Belanja::STATUS_POSTED])
                     ->whereIn(DB::raw('MONTH(tanggal)'), $bulanArray);
@@ -380,6 +391,8 @@ class NpdController extends Controller
         $user = auth()->user();
         $sekolah = $user->sekolah;
         $triwulanAktif = $sekolah->triwulan_aktif;
+        $anggaran = $request->anggaran_data ?? $sekolah->anggaranAktif;
+        $anggaranId = $anggaran?->id;
 
         // Filter bulan berdasarkan triwulan
         $bulanArray = match ($triwulanAktif) {
@@ -394,6 +407,7 @@ class NpdController extends Controller
         $query = \App\Models\Npd::with(['kegiatan', 'korek'])
             ->where('sekolah_id', $sekolah->id)
             ->where('triwulan', $triwulanAktif)
+            ->when($anggaranId, fn ($q) => $q->where('anggaran_id', $anggaranId))
             ->withSum(['belanjas as realisasi_nota' => function ($q) use ($bulanArray) {
                 $q->whereIn('status', [Belanja::STATUS_DRAFT, Belanja::STATUS_POSTED])
                     ->whereIn(\Illuminate\Support\Facades\DB::raw('MONTH(tanggal)'), $bulanArray);
