@@ -6,6 +6,9 @@ use App\Models\Anggaran;
 use App\Models\Ekskul;
 use App\Models\Belanja;
 use App\Models\Pajak;
+use App\Models\Surat;
+use App\Models\SpjEkskul;
+use App\Models\SpjEkskulDetail;
 use App\Models\LaporanEkskul;
 use App\Models\LaporanEkskulFoto;
 use App\Models\Sekolah;
@@ -85,6 +88,12 @@ class DashboardController extends Controller
             $totalPajakDiterima = 0;
             $totalPajakDisetor = 0;
             $rekapRekanan = collect();
+            $jumlahSurat = 0;
+            $suratPerJenis = collect();
+            $jumlahSpjEkskul = 0;
+            $jumlahPertemuanEkskul = 0;
+            $totalHonorEkskul = 0;
+            $rekapEkskul = collect();
 
             session()->now('warning', 'Silakan pilih atau import anggaran terlebih dahulu di menu Pengaturan.');
 
@@ -92,7 +101,8 @@ class DashboardController extends Controller
             return view('dashboard', compact(
                 'setting', 'stats', 'anggaran', 'dataRkas', 'tw', 'persenPpn',
                 'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru', 'triwulanAktif',
-                'jumlahInputBelanja', 'jumlahPostedBelanja', 'totalPajakDiterima', 'totalPajakDisetor', 'rekapRekanan'
+                'jumlahInputBelanja', 'jumlahPostedBelanja', 'totalPajakDiterima', 'totalPajakDisetor', 'rekapRekanan',
+                'jumlahSurat', 'suratPerJenis', 'jumlahSpjEkskul', 'jumlahPertemuanEkskul', 'totalHonorEkskul', 'rekapEkskul'
             ));
         }
 
@@ -183,6 +193,51 @@ class DashboardController extends Controller
             ->sortByDesc('total')
             ->values();
 
+        $suratRingkasQuery = Surat::where('sekolah_id', $sekolahId)
+            ->when(in_array($tw, ['1', '2', '3', '4'], true), fn ($query) => $query->where('triwulan', (int) $tw));
+
+        $jumlahSurat = (clone $suratRingkasQuery)->count();
+        $suratPerJenis = (clone $suratRingkasQuery)
+            ->get(['jenis_surat'])
+            ->groupBy('jenis_surat')
+            ->map(fn ($items, $jenis) => (object) [
+                'jenis' => $items->first()->nama_dokumen ?: ($jenis ?: 'LAINNYA'),
+                'jumlah' => $items->count(),
+            ])
+            ->sortByDesc('jumlah')
+            ->values();
+
+        $spjEkskulQuery = SpjEkskul::with(['ekskul', 'rekanan', 'belanja'])
+            ->whereHas('belanja', function ($query) use ($anggaran, $tw) {
+                $query->where('anggaran_id', $anggaran->id)
+                    ->where('status', Belanja::STATUS_POSTED)
+                    ->when(in_array($tw, ['1', '2', '3', '4'], true), fn ($q) => $q->where('tw', (int) $tw));
+            });
+
+        $daftarSpjEkskul = (clone $spjEkskulQuery)->get();
+        $jumlahSpjEkskul = $daftarSpjEkskul->count();
+        $totalHonorEkskul = (float) $daftarSpjEkskul->sum('total_honor');
+        $jumlahPertemuanEkskul = SpjEkskulDetail::whereHas('spjEkskul', function ($query) use ($anggaran, $tw) {
+            $query->whereHas('belanja', function ($belanjaQuery) use ($anggaran, $tw) {
+                $belanjaQuery->where('anggaran_id', $anggaran->id)
+                    ->where('status', Belanja::STATUS_POSTED)
+                    ->when(in_array($tw, ['1', '2', '3', '4'], true), fn ($q) => $q->where('tw', (int) $tw));
+            });
+        })->count();
+
+        $rekapEkskul = $daftarSpjEkskul
+            ->groupBy('ref_ekskul_id')
+            ->map(function ($items) {
+                return (object) [
+                    'nama' => $items->first()->ekskul->nama ?? 'Ekskul',
+                    'jumlah_spj' => $items->count(),
+                    'jumlah_pertemuan' => (int) $items->sum('jumlah_pertemuan'),
+                    'total_honor' => (float) $items->sum('total_honor'),
+                ];
+            })
+            ->sortByDesc('total_honor')
+            ->values();
+
         $persenPpn = \App\Models\DasarPajak::where('nama_pajak', 'PPN')->value('persen') ?? 11;
         $multiplier = 1 + ($persenPpn / 100);
 
@@ -213,7 +268,8 @@ class DashboardController extends Controller
         return view('dashboard', compact(
             'setting', 'stats', 'anggaran', 'dataRkas', 'tw', 'persenPpn',
             'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru', 'triwulanAktif',
-            'jumlahInputBelanja', 'jumlahPostedBelanja', 'totalPajakDiterima', 'totalPajakDisetor', 'rekapRekanan'
+            'jumlahInputBelanja', 'jumlahPostedBelanja', 'totalPajakDiterima', 'totalPajakDisetor', 'rekapRekanan',
+            'jumlahSurat', 'suratPerJenis', 'jumlahSpjEkskul', 'jumlahPertemuanEkskul', 'totalHonorEkskul', 'rekapEkskul'
         ));
     }
 

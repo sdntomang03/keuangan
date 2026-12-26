@@ -330,6 +330,82 @@
                 </div>
             </div>
 
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                <div class="animate-enter delay-300 rounded-3xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 p-6 shadow-sm md:p-8">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-indigo-500">Persuratan SPJ</p>
+                            <h3 class="mt-1 text-2xl font-black text-gray-800 dark:text-white">{{ $jumlahSurat }} Surat</h3>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                {{ strtoupper($anggaran->singkatan ?? '-') }} -
+                                {{ ($triwulanAktif ?? 0) >= 1 && ($triwulanAktif ?? 0) <= 4 ? 'TW '.$triwulanAktif : 'Tahun' }}
+                            </p>
+                        </div>
+                        <a href="{{ route('surat.daftar') }}" target="_blank"
+                            class="shrink-0 rounded-xl border border-indigo-100 dark:border-indigo-900 px-3 py-2 text-xs font-bold text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20">
+                            Buka Persuratan
+                        </a>
+                    </div>
+
+                    <div class="mt-5 grid grid-cols-1 md:grid-cols-[minmax(180px,.7fr)_minmax(0,1.3fr)] items-center gap-5">
+                        <div style="height: 220px;">
+                            <canvas id="suratJenisChart"></canvas>
+                        </div>
+                        <div class="space-y-2">
+                            @forelse($suratPerJenis as $jenis)
+                            <div class="flex items-center justify-between rounded-xl bg-gray-50 dark:bg-gray-900/40 px-4 py-3">
+                                <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ $jenis->jenis }}</span>
+                                <span class="text-lg font-black text-indigo-600 dark:text-indigo-300">{{ $jenis->jumlah }}</span>
+                            </div>
+                            @empty
+                            <p class="rounded-xl bg-gray-50 dark:bg-gray-900/40 px-4 py-5 text-center text-sm text-gray-500">
+                                Belum ada surat pada periode ini.
+                            </p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+
+                <div class="animate-enter delay-300 rounded-3xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 p-6 shadow-sm md:p-8">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-emerald-500">SPJ Ekskul</p>
+                            <h3 class="mt-1 text-2xl font-black text-gray-800 dark:text-white">{{ $jumlahSpjEkskul }} SPJ</h3>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                {{ $jumlahPertemuanEkskul }} pertemuan |
+                                <span class="counter-currency font-bold" data-target="{{ $totalHonorEkskul }}">Rp 0</span>
+                            </p>
+                        </div>
+                        <a href="{{ route('ekskul.index') }}"
+                            class="shrink-0 rounded-xl border border-emerald-100 dark:border-emerald-900 px-3 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20">
+                            Kelola Ekskul
+                        </a>
+                    </div>
+
+                    <div class="mt-5 grid grid-cols-1 md:grid-cols-[minmax(180px,.7fr)_minmax(0,1.3fr)] items-center gap-5">
+                        <div style="height: 220px;">
+                            <canvas id="ekskulChart"></canvas>
+                        </div>
+                        <div class="max-h-56 space-y-2 overflow-y-auto pr-1">
+                            @forelse($rekapEkskul as $ekskul)
+                            <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-100 dark:border-gray-700 px-3 py-3">
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-bold text-gray-800 dark:text-gray-200">{{ $ekskul->nama }}</p>
+                                    <p class="text-xs text-gray-500">{{ $ekskul->jumlah_spj }} SPJ / {{ $ekskul->jumlah_pertemuan }} pertemuan</p>
+                                </div>
+                                <span class="shrink-0 text-sm font-black text-emerald-600 dark:text-emerald-400 counter-currency"
+                                    data-target="{{ $ekskul->total_honor }}">Rp 0</span>
+                            </div>
+                            @empty
+                            <p class="rounded-xl bg-gray-50 dark:bg-gray-900/40 px-4 py-5 text-center text-sm text-gray-500">
+                                Belum ada SPJ ekskul pada periode ini.
+                            </p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
 
@@ -515,6 +591,80 @@
                         },
                         scales: {
                             x: { grid: { display: false } },
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return 'Rp ' + new Intl.NumberFormat('id-ID', { notation: 'compact' }).format(value);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            const suratJenisCanvas = document.getElementById('suratJenisChart');
+            if (suratJenisCanvas) {
+                new Chart(suratJenisCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: {!! json_encode($suratPerJenis->pluck('jenis')->values()) !!},
+                        datasets: [{
+                            data: {!! json_encode($suratPerJenis->pluck('jumlah')->values()) !!},
+                            backgroundColor: ['#6366F1', '#14B8A6', '#F59E0B', '#EC4899', '#3B82F6', '#94A3B8'],
+                            borderWidth: 0,
+                            hoverOffset: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+
+            const ekskulCanvas = document.getElementById('ekskulChart');
+            if (ekskulCanvas) {
+                new Chart(ekskulCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: {!! json_encode($rekapEkskul->pluck('nama')->values()) !!},
+                        datasets: [{
+                            label: 'Honor',
+                            data: {!! json_encode($rekapEkskul->pluck('total_honor')->values()) !!},
+                            backgroundColor: 'rgba(16, 185, 129, 0.82)',
+                            borderRadius: 6,
+                            barThickness: 24
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return 'Rp ' + new Intl.NumberFormat('id-ID').format(context.parsed.y);
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: {
+                                    callback: function(value) {
+                                        const label = this.getLabelForValue(value);
+                                        return label.length > 12 ? label.substring(0, 12) + '...' : label;
+                                    }
+                                }
+                            },
                             y: {
                                 beginAtZero: true,
                                 ticks: {

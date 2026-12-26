@@ -6,6 +6,9 @@ use App\Models\Anggaran;
 use App\Models\Belanja;
 use App\Models\Korek;
 use App\Models\Rekanan;
+use App\Models\RefEkskul;
+use App\Models\SpjEkskul;
+use App\Models\Surat;
 use App\Models\Sekolah;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -71,6 +74,33 @@ class DashboardActivePeriodTest extends TestCase
             'tw' => 3,
             'status' => Belanja::STATUS_POSTED,
         ]);
+        $belanjaPosted = Belanja::where('no_bukti', 'BUKTI-AKTIF')->first();
+
+        Surat::create([
+            'sekolah_id' => $sekolah->id,
+            'belanja_id' => $belanjaPosted->id,
+            'triwulan' => 3,
+            'jenis_surat' => 'SP',
+            'nomor_surat' => '001/SP',
+            'tanggal_surat' => '2026-09-10',
+        ]);
+        $refEkskul = RefEkskul::create([
+            'nama' => 'Pramuka',
+            'rekanan_id' => $rekanan->id,
+            'sekolah_id' => $sekolah->id,
+        ]);
+        SpjEkskul::create([
+            'belanja_id' => $belanjaPosted->id,
+            'rekanan_id' => $rekanan->id,
+            'ref_ekskul_id' => $refEkskul->id,
+            'tw' => 3,
+            'jumlah_pertemuan' => 4,
+            'honor' => 25000,
+            'total_honor' => 100000,
+            'pph_persen' => 0,
+            'pph_nominal' => 0,
+            'total_netto' => 100000,
+        ]);
 
         $this->actingAs($bendahara)
             ->get(route('dashboard'))
@@ -88,6 +118,11 @@ class DashboardActivePeriodTest extends TestCase
             ->assertSee('Status Pajak')
             ->assertSee('Rekap Per Rekanan')
             ->assertSee('Rekanan Uji')
+            ->assertSee('Persuratan SPJ')
+            ->assertSee('1 Surat')
+            ->assertSee('SPJ Ekskul')
+            ->assertSee('1 SPJ')
+            ->assertSee('Pramuka')
             ->assertDontSee('Anggaran BOP');
     }
 }
