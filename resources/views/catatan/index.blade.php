@@ -54,6 +54,23 @@
         </div>
         @endif
 
+        {{-- Ringkasan tindak lanjut --}}
+        @php
+        $total = $catatans->count();
+        $sudah = $catatans->where('is_tl', true)->count();
+        $persen = $total ? round($sudah / $total * 100) : 0;
+        @endphp
+        <div class="ct-summary">
+            <div class="ct-progress">
+                <span>Progres tindak lanjut</span>
+                <strong>{{ $persen }}%</strong>
+                <div class="ct-track"><i style="width: {{ $persen }}%"></i></div>
+            </div>
+            <div class="ct-stat"><span>Total catatan</span><strong>{{ $total }}</strong></div>
+            <div class="ct-stat ct-ok"><span>Sudah di-TL</span><strong>{{ $sudah }}</strong></div>
+            <div class="ct-stat ct-wait"><span>Belum di-TL</span><strong>{{ $total - $sudah }}</strong></div>
+        </div>
+
         <div class="grid grid-cols-1 gap-6 items-start">
 
             {{-- Form Tambah Catatan --}}
@@ -133,7 +150,7 @@
 
             {{-- Daftar Catatan --}}
             <div>
-                <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                <div class="ct-card">
 
                     <div
                         class="flex flex-col gap-3 border-b border-gray-200 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
@@ -300,6 +317,206 @@
                             #catatan-table_wrapper .dataTables_filter label,
                             #catatan-table_wrapper .dataTables_filter input {
                                 width: 100%;
+                            }
+                        }
+                    </style>
+                    <style>
+                        .ct-summary {
+                            display: grid;
+                            grid-template-columns: 2fr 1fr 1fr 1fr;
+                            gap: 1rem;
+                            margin-bottom: 1.5rem;
+                        }
+
+                        .ct-summary>div {
+                            border-radius: 1rem;
+                            padding: 1.25rem 1.5rem;
+                            background: #fff;
+                            border: 1px solid #e2e8f0;
+                        }
+
+                        .ct-summary span {
+                            display: block;
+                            font-size: .875rem;
+                            color: #64748b;
+                        }
+
+                        .ct-summary strong {
+                            display: block;
+                            margin-top: .25rem;
+                            font-size: 2rem;
+                            line-height: 1.2;
+                            font-weight: 700;
+                            color: #0f172a;
+                            font-variant-numeric: tabular-nums;
+                        }
+
+                        .ct-summary .ct-progress {
+                            background: #1e3a8a;
+                            border-color: #1e3a8a;
+                        }
+
+                        .ct-progress span,
+                        .ct-progress strong {
+                            color: #fff;
+                        }
+
+                        .ct-track {
+                            height: .5rem;
+                            margin-top: .75rem;
+                            border-radius: 99px;
+                            background: rgba(255, 255, 255, .2);
+                            overflow: hidden;
+                        }
+
+                        .ct-track i {
+                            display: block;
+                            height: 100%;
+                            background: #34d399;
+                        }
+
+                        .ct-summary .ct-ok strong {
+                            color: #047857;
+                        }
+
+                        .ct-summary .ct-wait strong {
+                            color: #b45309;
+                        }
+
+                        .ct-card {
+                            background: #fff;
+                            border: 1px solid #e2e8f0;
+                            border-radius: 1rem;
+                            overflow: hidden;
+                            box-shadow: 0 8px 24px -12px rgba(15, 23, 42, .18);
+                        }
+
+                        #filter-anggaran,
+                        #filter-tw {
+                            background-color: #f1f5f9;
+                            border-color: transparent;
+                            border-radius: .75rem;
+                            font-weight: 500;
+                        }
+
+                        #catatan-table_wrapper .dataTables_length select,
+                        #catatan-table_wrapper .dataTables_filter input {
+                            border-radius: .75rem;
+                            background-color: #f8fafc;
+                        }
+
+                        #catatan-table_wrapper .catatan-scroll {
+                            padding: 0 1rem;
+                            border-color: #e2e8f0;
+                        }
+
+                        #catatan-table {
+                            border-collapse: separate;
+                            border-spacing: 0;
+                        }
+
+                        #catatan-table thead th {
+                            background: #fff;
+                            color: #64748b;
+                            font-size: .8125rem;
+                            border-bottom: 2px solid #e2e8f0;
+                        }
+
+                        #catatan-table tbody td {
+                            padding-top: 1.1rem;
+                            padding-bottom: 1.1rem;
+                            border-top: 0;
+                            border-bottom: 1px solid #f1f5f9;
+                            background: #fff;
+                        }
+
+                        #catatan-table tbody tr:hover td {
+                            background: #eff6ff;
+                        }
+
+                        .ct-chip {
+                            display: inline-block;
+                            padding: .25rem .75rem;
+                            border-radius: 99px;
+                            font-size: .75rem;
+                            font-weight: 600;
+                            white-space: nowrap;
+                            background: #dbeafe;
+                            color: #1d4ed8;
+                        }
+
+                        .ct-chip.ct-ok {
+                            background: #d1fae5;
+                            color: #047857;
+                        }
+
+                        .ct-chip.ct-wait {
+                            background: #fef3c7;
+                            color: #b45309;
+                        }
+
+                        #catatan-table td.col-action form {
+                            display: inline-block;
+                            margin: 0;
+                        }
+
+                        #catatan-table td.col-action>div {
+                            display: flex;
+                            flex-wrap: nowrap;
+                            align-items: center;
+                            gap: .375rem;
+                        }
+
+                        #catatan-table td.col-action :is(a, button) {
+                            display: inline-flex;
+                            align-items: center;
+                            justify-content: center;
+                            gap: .35rem;
+                            min-width: 2.25rem;
+                            height: 2.25rem;
+                            margin: 0 .125rem;
+                            padding: 0 .7rem !important;
+                            border: 1px solid #e2e8f0 !important;
+                            border-radius: .625rem !important;
+                            background: #fff !important;
+                            color: #334155 !important;
+                            font-size: .75rem;
+                            font-weight: 600;
+                        }
+
+                        #catatan-table td.col-action :is(a, button):hover {
+                            background: #2563eb !important;
+                            border-color: #2563eb !important;
+                            color: #fff !important;
+                        }
+
+                        #catatan-table td.col-action .ct-danger {
+                            color: #be123c !important;
+                        }
+
+                        #catatan-table td.col-action .ct-danger:hover {
+                            background: #be123c !important;
+                            border-color: #be123c !important;
+                            color: #fff !important;
+                        }
+
+                        @media (max-width: 1024px) {
+                            .ct-summary {
+                                grid-template-columns: repeat(3, 1fr);
+                            }
+
+                            .ct-progress {
+                                grid-column: 1 / -1;
+                            }
+                        }
+
+                        @media (max-width: 480px) {
+                            .ct-summary>div {
+                                padding: .875rem;
+                            }
+
+                            .ct-summary strong {
+                                font-size: 1.5rem;
                             }
                         }
                     </style>
@@ -748,6 +965,26 @@
                         params.tw = document.getElementById('filter-tw')?.value || 'semua';
                     }
                 },
+                drawCallback: function () {
+                    const rows = this.api().rows({ page: 'current' }).nodes().toArray();
+                    rows.forEach(function (row) {
+                        row.querySelectorAll('td.col-status, td.col-tw').forEach(function (cell) {
+                            if (cell.querySelector('a, button, form, input')) return;
+                            const text = cell.textContent.trim();
+                            if (!text) return;
+                            const chip = document.createElement('span');
+                            chip.className = 'ct-chip';
+                            if (cell.classList.contains('col-status')) {
+                                chip.classList.add(/belum/i.test(text) ? 'ct-wait' : 'ct-ok');
+                            }
+                            chip.textContent = text;
+                            cell.replaceChildren(chip);
+                        });
+                        row.querySelectorAll('td.col-action :is(a, button)').forEach(function (el) {
+                            if (/hapus|trash|delete/i.test(el.outerHTML)) el.classList.add('ct-danger');
+                        });
+                    });
+                },
                 dom: '<"catatan-bar"lf>r<"catatan-scroll"t><"catatan-bar"ip>',
                 autoWidth: false,
                 searchDelay: 400,
@@ -755,14 +992,14 @@
                 lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
                 order: [[6, 'desc']],
                 columns: [
-                    { data: 'tw', orderable: true, searchable: false, className: 'col-nowrap' },
+                    { data: 'tw', orderable: true, searchable: false, className: 'col-tw col-nowrap' },
                     { data: 'judul', orderable: true, searchable: true, className: 'col-judul' },
                     { data: 'anggaran', orderable: true, searchable: true },
                     { data: 'catatan', orderable: true, searchable: true, className: 'col-catatan' },
                     { data: 'lampiran', orderable: false, searchable: false },
-                    { data: 'status', orderable: true, searchable: false, className: 'col-nowrap' },
+                    { data: 'status', orderable: true, searchable: false, className: 'col-status col-nowrap' },
                     { data: 'created_at', orderable: true, searchable: false, className: 'col-nowrap' },
-                    { data: 'action', orderable: false, searchable: false, className: 'col-nowrap' }
+                    { data: 'action', orderable: false, searchable: false, className: 'col-action col-nowrap' }
                 ],
                 language: {
                     url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json',
