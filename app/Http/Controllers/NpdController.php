@@ -55,10 +55,16 @@ class NpdController extends Controller
 
         // 2. Agregasi data per Kode Akun
         $listAnggaran = $rawRkas->groupBy(fn ($item) => $item->idbl.'-'.$item->kodeakun)
-            ->map(function ($group) use ($sekolah, $bulanArray) { // Tambahkan $bulanArray ke closure 'use'
+            ->map(function ($group) use ($sekolah, $bulanArray, $anggaran, $triwulanAktif) {
                 $first = $group->first();
                 $pagu = $group->sum('pagu_triwulan');
-                $realisasi = $group->sum('realisasi_triwulan');
+                $realisasi = Belanja::where('anggaran_id', $anggaran->id)
+                    ->whereIn('status', [Belanja::STATUS_DRAFT, Belanja::STATUS_POSTED])
+                    ->where('tw', $triwulanAktif)
+                    ->where('idbl', $first->idbl)
+                    ->where('kodeakun', $first->kodeakun)
+                    ->get(['subtotal', 'ppn'])
+                    ->sum(fn (Belanja $belanja) => (float) $belanja->subtotal + (float) $belanja->ppn);
 
                 // Filter NPD Pending berdasarkan Bulan di Triwulan Aktif
                 $npdPending = Npd::where('sekolah_id', $sekolah->id)
@@ -246,7 +252,8 @@ class NpdController extends Controller
         $query = Npd::with(['kegiatan', 'korek'])
             ->where('sekolah_id', $sekolahId)
             ->withSum(['belanjas as realisasi_nota' => function ($q) use ($bulanArray) {
-                $q->whereIn(DB::raw('MONTH(tanggal)'), $bulanArray);
+                $q->whereIn('status', [Belanja::STATUS_DRAFT, Belanja::STATUS_POSTED])
+                    ->whereIn(DB::raw('MONTH(tanggal)'), $bulanArray);
             }], DB::raw('subtotal + ppn'));
 
         // 3. Terapkan Filter (BERDASARKAN SURAT_ID)
@@ -388,7 +395,8 @@ class NpdController extends Controller
             ->where('sekolah_id', $sekolah->id)
             ->where('triwulan', $triwulanAktif)
             ->withSum(['belanjas as realisasi_nota' => function ($q) use ($bulanArray) {
-                $q->whereIn(\Illuminate\Support\Facades\DB::raw('MONTH(tanggal)'), $bulanArray);
+                $q->whereIn('status', [Belanja::STATUS_DRAFT, Belanja::STATUS_POSTED])
+                    ->whereIn(\Illuminate\Support\Facades\DB::raw('MONTH(tanggal)'), $bulanArray);
             }], \Illuminate\Support\Facades\DB::raw('subtotal + ppn'));
 
         // 2. Terapkan Filter surat_id jika ada
