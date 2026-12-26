@@ -99,7 +99,7 @@
                             data-target="{{ $stats['active']['pagu'] ?? 0 }}">Rp 0</p>
                     </div>
                     <div class="{{ $card }} p-5">
-                        <p class="{{ $sub }}">Realisasi belanja ({{ $periode }})</p>
+                        <p class="{{ $sub }}">Realisasi belanja BKU ({{ $periode }})</p>
                         <p class="counter-currency mt-2 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
                             data-target="{{ $stats['active']['realisasi'] ?? 0 }}">Rp 0</p>
                     </div>
@@ -129,7 +129,8 @@
                                 <div class="h-full rounded-full {{ $persentaseTotal >= 50 ? 'bg-emerald-500' : 'bg-orange-500' }}"
                                     style="width: {{ min(100, $persentaseTotal) }}%"></div>
                             </div>
-                            <div class="mt-2 flex flex-wrap justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+                            <div
+                                class="mt-2 flex flex-wrap justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
                                 <p>Realisasi: <span class="counter-currency font-semibold"
                                         data-target="{{ $totalSemuaRealisasi }}">Rp 0</span></p>
                                 <p>Anggaran: <span class="counter-currency font-semibold"
@@ -146,7 +147,8 @@
                     <div class="{{ $card }}">
                         <div class="border-b border-gray-100 dark:border-gray-700 p-5 sm:p-6">
                             <h3 class="{{ $judul }}">Realisasi per kode rekening</h3>
-                            <p class="{{ $sub }}">Total belanja posted berdasarkan kode rekening pada {{ $periode }}.</p>
+                            <p class="{{ $sub }}">Total belanja posted berdasarkan kode rekening pada {{ $periode }}.
+                            </p>
                         </div>
                         <div class="max-h-[32rem] overflow-y-auto p-5 sm:p-6">
                             @if($rekapKorek->isNotEmpty())
@@ -154,7 +156,8 @@
                                 <canvas id="rekapKorekChart"></canvas>
                             </div>
                             @else
-                            <div class="flex h-80 items-center justify-center rounded-xl bg-gray-50 dark:bg-gray-900/40">
+                            <div
+                                class="flex h-80 items-center justify-center rounded-xl bg-gray-50 dark:bg-gray-900/40">
                                 <p class="{{ $sub }}">Belum ada realisasi pada periode ini.</p>
                             </div>
                             @endif
