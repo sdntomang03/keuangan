@@ -111,33 +111,53 @@
                 </section>
 
                 {{-- 3. Grafik realisasi, lebar penuh --}}
-                <section class="{{ $card }}">
-                    <div class="border-b border-gray-100 dark:border-gray-700 p-5 sm:p-6">
-                        <div class="flex flex-wrap items-end justify-between gap-3">
-                            <div>
-                                <h3 class="{{ $judul }}">Realisasi per kegiatan</h3>
-                                <p class="{{ $sub }}">Perbandingan anggaran dan penyerapan dana.</p>
+                <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+                    <div class="{{ $card }}">
+                        <div class="border-b border-gray-100 dark:border-gray-700 p-5 sm:p-6">
+                            <div class="flex flex-wrap items-end justify-between gap-3">
+                                <div>
+                                    <h3 class="{{ $judul }}">Realisasi per kegiatan</h3>
+                                    <p class="{{ $sub }}">Perbandingan anggaran dan penyerapan dana.</p>
+                                </div>
+                                <p
+                                    class="text-2xl font-bold tabular-nums {{ $persentaseTotal >= 50 ? 'text-emerald-600' : 'text-orange-500' }}">
+                                    {{ number_format($persentaseTotal, 1, ',', '.') }}%
+                                    <span class="text-sm font-normal text-gray-500">terserap</span>
+                                </p>
                             </div>
-                            <p
-                                class="text-2xl font-bold tabular-nums {{ $persentaseTotal >= 50 ? 'text-emerald-600' : 'text-orange-500' }}">
-                                {{ number_format($persentaseTotal, 1, ',', '.') }}%
-                                <span class="text-sm font-normal text-gray-500">terserap</span>
-                            </p>
+                            <div class="mt-4 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
+                                <div class="h-full rounded-full {{ $persentaseTotal >= 50 ? 'bg-emerald-500' : 'bg-orange-500' }}"
+                                    style="width: {{ min(100, $persentaseTotal) }}%"></div>
+                            </div>
+                            <div class="mt-2 flex flex-wrap justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+                                <p>Realisasi: <span class="counter-currency font-semibold"
+                                        data-target="{{ $totalSemuaRealisasi }}">Rp 0</span></p>
+                                <p>Anggaran: <span class="counter-currency font-semibold"
+                                        data-target="{{ $totalSemuaAnggaran }}">Rp 0</span></p>
+                            </div>
                         </div>
-                        <div class="mt-4 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
-                            <div class="h-full rounded-full {{ $persentaseTotal >= 50 ? 'bg-emerald-500' : 'bg-orange-500' }}"
-                                style="width: {{ min(100, $persentaseTotal) }}%"></div>
-                        </div>
-                        <div class="mt-2 flex flex-wrap justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
-                            <p>Realisasi: <span class="counter-currency font-semibold"
-                                    data-target="{{ $totalSemuaRealisasi }}">Rp 0</span></p>
-                            <p>Anggaran: <span class="counter-currency font-semibold"
-                                    data-target="{{ $totalSemuaAnggaran }}">Rp 0</span></p>
+                        <div class="max-h-[32rem] overflow-y-auto p-5 sm:p-6">
+                            <div class="relative w-full" style="height: {{ $tinggiRekap }}px">
+                                <canvas id="rekapChart"></canvas>
+                            </div>
                         </div>
                     </div>
-                    <div class="max-h-[32rem] overflow-y-auto p-5 sm:p-6">
-                        <div class="relative w-full" style="height: {{ $tinggiRekap }}px">
-                            <canvas id="rekapChart"></canvas>
+
+                    <div class="{{ $card }}">
+                        <div class="border-b border-gray-100 dark:border-gray-700 p-5 sm:p-6">
+                            <h3 class="{{ $judul }}">Realisasi per kode rekening</h3>
+                            <p class="{{ $sub }}">Total belanja posted berdasarkan kode rekening pada {{ $periode }}.</p>
+                        </div>
+                        <div class="max-h-[32rem] overflow-y-auto p-5 sm:p-6">
+                            @if($rekapKorek->isNotEmpty())
+                            <div class="relative w-full" style="height: {{ max(320, count($rekapKorek) * 56 + 60) }}px">
+                                <canvas id="rekapKorekChart"></canvas>
+                            </div>
+                            @else
+                            <div class="flex h-80 items-center justify-center rounded-xl bg-gray-50 dark:bg-gray-900/40">
+                                <p class="{{ $sub }}">Belum ada realisasi pada periode ini.</p>
+                            </div>
+                            @endif
                         </div>
                     </div>
                 </section>
@@ -396,6 +416,63 @@
                     }
                 }
             });
+
+            const rekKorekCanvas = document.getElementById('rekapKorekChart');
+            if (rekKorekCanvas) {
+                new Chart(rekKorekCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: {!! json_encode($rekapKorek->pluck('label')->values()) !!},
+                        datasets: [{
+                            label: 'Realisasi',
+                            data: {!! json_encode($rekapKorek->pluck('total')->values()) !!},
+                            backgroundColor: 'rgba(99, 102, 241, 0.82)',
+                            borderRadius: 6,
+                            barPercentage: 0.65,
+                            categoryPercentage: 0.8
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: {
+                            duration: 1600,
+                            easing: 'easeOutQuart'
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return 'Rp ' + new Intl.NumberFormat('id-ID', { notation: 'compact' }).format(value);
+                                    }
+                                }
+                            },
+                            y: {
+                                grid: { display: false },
+                                ticks: {
+                                    font: { size: 11 },
+                                    callback: function(value) {
+                                        const label = this.getLabelForValue(value);
+                                        return label.length > 36 ? label.substring(0, 36) + '...' : label;
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return 'Realisasi: Rp ' + new Intl.NumberFormat('id-ID').format(context.parsed.x);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
 
             const statusBelanjaCanvas = document.getElementById('statusBelanjaChart');
             if (statusBelanjaCanvas) {

@@ -96,6 +96,7 @@ class DashboardController extends Controller
             $totalHonorEkskul = 0;
             $rekapEkskul = collect();
             $saldoBku = 0;
+            $rekapKorek = collect();
 
             session()->now('warning', 'Silakan pilih atau import anggaran terlebih dahulu di menu Pengaturan.');
 
@@ -105,7 +106,7 @@ class DashboardController extends Controller
                 'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru', 'triwulanAktif',
                 'jumlahInputBelanja', 'jumlahPostedBelanja', 'totalPajakDiterima', 'totalPajakDisetor', 'rekapRekanan',
                 'jumlahSurat', 'suratPerJenis', 'jumlahSpjEkskul', 'jumlahPertemuanEkskul', 'totalHonorEkskul', 'rekapEkskul',
-                'saldoBku'
+                'saldoBku', 'rekapKorek'
             ));
         }
 
@@ -249,6 +250,27 @@ class DashboardController extends Controller
             ->sortByDesc('total_honor')
             ->values();
 
+        $rekapKorek = Belanja::where('anggaran_id', $anggaran->id)
+            ->where('status', Belanja::STATUS_POSTED)
+            ->with('korek')
+            ->when(in_array($tw, ['1', '2', '3', '4'], true), fn ($query) => $query->where('tw', (int) $tw))
+            ->get(['kodeakun', 'subtotal', 'ppn'])
+            ->groupBy('kodeakun')
+            ->map(function ($items) {
+                $korek = $items->first()->korek;
+                $kode = $korek->kode ?? '-';
+                $nama = $korek->ket ?? $korek->singkat ?? 'Kode Rekening '.$kode;
+
+                return (object) [
+                    'kode' => $kode,
+                    'nama' => $nama,
+                    'label' => $kode.' - '.$nama,
+                    'total' => (float) $items->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn),
+                ];
+            })
+            ->sortByDesc('total')
+            ->values();
+
         $persenPpn = \App\Models\DasarPajak::where('nama_pajak', 'PPN')->value('persen') ?? 11;
         $multiplier = 1 + ($persenPpn / 100);
 
@@ -281,7 +303,7 @@ class DashboardController extends Controller
             'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru', 'triwulanAktif',
             'jumlahInputBelanja', 'jumlahPostedBelanja', 'totalPajakDiterima', 'totalPajakDisetor', 'rekapRekanan',
             'jumlahSurat', 'suratPerJenis', 'jumlahSpjEkskul', 'jumlahPertemuanEkskul', 'totalHonorEkskul', 'rekapEkskul',
-            'saldoBku'
+            'saldoBku', 'rekapKorek'
         ));
     }
 
