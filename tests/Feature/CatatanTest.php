@@ -15,6 +15,43 @@ class CatatanTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_catatan_server_side_data_endpoint_filters_quarters_and_returns_datatable_format(): void
+    {
+        [$user, , $activeBudget, ] = $this->createSchoolWithBudgets();
+        $this->actingAs($user);
+
+        Catatan::create([
+            'anggaran_id' => $activeBudget->id,
+            'user_id' => $user->id,
+            'tw' => 1,
+            'catatan' => 'Catatan TW satu',
+            'is_tl' => false,
+        ]);
+        Catatan::create([
+            'anggaran_id' => $activeBudget->id,
+            'user_id' => $user->id,
+            'tw' => 2,
+            'catatan' => 'Catatan TW dua',
+            'is_tl' => true,
+        ]);
+
+        $this->getJson(route('catatan.data', [
+            'draw' => 1,
+            'start' => 0,
+            'length' => 25,
+            'tw' => '1',
+            'search' => ['value' => ''],
+            'order' => [['column' => 5, 'dir' => 'desc']],
+        ]))
+            ->assertOk()
+            ->assertJson([
+                'draw' => 1,
+                'recordsTotal' => 2,
+                'recordsFiltered' => 1,
+            ])
+            ->assertJsonFragment(['catatan' => '<p class="whitespace-pre-line break-words text-sm text-gray-700">Catatan TW satu</p>']);
+    }
+
     public function test_notes_can_be_created_with_multiple_pdf_and_image_attachments_and_listed_across_years(): void
     {
         Storage::fake('public');

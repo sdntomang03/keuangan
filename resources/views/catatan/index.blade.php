@@ -163,7 +163,68 @@
                         </form>
                     </div>
 
-                    <div class="p-6 space-y-4">
+                    <link href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" rel="stylesheet">
+                    <div class="p-6">
+                        <table id="catatan-table" class="w-full text-sm">
+                            <thead>
+                                <tr>
+                                    <th>TW</th>
+                                    <th>Tahun Anggaran</th>
+                                    <th>Catatan</th>
+                                    <th>Lampiran</th>
+                                    <th>Status</th>
+                                    <th>Tanggal</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                        </table>
+                    </div>
+
+                    <div id="catatan-edit-modal" x-cloak class="fixed inset-0 z-50 hidden items-center justify-center px-4 py-8">
+                        <div class="fixed inset-0 bg-gray-900/60" onclick="closeCatatanEdit()"></div>
+                        <div class="relative z-10 w-full max-w-2xl rounded-xl bg-white p-6 shadow-2xl">
+                            <div class="mb-5 flex items-center justify-between">
+                                <h3 class="text-lg font-bold text-gray-900">Edit Catatan</h3>
+                                <button type="button" onclick="closeCatatanEdit()" class="rounded-lg px-2 py-1 text-gray-500 hover:bg-gray-100">✕</button>
+                            </div>
+                            <div id="catatan-edit-lampirans" class="mb-4 space-y-2"></div>
+                            <form id="catatan-edit-form" method="POST" enctype="multipart/form-data" class="space-y-4">
+                                @csrf
+                                @method('PATCH')
+                                <div>
+                                    <label class="mb-1 block text-sm font-semibold text-gray-700">Tahun anggaran</label>
+                                    <select id="catatan-edit-anggaran" name="anggaran_id" required
+                                        class="block w-full rounded-lg border-gray-300 text-sm">
+                                        @foreach ($anggarans as $pilihanAnggaran)
+                                        <option value="{{ $pilihanAnggaran->id }}">{{ $pilihanAnggaran->nama_anggaran }} · {{ $pilihanAnggaran->tahun }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-sm font-semibold text-gray-700">Isi catatan</label>
+                                    <textarea id="catatan-edit-text" name="catatan" rows="4" required
+                                        class="block w-full rounded-lg border-gray-300 text-sm"></textarea>
+                                </div>
+                                <label class="flex items-center gap-2 text-sm text-gray-700">
+                                    <input id="catatan-edit-tl" type="checkbox" name="is_tl" value="1">
+                                    Tandai sebagai Tindak Lanjut
+                                </label>
+                                <div>
+                                    <label class="mb-1 block text-sm font-semibold text-gray-700">Tambah lampiran</label>
+                                    <input type="file" name="files[]" multiple accept="image/png,image/jpeg,image/webp,application/pdf"
+                                        class="block w-full text-sm text-gray-600">
+                                </div>
+                                <div class="flex justify-end gap-3 border-t pt-4">
+                                    <button type="button" onclick="closeCatatanEdit()"
+                                        class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Batal</button>
+                                    <button type="submit"
+                                        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Simpan Perubahan</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="hidden p-6 space-y-4">
                         @forelse ($catatans as $catatan)
                         <div x-data="{ editOpen: false }"
                             class="flex flex-col sm:flex-row gap-4 p-4 border border-gray-100 rounded-xl hover:shadow-md transition-all duration-200 bg-white">
@@ -389,4 +450,91 @@
             </div>
         </div>
     </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (!window.jQuery || !jQuery.fn.DataTable) {
+                return;
+            }
+
+            const table = jQuery('#catatan-table').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: "{{ route('catatan.data') }}",
+                    data: function (params) {
+                        params.anggaran = document.getElementById('filter-anggaran')?.value || 'semua';
+                        params.tw = document.getElementById('filter-tw')?.value || 'semua';
+                    }
+                },
+                pageLength: 25,
+                lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+                order: [[5, 'desc']],
+                columns: [
+                    { data: 'tw', orderable: true, searchable: false },
+                    { data: 'anggaran', orderable: true, searchable: true },
+                    { data: 'catatan', orderable: true, searchable: true },
+                    { data: 'lampiran', orderable: false, searchable: false },
+                    { data: 'status', orderable: true, searchable: false },
+                    { data: 'created_at', orderable: true, searchable: false },
+                    { data: 'action', orderable: false, searchable: false }
+                ],
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json'
+                }
+            });
+
+            document.getElementById('filter-anggaran')?.addEventListener('change', () => table.ajax.reload());
+            document.getElementById('filter-tw')?.addEventListener('change', () => table.ajax.reload());
+        });
+
+        function openCatatanEdit(button) {
+            const data = JSON.parse(button.dataset.catatan || '{}');
+            const lampirans = JSON.parse(button.dataset.lampirans || '[]');
+            const modal = document.getElementById('catatan-edit-modal');
+            const form = document.getElementById('catatan-edit-form');
+
+            form.action = "{{ url('/catatan') }}/" + data.id;
+            document.getElementById('catatan-edit-anggaran').value = data.anggaran_id;
+            document.getElementById('catatan-edit-text').value = data.catatan;
+            document.getElementById('catatan-edit-tl').checked = !!data.is_tl;
+
+            const lampiranContainer = document.getElementById('catatan-edit-lampirans');
+            lampiranContainer.innerHTML = '';
+            if (lampirans.length) {
+                const heading = document.createElement('h4');
+                heading.className = 'text-sm font-semibold text-gray-700';
+                heading.textContent = 'Lampiran saat ini';
+                lampiranContainer.appendChild(heading);
+
+                lampirans.forEach(function (lampiran) {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-3 rounded-lg border p-3';
+                    row.innerHTML =
+                        '<a href="' + lampiran.url + '" target="_blank" rel="noopener" class="truncate text-sm text-blue-700 hover:underline">'
+                        + lampiran.name
+                        + '</a>'
+                        + (lampiran.delete_url
+                            ? '<form action="' + lampiran.delete_url + '" method="POST" onsubmit="return confirm(\'Hapus lampiran ini? Berkas akan dihapus permanen.\');">'
+                            + '<input type="hidden" name="_token" value="{{ csrf_token() }}">'
+                            + '<input type="hidden" name="_method" value="DELETE">'
+                            + '<button type="submit" class="shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">Hapus</button>'
+                            + '</form>'
+                            : '');
+                    lampiranContainer.appendChild(row);
+                });
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCatatanEdit() {
+            const modal = document.getElementById('catatan-edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
 </x-app-layout>

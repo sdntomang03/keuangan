@@ -61,6 +61,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::post('/anggaran/switch', [DashboardController::class, 'switch'])->name('anggaran.switch');
     Route::post('/anggaran/switch-tw', [DashboardController::class, 'switchTw'])->name('anggaran.switch-tw');
+    Route::get('/catatan/data', [CatatanController::class, 'data'])->name('catatan.data');
     Route::resource('catatan', CatatanController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::patch('catatan/{catatan}/toggle-tl', [CatatanController::class, 'toggleTl'])->name('catatan.toggle-tl');
     Route::delete('catatan/{catatan}/lampiran/{lampiran}', [CatatanController::class, 'destroyLampiran'])->name('catatan.lampiran.destroy');

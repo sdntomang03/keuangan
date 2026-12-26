@@ -58,6 +58,134 @@ class CatatanController extends Controller
         return view('catatan.index', compact('catatans', 'anggaran', 'anggarans', 'sekolah', 'filterTw', 'filterAnggaran'));
     }
 
+    public function data(Request $request)
+    {
+        $sekolahId = auth()->user()->sekolah_id;
+        abort_unless($sekolahId, 403);
+
+        $filterTw = (string) $request->input('tw', 'semua');
+        $filterAnggaran = (string) $request->input('anggaran', 'semua');
+
+        $baseQuery = Catatan::with(['anggaran', 'lampirans'])
+            ->where('user_id', auth()->id())
+            ->whereHas('anggaran', fn ($q) => $q->where('sekolah_id', $sekolahId));
+        $recordsTotal = (clone $baseQuery)->count();
+
+        $query = (clone $baseQuery)
+            ->when($filterAnggaran !== 'semua', fn ($q) => $q->where('anggaran_id', $filterAnggaran))
+            ->when($filterTw !== 'semua', fn ($q) => $q->where('tw', $filterTw));
+
+        $search = trim((string) data_get($request->input('search'), 'value', ''));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('catatan', 'like', '%'.$search.'%')
+                    ->orWhere('tw', 'like', '%'.$search.'%')
+                    ->orWhereHas('anggaran', function ($anggaranQuery) use ($search) {
+                        $anggaranQuery->where('nama_anggaran', 'like', '%'.$search.'%')
+                            ->orWhere('tahun', 'like', '%'.$search.'%');
+                    });
+            });
+        }
+
+        $recordsFiltered = (clone $query)->count();
+        $start = max((int) $request->input('start', 0), 0);
+        $length = (int) $request->input('length', 25);
+        $length = $length === -1 ? 100000 : max(min($length, 100), 1);
+
+        $columns = ['tw', 'anggaran', 'catatan', 'lampiran', 'status', 'created_at'];
+        $order = $request->input('order.0', []);
+        $orderColumn = (int) ($order['column'] ?? 5);
+        $orderDirection = strtolower((string) ($order['dir'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
+        $orderName = $columns[$orderColumn] ?? 'created_at';
+
+        if ($orderName === 'anggaran') {
+            $query->join('anggarans', 'anggarans.id', '=', 'catatans.anggaran_id')
+                ->orderBy('anggarans.tahun', $orderDirection)
+                ->orderBy('anggarans.nama_anggaran', $orderDirection)
+                ->select('catatans.*');
+        } elseif ($orderName === 'lampiran') {
+            $query->orderBy('catatans.created_at', $orderDirection);
+        } else {
+            $allowed = ['tw', 'catatan', 'status', 'created_at'];
+            $orderColumnName = in_array($orderName, $allowed, true) ? 'catatans.'.$orderName : 'catatans.created_at';
+            if ($orderName === 'status') {
+                $orderColumnName = 'catatans.is_tl';
+            }
+            $query->orderBy($orderColumnName, $orderDirection);
+        }
+
+        $rows = $query->skip($start)->take($length)->get();
+
+        $data = $rows->map(function (Catatan $catatan) {
+            $lampirans = $catatan->lampirans->map(fn ($lampiran) => [
+                'url' => asset('storage/'.$lampiran->file_path),
+                'name' => basename($lampiran->file_path),
+                'delete_url' => route('catatan.lampiran.destroy', [$catatan, $lampiran]),
+            ])->values();
+
+            if ($catatan->file_path) {
+                $lampirans->prepend([
+                    'url' => asset('storage/'.$catatan->file_path),
+                    'name' => basename($catatan->file_path),
+                    'delete_url' => route('catatan.lampiran-lama.destroy', $catatan),
+                ]);
+            }
+
+            $lampiranHtml = $lampirans->isEmpty()
+                ? '<span class="text-xs text-gray-400">-</span>'
+                : $lampirans->map(fn ($lampiran) =>
+                    '<a href="'.e($lampiran['url']).'" target="_blank" rel="noopener" class="text-xs font-semibold text-blue-700 hover:underline">'
+                    .e($lampiran['name']).'</a>'
+                )->implode('<br>');
+
+            $statusHtml = $catatan->is_tl
+                ? '<span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700">Sudah di-TL</span>'
+                : '<span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">Belum di-TL</span>';
+
+            $lampiranJson = htmlspecialchars(json_encode($lampirans, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+            $catatanJson = htmlspecialchars(json_encode([
+                'id' => $catatan->id,
+                'anggaran_id' => $catatan->anggaran_id,
+                'tw' => $catatan->tw,
+                'catatan' => $catatan->catatan,
+                'is_tl' => (bool) $catatan->is_tl,
+                'lampirans' => $lampirans,
+            ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+
+            $actionHtml =
+                '<div class="flex flex-wrap items-center justify-end gap-1">'
+                .'<form action="'.e(route('catatan.toggle-tl', $catatan)).'" method="POST">'
+                .'<input type="hidden" name="_token" value="'.e(csrf_token()).'">'
+                .'<input type="hidden" name="_method" value="PATCH">'
+                .'<button type="submit" class="rounded-lg px-2 py-1 text-xs font-semibold '.($catatan->is_tl ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700').'">'
+                .($catatan->is_tl ? 'Belum di-TL' : 'Sudah di-TL')
+                .' </button></form>'
+                .'<button type="button" class="rounded-lg px-2 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50" data-catatan="'.$catatanJson.'" data-lampirans="'.$lampiranJson.'" onclick="openCatatanEdit(this)">Edit</button>'
+                .'<form action="'.e(route('catatan.destroy', $catatan)).'" method="POST" onsubmit="return confirm(\'Apakah Anda yakin ingin menghapus catatan ini?\');">'
+                .'<input type="hidden" name="_token" value="'.e(csrf_token()).'">'
+                .'<input type="hidden" name="_method" value="DELETE">'
+                .'<button type="submit" class="rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">Hapus</button>'
+                .'</form></div>';
+
+            return [
+                'tw' => '<span class="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">TW '.$catatan->tw.'</span>',
+                'anggaran' => '<span class="text-xs font-semibold text-indigo-700">'.e($catatan->anggaran?->nama_anggaran).' &middot; '.e($catatan->anggaran?->tahun).'</span>',
+                'catatan' => '<p class="whitespace-pre-line break-words text-sm text-gray-700">'.e($catatan->catatan).'</p>',
+                'lampiran' => $lampiranHtml,
+                'status' => $statusHtml,
+                'created_at' => optional($catatan->created_at)->translatedFormat('d M Y, H:i'),
+                'action' => $actionHtml,
+            ];
+        });
+
+        return response()->json([
+            'draw' => (int) $request->input('draw', 1),
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $data,
+        ]);
+    }
+
     public function store(CatatanRequest $request)
     {
         $sekolah = auth()->user()->sekolah;
