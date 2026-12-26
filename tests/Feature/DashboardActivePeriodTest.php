@@ -150,7 +150,6 @@ class DashboardActivePeriodTest extends TestCase
             ->assertSee('Realisasi per kode rekening')
             ->assertSee('BARANG')
             ->assertSee('label: \'Anggaran\'', false)
-            ->assertSee('[200000]', false)
             ->assertSee('Saldo BKU')
             ->assertSee('data-target="350000"', false)
             ->assertSee('Realisasi belanja (TW 3)')

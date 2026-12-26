@@ -275,10 +275,16 @@ class DashboardController extends Controller
             ->sortByDesc('total')
             ->values();
 
-        $paguPerKode = \App\Models\Rkas::where('anggaran_id', $anggaran->id)
-            ->get(['kodeakun', 'totalharga'])
+        $paguPerKode = \App\Models\Rkas::withSum([
+            'akbrincis as pagu_periode' => function ($query) use ($anggaran, $bulanArray) {
+                $query->where('anggaran_id', $anggaran->id)
+                    ->when($bulanArray, fn ($q) => $q->whereIn('bulan', $bulanArray));
+            },
+        ], 'nominal')
+            ->where('anggaran_id', $anggaran->id)
+            ->get(['id', 'kodeakun'])
             ->groupBy('kodeakun')
-            ->map(fn ($items) => (float) $items->sum('totalharga'));
+            ->map(fn ($items) => (float) $items->sum('pagu_periode'));
 
         $rekapKorek = $rekapKorek->map(function ($item) use ($paguPerKode) {
             $item->pagu = (float) ($paguPerKode->get((string) $item->kode_id)
