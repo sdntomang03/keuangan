@@ -83,6 +83,11 @@ class DashboardActivePeriodTest extends TestCase
             ->assertSee('Realisasi Belanja')
             ->assertSee('data-target="110000"', false)
             ->assertSee('data-target="15000"', false)
+            ->assertSee('Status Belanja')
+            ->assertSee('Sudah Posted BKU')
+            ->assertSee('Status Pajak')
+            ->assertSee('Rekap Per Rekanan')
+            ->assertSee('Rekanan Uji')
             ->assertDontSee('Anggaran BOP');
     }
 }

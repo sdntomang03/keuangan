@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Anggaran;
 use App\Models\Ekskul;
 use App\Models\Belanja;
+use App\Models\Pajak;
 use App\Models\LaporanEkskul;
 use App\Models\LaporanEkskulFoto;
 use App\Models\Sekolah;
@@ -79,13 +80,19 @@ class DashboardController extends Controller
             ];
             $dataRkas = collect();
             $persenPpn = 11;
+            $jumlahInputBelanja = 0;
+            $jumlahPostedBelanja = 0;
+            $totalPajakDiterima = 0;
+            $totalPajakDisetor = 0;
+            $rekapRekanan = collect();
 
             session()->now('warning', 'Silakan pilih atau import anggaran terlebih dahulu di menu Pengaturan.');
 
             // Kembalikan view utama
             return view('dashboard', compact(
                 'setting', 'stats', 'anggaran', 'dataRkas', 'tw', 'persenPpn',
-                'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru', 'triwulanAktif'
+                'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru', 'triwulanAktif',
+                'jumlahInputBelanja', 'jumlahPostedBelanja', 'totalPajakDiterima', 'totalPajakDisetor', 'rekapRekanan'
             ));
         }
 
@@ -140,6 +147,42 @@ class DashboardController extends Controller
             'pajak' => $pajakAktif,
         ];
 
+        $belanjaRingkasQuery = Belanja::where('anggaran_id', $anggaran->id)
+            ->whereIn('status', [Belanja::STATUS_DRAFT, Belanja::STATUS_POSTED])
+            ->when(in_array($tw, ['1', '2', '3', '4'], true), fn ($query) => $query->where('tw', (int) $tw));
+
+        $jumlahInputBelanja = (clone $belanjaRingkasQuery)->count();
+        $jumlahPostedBelanja = (clone $belanjaRingkasQuery)
+            ->where('status', Belanja::STATUS_POSTED)
+            ->count();
+
+        $pajakRingkasQuery = Pajak::whereHas('belanja', function ($query) use ($anggaran, $tw) {
+            $query->where('anggaran_id', $anggaran->id)
+                ->when(in_array($tw, ['1', '2', '3', '4'], true), fn ($q) => $q->where('tw', (int) $tw));
+        });
+
+        $totalPajakDiterima = (float) (clone $pajakRingkasQuery)
+            ->where('is_terima', true)
+            ->sum('nominal');
+        $totalPajakDisetor = (float) (clone $pajakRingkasQuery)
+            ->where('is_setor', true)
+            ->sum('nominal');
+
+        $rekapRekanan = (clone $belanjaRingkasQuery)
+            ->where('status', Belanja::STATUS_POSTED)
+            ->with('rekanan')
+            ->get(['id', 'rekanan_id', 'subtotal', 'ppn'])
+            ->groupBy('rekanan_id')
+            ->map(function ($items) {
+                return (object) [
+                    'nama_rekanan' => $items->first()->rekanan->nama_rekanan ?? 'Tanpa Nama Rekanan',
+                    'jumlah' => $items->count(),
+                    'total' => (float) $items->sum(fn ($belanja) => (float) $belanja->subtotal + (float) $belanja->ppn),
+                ];
+            })
+            ->sortByDesc('total')
+            ->values();
+
         $persenPpn = \App\Models\DasarPajak::where('nama_pajak', 'PPN')->value('persen') ?? 11;
         $multiplier = 1 + ($persenPpn / 100);
 
@@ -169,7 +212,8 @@ class DashboardController extends Controller
         // Final Return menggabungkan data Keuangan dan Ekskul (Untuk Admin/Kepsek)
         return view('dashboard', compact(
             'setting', 'stats', 'anggaran', 'dataRkas', 'tw', 'persenPpn',
-            'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru', 'triwulanAktif'
+            'totalEkskul', 'totalPertemuan', 'totalFoto', 'laporanTerbaru', 'triwulanAktif',
+            'jumlahInputBelanja', 'jumlahPostedBelanja', 'totalPajakDiterima', 'totalPajakDisetor', 'rekapRekanan'
         ));
     }
 
