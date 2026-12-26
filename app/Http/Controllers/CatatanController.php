@@ -138,8 +138,8 @@ class CatatanController extends Controller
                     $extension = strtolower(pathinfo($lampiran['name'], PATHINFO_EXTENSION));
                     $isImage = in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true);
                     $icon = $isImage
-                        ? '<i class="fa fa-image text-lg"></i>'
-                        : '<i class="fa fa-file-pdf text-lg"></i>';
+                        ? '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="8.5" cy="9" r="1.5"></circle><path d="M21 15l-5-5L5 20"></path></svg>'
+                        : '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><path d="M14 2v6h6M8 15h8M8 18h5"></path></svg>';
 
                     return '<a href="'.e($lampiran['url']).'" target="_blank" rel="noopener"
                         title="'.e($lampiran['name']).'"
