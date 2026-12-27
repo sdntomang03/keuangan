@@ -72,6 +72,19 @@ class PersuratanTriwulanAktifTest extends TestCase
         ]);
     }
 
+    public function test_rekap_surat_uses_active_budget_year(): void
+    {
+        ['user' => $user, 'sekolah' => $sekolah] = $this->createContext();
+        $anggaran = Anggaran::where('sekolah_id', $sekolah->id)->firstOrFail();
+        $tahunBaru = ((int) date('Y')) + 1;
+        $anggaran->update(['tahun' => $tahunBaru]);
+        $sekolah->update(['anggaran_id_aktif' => $anggaran->id]);
+
+        $this->actingAs($user)
+            ->get(route('surat.rekap_triwulan'))
+            ->assertOk();
+    }
+
     public function test_other_correspondence_is_added_to_the_active_quarter_number_sequence(): void
     {
         ['user' => $user, 'suratAktif' => $suratAktif] = $this->createContext();

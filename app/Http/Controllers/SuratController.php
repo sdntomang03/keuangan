@@ -591,7 +591,7 @@ class SuratController extends Controller
         // 2. Data Tambahan
         $mapRomawi = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV'];
         $triwulan = $mapRomawi[$belanja->triwulan ?? 1] ?? 'I';
-        $tahun = $sekolah->tahun_aktif ?? date('Y');
+        $tahun = $this->tahunAnggaranAktif($sekolah);
 
         // 3. Load View PDF (GUNAKAN ALIAS 'DomPdf' DISINI)
         // Perhatikan: Menggunakan DomPdf::loadView, bukan Pdf::loadView
@@ -619,7 +619,7 @@ class SuratController extends Controller
             return back()->with('error', 'Triwulan aktif belum ditentukan.');
         }
 
-        $tahunAktif = $sekolah->tahun_aktif ?? date('Y');
+        $tahunAktif = $this->tahunAnggaranAktif($sekolah);
 
         // Gunakan Transaction biar aman datanya
         DB::transaction(function () use ($sekolah, $tahunAktif, $triwulanAktif) {
@@ -1199,7 +1199,7 @@ class SuratController extends Controller
         }
 
         $triwulan = $sekolah->triwulan_aktif;
-        $tahun = $sekolah->tahun_aktif ?? date('Y');
+        $tahun = $this->tahunAnggaranAktif($sekolah);
 
         // Query langsung ke tabel surats dengan eger loading yang lengkap
         $listSurat = Surat::with(['belanja.rekanan', 'belanja.korek'])
@@ -1305,7 +1305,7 @@ class SuratController extends Controller
         // Pastikan namespace model Anggaran sudah di-import di atas: use App\Models\Anggaran;
         $anggaranAktif = Anggaran::find($anggaranId);
         $namaAnggaran = $anggaranAktif ? $anggaranAktif->nama_anggaran : 'Tidak Diketahui';
-        $tahunAnggaran = $anggaranAktif ? $anggaranAktif->tahun : ($sekolah->tahun_aktif ?? date('Y'));
+        $tahunAnggaran = $anggaranAktif ? (int) $anggaranAktif->tahun : $this->tahunAnggaranAktif($sekolah);
 
         $request->validate([
             'nomor_surat' => 'required|string',
@@ -1676,7 +1676,7 @@ class SuratController extends Controller
         }
 
         $triwulanAktif = $sekolah->triwulan_aktif;
-        $tahunAktif = $sekolah->tahun_aktif ?? date('Y');
+        $tahunAktif = $this->tahunAnggaranAktif($sekolah);
 
         // Mengambil semua surat milik sekolah di triwulan dan tahun aktif
         $listSurat = Surat::with(['belanja']) // Load relasi belanja jika dibutuhkan
@@ -2008,6 +2008,12 @@ class SuratController extends Controller
         $triwulan = (int) filter_var($triwulan, FILTER_SANITIZE_NUMBER_INT);
 
         return $triwulan >= 1 && $triwulan <= 4 ? $triwulan : null;
+    }
+
+    private function tahunAnggaranAktif(Sekolah $sekolah): int
+    {
+        return $sekolah->tahunAnggaranAktif()
+            ?? (is_numeric($sekolah->tahun_aktif) ? (int) $sekolah->tahun_aktif : (int) date('Y'));
     }
 
     private function belanjaPadaTriwulanAktif(Belanja $belanja): bool
