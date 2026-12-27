@@ -1,0 +1,73 @@
+<x-app-layout>
+    <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+        <div class="mb-6">
+            <h1 class="text-2xl font-black uppercase tracking-tight text-slate-800 dark:text-white">Backup Data</h1>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Unduh data Belanja, Persuratan, dan Ekskul dalam satu arsip ZIP berdasarkan periode.
+            </p>
+        </div>
+
+        @if(session('error'))
+        <div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-200">
+            {{ session('error') }}
+        </div>
+        @endif
+
+        <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <form action="{{ route('admin.backup.download') }}" method="POST" class="p-6 sm:p-8">
+                @csrf
+                <div class="grid gap-6 md:grid-cols-2">
+                    <div>
+                        <label for="tahun" class="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">Tahun Anggaran</label>
+                        <select id="tahun" name="tahun" required
+                            class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
+                            @foreach(($tahunTersedia->isNotEmpty() ? $tahunTersedia : collect([(int) date('Y')])) as $tahun)
+                            <option value="{{ $tahun }}" {{ $loop->first ? 'selected' : '' }}>{{ $tahun }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="periode" class="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">Periode Backup</label>
+                        <select id="periode" name="periode" required
+                            class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
+                            <option value="setahun">1 Tahun (Januari - Desember)</option>
+                            <option value="semester_1">Semester 1 (Januari - Juni)</option>
+                            <option value="semester_2">Semester 2 (Juli - Desember)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <fieldset class="mt-8">
+                    <legend class="mb-3 text-sm font-bold text-slate-700 dark:text-slate-200">Modul Data</legend>
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        @foreach([
+                            'belanja' => ['Belanja', 'Data transaksi belanja beserta rincian terkait.'],
+                            'persuratan' => ['Persuratan', 'Data surat dan kaitannya dengan belanja.'],
+                            'ekskul' => ['Ekskul', 'Ekskul, laporan kegiatan, foto, dan SPJ.'],
+                        ] as $key => $module)
+                        <label class="flex cursor-pointer gap-3 rounded-xl border border-slate-200 p-4 hover:border-indigo-300 dark:border-slate-600 dark:hover:border-indigo-500">
+                            <input type="checkbox" name="modules[]" value="{{ $key }}" checked
+                                class="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span>
+                                <span class="block font-bold text-slate-800 dark:text-slate-100">{{ $module[0] }}</span>
+                                <span class="mt-1 block text-xs leading-5 text-slate-500 dark:text-slate-400">{{ $module[1] }}</span>
+                            </span>
+                        </label>
+                        @endforeach
+                    </div>
+                    @error('modules')
+                    <p class="mt-2 text-sm font-semibold text-red-600">{{ $message }}</p>
+                    @enderror
+                </fieldset>
+
+                <div class="mt-8 flex justify-end border-t border-slate-100 pt-6 dark:border-slate-700">
+                    <button type="submit"
+                        class="inline-flex items-center rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-700">
+                        Buat & Unduh Backup
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</x-app-layout>

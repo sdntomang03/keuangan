@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AnggaranController;
+use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\DasarPajakController;
 use App\Http\Controllers\Admin\KorekController;
 use App\Http\Controllers\Admin\RkasCleanupController;
@@ -414,6 +415,10 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/rkas/cleanup', [RkasCleanupController::class, 'index'])->name('rkas.cleanup');
     Route::get('/api/anggaran-by-sekolah/{sekolahId}', [RkasCleanupController::class, 'getAnggaranBySekolah']);
     Route::delete('/rkas/cleanup/destroy', [RkasCleanupController::class, 'destroy'])->name('rkas.cleanup.destroy');
+
+    // Backup data
+    Route::get('/backup', [BackupController::class, 'index'])->name('backup.index');
+    Route::post('/backup/download', [BackupController::class, 'download'])->name('backup.download');
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('setting')->group(function () {

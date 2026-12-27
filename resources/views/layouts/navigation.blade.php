@@ -427,6 +427,8 @@
                     ['route' => 'admin.anggaran.index', 'label' => 'Generate Anggaran', 'icon' => 'M9 7h6m0 10v-3m-3
                     3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0
                     00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z'],
+                    ['route' => 'admin.backup.index', 'label' => 'Backup Data', 'icon' => 'M4 16v1a3 3 0 003
+                    3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'],
                     ['route' => 'admin.tutup-buku.index', 'label' => 'Tutup Buku Triwulan', 'icon' => 'M12
                     15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0
                     00-8 0v4h8z'],
