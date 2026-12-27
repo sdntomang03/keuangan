@@ -7,9 +7,14 @@ use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
+use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Events\AfterSheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class RekapSuratExport implements FromArray, ShouldAutoSize, WithStyles, WithTitle
+class RekapSuratExport implements FromArray, ShouldAutoSize, WithStyles, WithTitle, WithEvents
 {
     public function __construct(
         private Collection $surats,
@@ -68,9 +73,75 @@ class RekapSuratExport implements FromArray, ShouldAutoSize, WithStyles, WithTit
     public function styles(Worksheet $sheet): array
     {
         return [
-            1 => ['font' => ['bold' => true, 'size' => 14]],
-            2 => ['font' => ['bold' => true]],
-            5 => ['font' => ['bold' => true], 'alignment' => ['horizontal' => 'center']],
+            1 => ['font' => ['bold' => true, 'size' => 16, 'color' => ['rgb' => 'FFFFFF']]],
+            2 => ['font' => ['bold' => true, 'size' => 12]],
+            3 => ['font' => ['italic' => true, 'color' => ['rgb' => '475569']]],
+            5 => [
+                'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+                'alignment' => ['horizontal' => 'center', 'vertical' => 'center', 'wrapText' => true],
+            ],
+        ];
+    }
+
+    public function registerEvents(): array
+    {
+        return [
+            AfterSheet::class => function (AfterSheet $event): void {
+                $sheet = $event->sheet->getDelegate();
+                $lastRow = max(5, $sheet->getHighestRow());
+
+                foreach (['A1:F1', 'A2:F2', 'A3:F3'] as $range) {
+                    $sheet->mergeCells($range);
+                }
+
+                $sheet->getStyle('A1:F3')->getAlignment()
+                    ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+                    ->setVertical(Alignment::VERTICAL_CENTER);
+                $sheet->getRowDimension(1)->setRowHeight(26);
+                $sheet->getRowDimension(2)->setRowHeight(20);
+                $sheet->getRowDimension(3)->setRowHeight(18);
+                $sheet->getRowDimension(5)->setRowHeight(34);
+
+                $sheet->getStyle('A1:F1')->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->getStartColor()->setRGB('1D4ED8');
+                $sheet->getStyle('A5:F5')->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->getStartColor()->setRGB('334155');
+
+                $sheet->getStyle("A5:F{$lastRow}")
+                    ->getBorders()->getAllBorders()
+                    ->setBorderStyle(Border::BORDER_THIN)
+                    ->getColor()->setRGB('CBD5E1');
+
+                for ($row = 6; $row <= $lastRow; $row++) {
+                    if (($row - 6) % 2 === 0) {
+                        $sheet->getStyle("A{$row}:F{$row}")
+                            ->getFill()->setFillType(Fill::FILL_SOLID)
+                            ->getStartColor()->setRGB('F8FAFC');
+                    }
+                }
+
+                $sheet->getStyle("A6:F{$lastRow}")
+                    ->getAlignment()->setVertical(Alignment::VERTICAL_TOP)->setWrapText(true);
+                $sheet->getStyle("A6:A{$lastRow}")
+                    ->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->getStyle("B6:C{$lastRow}")
+                    ->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+                $widths = [8, 15, 22, 24, 55, 32];
+                foreach ($widths as $index => $width) {
+                    $column = chr(ord('A') + $index);
+                    $sheet->getColumnDimension($column)->setWidth($width);
+                }
+
+                $sheet->setAutoFilter("A5:F{$lastRow}");
+                $sheet->freezePane('A6');
+                $sheet->getPageSetup()->setOrientation('landscape');
+                $sheet->getPageSetup()->setFitToWidth(1);
+                $sheet->getPageSetup()->setFitToHeight(0);
+                $sheet->getSheetView()->setZoomScale(85);
+            },
         ];
     }
 }
