@@ -402,6 +402,7 @@ class BelanjaController extends Controller
 
     public function show($id)
     {
+        $id = $this->decodeHashId($id);
         // Mengambil data belanja beserta relasinya
         $belanja = $this->belanjaMilikSekolahQuery()
             ->with(['rekanan', 'rincis.rkas', 'pajaks.masterPajak', 'user', 'korek', 'anggaran'])
@@ -454,6 +455,7 @@ class BelanjaController extends Controller
 
     public function edit($id)
     {
+        $id = $this->decodeHashId($id);
         // 1. Ambil data utama belanja
         $belanja = $this->belanjaMilikSekolahQuery()->findOrFail($id);
         if ($belanja->status === Belanja::STATUS_POSTED) {
