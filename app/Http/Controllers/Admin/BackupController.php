@@ -39,9 +39,9 @@ class BackupController extends Controller
         ]);
 
         [$start, $end] = $this->periodRange((int) $validated['tahun'], $validated['periode']);
-        $tempDir = storage_path('app/tmp');
-        File::ensureDirectoryExists($tempDir);
-        $archivePath = $tempDir.'/backup-'.implode('-', $validated['modules']).'-'.$validated['tahun'].'-'.$validated['periode'].'-'.time().'.zip';
+        $backupDir = storage_path('app/private/module-backups');
+        File::ensureDirectoryExists($backupDir);
+        $archivePath = $backupDir.'/BACKUP_'.$validated['tahun'].'_'.strtoupper($validated['periode']).'_'.time().'.zip';
 
         $zip = new ZipArchive;
         if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -78,7 +78,7 @@ class BackupController extends Controller
         return response()->download(
             $archivePath,
             'BACKUP_'.$validated['tahun'].'_'.strtoupper($validated['periode']).'.zip',
-        )->deleteFileAfterSend(true);
+        );
     }
 
     public function downloadDatabase()
@@ -113,6 +113,53 @@ class BackupController extends Controller
         $latest = $files[0];
 
         return response()->download($disk->path($latest), basename($latest));
+    }
+
+    public function results(Request $request)
+    {
+        $backupDir = storage_path('app/private/module-backups');
+        File::ensureDirectoryExists($backupDir);
+
+        $archives = collect(File::files($backupDir))
+            ->filter(fn (\SplFileInfo $file) => strtolower($file->getExtension()) === 'zip')
+            ->sortByDesc(fn (\SplFileInfo $file) => $file->getMTime())
+            ->values();
+
+        $selectedArchive = basename((string) $request->query('archive', $archives->first()?->getFilename() ?? ''));
+        $selectedFile = $backupDir.DIRECTORY_SEPARATOR.$selectedArchive;
+        $availableModules = [];
+        $selectedModule = (string) $request->query('module', '');
+        $json = null;
+
+        if ($selectedArchive !== '' && is_file($selectedFile)) {
+            $zip = new ZipArchive;
+            if ($zip->open($selectedFile) === true) {
+                for ($index = 0; $index < $zip->numFiles; $index++) {
+                    $name = $zip->getNameIndex($index);
+                    if ($name && str_ends_with(strtolower($name), '.json')) {
+                        $availableModules[] = pathinfo($name, PATHINFO_FILENAME);
+                    }
+                }
+
+                if ($selectedModule === '' || ! in_array($selectedModule, $availableModules, true)) {
+                    $selectedModule = $availableModules[0] ?? '';
+                }
+
+                if ($selectedModule !== '') {
+                    $content = $zip->getFromName($selectedModule.'.json');
+                    $json = $content !== false ? json_decode($content, true) : null;
+                }
+                $zip->close();
+            }
+        }
+
+        return view('admin.backup.results', compact(
+            'archives',
+            'selectedArchive',
+            'availableModules',
+            'selectedModule',
+            'json',
+        ));
     }
 
     private function periodRange(int $tahun, string $periode): array

@@ -51,6 +51,16 @@ class AdminBackupTest extends TestCase
             ->assertOk();
     }
 
+    public function test_admin_can_open_backup_json_results_page(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->get(route('admin.backup.results'))
+            ->assertOk()
+            ->assertSee('Hasil Backup JSON');
+    }
+
     private function createAdmin(): User
     {
         $owner = User::factory()->create();
