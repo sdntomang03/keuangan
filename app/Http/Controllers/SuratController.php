@@ -12,6 +12,7 @@ use App\Models\Surat;
 use App\Models\Talangan;
 use App\Exports\RekapSuratExport;
 use App\Services\SuratNumberingService;
+use App\Support\HashId;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,6 +36,7 @@ class SuratController extends Controller
      */
     public function index($belanjaId)
     {
+        $belanjaId = $this->decodeHashId($belanjaId);
         $belanja = $this->belanjaMilikSekolahQuery()->with([
             'surats' => function ($query) {
                 $query->orderBy('tanggal_surat', 'asc');
@@ -581,8 +583,11 @@ class SuratController extends Controller
 
     public function cetakFotoSpj($id)
     {
+        $id = $this->decodeHashId($id);
         // 1. Ambil Data
-        $belanja = Belanja::with(['fotos', 'user.sekolah', 'korek', 'anggaran'])->findOrFail($id);
+        $belanja = $this->belanjaMilikSekolahQuery()
+            ->with(['fotos', 'user.sekolah', 'korek', 'anggaran'])
+            ->findOrFail($id);
 
         if ($belanja->fotos->isEmpty()) {
             return back()->with('error', 'Belum ada foto dokumentasi yang diunggah.');
@@ -663,6 +668,7 @@ class SuratController extends Controller
 
     public function cetakSatuanPdf($id, $jenis)
     {
+        $id = $this->decodeHashId($id);
         // 1. Mapping URL param ke Kode Surat di Database
         $mapJenis = [
             'permintaan' => 'PH',
@@ -679,7 +685,8 @@ class SuratController extends Controller
         $kodeJenis = $mapJenis[$jenis];
 
         // 2. Cari Surat Spesifik di Database berdasarkan Belanja ID dan Jenis Surat
-        $surat = Surat::where('belanja_id', $id)
+        $surat = $this->suratMilikSekolahQuery()
+            ->where('belanja_id', $id)
             ->where('jenis_surat', $kodeJenis)
             ->where(function ($q) {
                 // Pastikan yang diambil adalah surat normal (bukan parsial)
@@ -707,6 +714,7 @@ class SuratController extends Controller
 
     public function cetakParsialPdf($id)
     {
+        $id = $this->decodeHashId($id);
         Carbon::setLocale('id');
 
         // ==========================================
@@ -714,7 +722,8 @@ class SuratController extends Controller
         // ==========================================
 
         // 1. DATA BELANJA
-        $suratDipilih = Surat::with(['belanja.rekanan', 'belanja.korek', 'belanja.user.sekolah'])
+        $suratDipilih = $this->suratMilikSekolahQuery()
+            ->with(['belanja.rekanan', 'belanja.korek', 'belanja.user.sekolah'])
             ->findOrFail($id);
         $belanja = $suratDipilih->belanja;
         $kegiatan = Str::lower($belanja->korek->singkat ?? '');
@@ -995,7 +1004,8 @@ class SuratController extends Controller
 
     public function downloadSemuaParsial($belanjaId)
     {
-        $belanja = Belanja::with(['surats' => function ($q) {
+        $belanjaId = $this->decodeHashId($belanjaId);
+        $belanja = $this->belanjaMilikSekolahQuery()->with(['surats' => function ($q) {
             $q->where('is_parsial', true);
         }])->findOrFail($belanjaId);
 
@@ -1403,10 +1413,11 @@ class SuratController extends Controller
 
     public function cetakTalanganPdf($suratId) // Nama variabel disesuaikan agar jelas
     {
+        $suratId = $this->decodeHashId($suratId);
         \Carbon\Carbon::setLocale('id');
 
         // 1. Cari data Surat Induk
-        $suratInduk = Surat::findOrFail($suratId);
+        $suratInduk = $this->suratMilikSekolahQuery()->findOrFail($suratId);
 
         // 2. Cari rincian talangan yang memiliki surat_id tersebut
         // Sertakan 'korek' agar nama rekening muncul di PDF
@@ -1812,7 +1823,7 @@ class SuratController extends Controller
         Carbon::setLocale('id');
 
         // Ambil Data Surat & Belanja
-        $suratDipilih = Surat::with([
+        $suratDipilih = $this->suratMilikSekolahQuery()->with([
             'belanja.rincis.rkas', 'belanja.rekanan', 'belanja.korek', 'belanja.user.sekolah', 'belanja.anggaran',
         ])->findOrFail($suratId);
 
@@ -2013,6 +2024,14 @@ class SuratController extends Controller
         abort_unless($sekolahId, 404);
 
         return Surat::where('sekolah_id', $sekolahId);
+    }
+
+    private function decodeHashId(string $hash): int
+    {
+        $id = HashId::decode((string) $hash);
+        abort_if($id === null, 404);
+
+        return $id;
     }
 
     private function triwulanAktif(): ?int

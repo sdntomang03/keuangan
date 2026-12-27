@@ -246,7 +246,7 @@
 
                                     @elseif($belanja->surats->count() > 0)
                                     {{-- Tombol Surat Sudah Ada (Hijau) --}}
-                                    <a href="{{ route('surat.index', $belanja->id) }}" target="_blank"
+                                    <a href="{{ route('surat.index', \App\Support\HashId::encode($belanja->id)) }}" target="_blank"
                                         class="inline-flex items-center gap-1 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white border border-transparent rounded-md text-xs font-bold transition-all shadow-sm">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -258,7 +258,7 @@
 
                                     @else
                                     {{-- Tombol Belum Ada Surat (Oranye) --}}
-                                    <a href="{{ route('surat.index', $belanja->id) }}" target="_blank"
+                                    <a href="{{ route('surat.index', \App\Support\HashId::encode($belanja->id)) }}" target="_blank"
                                         class="inline-flex items-center gap-1 px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white border border-transparent rounded-md text-xs font-bold transition-all shadow-sm">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -269,7 +269,7 @@
                                     @endif
                                     <div class="mt-2">
                                         @if($belanja->fotos->isNotEmpty())
-                                        <a href="{{ route('belanja.cetak_foto', $belanja->id) }}" target="_blank"
+                                        <a href="{{ route('belanja.cetak_foto', \App\Support\HashId::encode($belanja->id)) }}" target="_blank"
                                             class="inline-flex items-center gap-1 rounded-md border border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-900 px-3 py-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-200 shadow-sm transition-colors hover:bg-indigo-100 dark:hover:bg-indigo-800"
                                             title="Download dokumentasi foto SPJ">
                                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

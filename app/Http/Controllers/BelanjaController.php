@@ -11,6 +11,7 @@ use App\Models\Kegiatan;
 use App\Models\Korek;
 use App\Models\Rekanan;
 use App\Models\Rkas;
+use App\Support\HashId;
 use App\Models\Sekolah;
 use App\Services\BelanjaService;
 use App\Services\BkuDescriptionService;
@@ -511,6 +512,7 @@ class BelanjaController extends Controller
 
     public function update(BelanjaRequest $request, $id)
     {
+        $id = $this->decodeHashId($id);
         $belanja = $this->belanjaMilikSekolahQuery()->findOrFail($id);
         if ($belanja->status === Belanja::STATUS_POSTED) {
             return redirect()->route('belanja.index')
@@ -606,6 +608,7 @@ class BelanjaController extends Controller
 
     public function editPenawaran($id)
     {
+        $id = $this->decodeHashId($id);
         $belanja = $this->belanjaMilikSekolahQuery()->with('rincis')->findOrFail($id);
         $sekolah = auth()->user()->sekolah;
         $twAktif = (int) filter_var($sekolah?->triwulan_aktif ?? '', FILTER_SANITIZE_NUMBER_INT);
@@ -698,6 +701,7 @@ class BelanjaController extends Controller
     // JSON Endpoints juga menjadi ramping berkat Trait getBulanDariTw
     public function getJson($id)
     {
+        $id = $this->decodeHashId($id);
         $belanja = $this->belanjaMilikSekolahQuery()
             ->with(['rincis', 'rekanan', 'pajaks.masterPajak', 'korek', 'kegiatan', 'rkas', 'anggaran:id,tahun'])
             ->findOrFail($id);
@@ -767,5 +771,13 @@ class BelanjaController extends Controller
         abort_unless($sekolahId, 404);
 
         return Belanja::whereHas('user', fn ($query) => $query->where('sekolah_id', $sekolahId));
+    }
+
+    private function decodeHashId(string $hash): int
+    {
+        $id = HashId::decode((string) $hash);
+        abort_if($id === null, 404);
+
+        return $id;
     }
 }

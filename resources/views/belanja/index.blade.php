@@ -259,7 +259,7 @@
 
                                     <td class="px-4 py-4 text-center">
                                         <div class="flex justify-center items-center space-x-3">
-                                            <a href="{{ route('belanja.show', $belanja->id) }}"
+                                            <a href="{{ route('belanja.show', \App\Support\HashId::encode($belanja->id)) }}"
                                                 class="text-gray-400 dark:text-gray-500 hover:text-blue-600 transition-colors"
                                                 title="Lihat Detail">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
@@ -284,7 +284,7 @@
                                                 </svg>
                                             </button>
                                             @else
-                                            <a href="{{ route('belanja.edit', $belanja->id) }}"
+                                            <a href="{{ route('belanja.edit', \App\Support\HashId::encode($belanja->id)) }}"
                                                 class="text-gray-400 dark:text-gray-500 hover:text-blue-600 transition-colors"
                                                 title="Edit Transaksi">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
@@ -297,7 +297,7 @@
                                             @endif
 
                                             @if($belanja->status == 'posted')
-                                            <a href="{{ route('surat.index', $belanja->id) }}" title="Cetak Surat"
+                                            <a href="{{ route('surat.index', \App\Support\HashId::encode($belanja->id)) }}" title="Cetak Surat"
                                                 class="text-gray-400 dark:text-gray-500 hover:text-blue-600 transition-colors"
                                                 target="_blank">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
@@ -323,7 +323,7 @@
                                             </a>
                                             @else
                                             {{-- TOMBOL SURAT STANDAR (Original) --}}
-                                            <a href="{{ route('surat.index', $belanja->id) }}"
+                                            <a href="{{ route('surat.index', \App\Support\HashId::encode($belanja->id)) }}"
                                                 title="Input & Kelola Surat"
                                                 class="text-gray-400 dark:text-gray-500 hover:text-blue-600 transition-colors mr-2">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"

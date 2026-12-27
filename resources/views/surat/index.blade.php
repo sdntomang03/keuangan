@@ -94,7 +94,7 @@
                     {{-- BAGIAN KANAN: GROUP TOMBOL AKSI --}}
                     <div class="flex flex-wrap items-center gap-3">
                         @if($belanja->surats->where('is_parsial', true)->count() > 0)
-                        <a href="{{ route('surat.download_semua_parsial', $belanja->id) }}"
+                        <a href="{{ route('surat.download_semua_parsial', \App\Support\HashId::encode($belanja->id)) }}"
                             class="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md transition-all">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -318,7 +318,7 @@
                                 </button>
 
                                 @if($surat->is_parsial == 1)
-                                <a href="{{ route('surat.cetakParsialPdf', $surat->id) }}" target="_blank"
+                                <a href="{{ route('surat.cetakParsialPdf', \App\Support\HashId::encode($surat->id)) }}" target="_blank"
                                     class="px-3 py-2 bg-orange-50 text-orange-600 rounded-xl hover:bg-orange-100 transition-colors text-xs font-bold flex items-center gap-2"
                                     title="Cetak PDF">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -337,7 +337,7 @@
                                 ];
                                 $jenisSlug = $mapJenis[$surat->jenis_surat] ?? 'permintaan';
                                 @endphp
-                                <a href="{{ route('surat.cetakSatuanPdf', ['id' => $belanja->id, 'jenis' => $jenisSlug]) }}"
+                                <a href="{{ route('surat.cetakSatuanPdf', ['id' => \App\Support\HashId::encode($belanja->id), 'jenis' => $jenisSlug]) }}"
                                     target="_blank"
                                     class="px-3 py-2 bg-green-50 text-green-600 rounded-xl hover:bg-green-100 transition-colors text-xs font-bold flex items-center gap-2"
                                     title="Cetak PDF">
@@ -607,7 +607,7 @@
                                     </select>
                                 </div>
                                 @if($belanja->fotos->count() > 0)
-                                <a href="{{ route('belanja.cetak_foto', $belanja->id) }}" target="_blank"
+                                <a href="{{ route('belanja.cetak_foto', \App\Support\HashId::encode($belanja->id)) }}" target="_blank"
                                     class="bg-blue-600 text-white px-5 py-2.5 rounded-2xl hover:bg-blue-700 text-xs font-black shadow-xl shadow-blue-100 transition-all flex items-center gap-2">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

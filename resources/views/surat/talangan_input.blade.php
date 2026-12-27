@@ -165,7 +165,7 @@
                                             </button>
                                         </form>
                                         {{-- Tombol Cetak menggunakan surat_id --}}
-                                        <a href="{{ route('surat.talangan_pdf', $suratId) }}" target="_blank"
+                                        <a href="{{ route('surat.talangan_pdf', \App\Support\HashId::encode($suratId)) }}" target="_blank"
                                             class="inline-flex items-center px-3 py-1.5 bg-gray-800 text-white rounded text-xs font-bold hover:bg-black transition">
                                             Cetak PDF
                                         </a>
