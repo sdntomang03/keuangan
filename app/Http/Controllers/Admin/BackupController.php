@@ -213,9 +213,38 @@ class BackupController extends Controller
                 continue;
             }
 
-            $folder = 'Belanja_'.$foto->belanja_id;
+            $belanja = $foto->belanja;
+            $anggaranText = strtoupper(
+                ($belanja?->anggaran?->singkatan ?? '').' '.($belanja?->anggaran?->nama_anggaran ?? '')
+            );
+            $category = str_contains($anggaranText, 'BOP')
+                ? 'BOP'
+                : (str_contains($anggaranText, 'BOS') ? 'BOS' : 'LAINNYA');
+
+            $tw = (int) ($belanja?->tw ?: 0);
+            if ($tw < 1 || $tw > 4) {
+                $date = $foto->tanggal ? Carbon::parse($foto->tanggal) : ($belanja?->tanggal ? Carbon::parse($belanja->tanggal) : null);
+                $tw = $date ? (int) ceil($date->month / 3) : 0;
+            }
+
+            $folderBelanja = 'Belanja_'.preg_replace(
+                '/[^A-Za-z0-9_-]+/',
+                '_',
+                (string) ($belanja?->no_bukti ?: $foto->belanja_id),
+            );
+            $folder = $category
+                .'/Triwulan '.($tw > 0 ? $tw : '-')
+                .'/'.$folderBelanja;
+
             $filename = basename((string) $foto->path);
-            if ($zip->addFile($source, $folder.'/'.$filename)) {
+            $internalPath = $folder.'/'.$filename;
+            if ($zip->locateName($internalPath) !== false) {
+                $extension = pathinfo($filename, PATHINFO_EXTENSION);
+                $baseName = pathinfo($filename, PATHINFO_FILENAME);
+                $internalPath = $folder.'/'.$baseName.'_'.($foto->id).($extension ? '.'.$extension : '');
+            }
+
+            if ($zip->addFile($source, $internalPath)) {
                 $addedFiles++;
             }
         }
