@@ -87,7 +87,7 @@
                     <!-- Switcher Anggaran (Sembunyi di HP, Pindah ke Sidebar kalau di HP) -->
                     @if(isset($anggaranAktif) && $anggaranAktif)
                     <div
-                        class="hidden sm:flex items-center bg-gray-50 dark:bg-gray-900 rounded-lg p-1 shadow-inner border border-gray-200 dark:border-gray-700 space-x-2">
+                        class="hidden lg:flex items-center bg-gray-50 dark:bg-gray-900 rounded-lg p-1 shadow-inner border border-gray-200 dark:border-gray-700 space-x-2">
                         <span
                             class="text-[10px] font-bold uppercase px-2 text-gray-400 dark:text-gray-500 border-r border-gray-300 dark:border-gray-600">
                             {{ $anggaranAktif->tahun }}

@@ -21,6 +21,62 @@
         </div>
 
         <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-2">
+            @php
+            $sekolahMobile = auth()->user()->sekolah;
+            $triwulanMobile = (int) ($sekolahMobile->triwulan_aktif ?? 0);
+            $anggaranMobile = $anggaranAktif ?? null;
+            $daftarAnggaranMobile = $anggaranMobile && $sekolahMobile
+                ? $sekolahMobile->anggarans->where('tahun', $anggaranMobile->tahun)->sortBy('singkatan')
+                : collect();
+            @endphp
+            @if($sekolahMobile)
+            <div class="lg:hidden mb-4 space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900/50">
+                @if($anggaranMobile)
+                <div>
+                    <p class="mb-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                        Anggaran Aktif · {{ $anggaranMobile->tahun }}
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach($daftarAnggaranMobile as $pilihanAnggaran)
+                        <form method="POST" action="{{ route('anggaran.switch') }}">
+                            @csrf
+                            <input type="hidden" name="singkatan" value="{{ $pilihanAnggaran->singkatan }}">
+                            <input type="hidden" name="tahun" value="{{ $pilihanAnggaran->tahun }}">
+                            <button type="submit" @disabled($anggaranMobile->id === $pilihanAnggaran->id)
+                                class="rounded-md border px-3 py-2 text-xs font-bold transition {{
+                                $anggaranMobile->id === $pilihanAnggaran->id
+                                ? 'border-indigo-600 bg-indigo-600 text-white'
+                                : 'border-gray-300 bg-white text-gray-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300'
+                                }}">
+                                {{ strtoupper($pilihanAnggaran->singkatan) }}
+                            </button>
+                        </form>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
+
+                <div class="{{ $anggaranMobile ? 'border-t border-gray-200 pt-3 dark:border-gray-700' : '' }}">
+                    <label for="mobile-triwulan"
+                        class="mb-2 block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                        Periode Aktif
+                    </label>
+                    <form method="POST" action="{{ route('anggaran.switch-tw') }}" class="flex items-center gap-2">
+                        @csrf
+                        <select id="mobile-triwulan" name="tw"
+                            class="min-w-0 flex-1 rounded-md border-gray-300 bg-white py-2 text-sm font-semibold text-gray-700 shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200">
+                            @foreach([1, 2, 3, 4] as $tw)
+                            <option value="{{ $tw }}" {{ $triwulanMobile === $tw ? 'selected' : '' }}>TW {{ $tw }}</option>
+                            @endforeach
+                        </select>
+                        <button type="submit"
+                            class="shrink-0 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700">
+                            Terapkan
+                        </button>
+                    </form>
+                </div>
+            </div>
+            @endif
 
             {{-- ======================================================= --}}
             {{-- ZONA EKSTRAKURIKULER --}}
@@ -417,66 +473,6 @@
 
         </div>
 
-        @php
-        $sekolahMobile = auth()->user()->sekolah;
-        $triwulanMobile = (int) ($sekolahMobile->triwulan_aktif ?? 0);
-        $anggaranMobile = $anggaranAktif ?? null;
-        $daftarAnggaranMobile = $anggaranMobile && $sekolahMobile
-        ? $sekolahMobile->anggarans->where('tahun', $anggaranMobile->tahun)->sortBy('singkatan')
-        : collect();
-        @endphp
-        @if($sekolahMobile)
-        <div
-            class="sm:hidden border-t border-gray-200 dark:border-gray-700 p-4 shrink-0 bg-gray-50 dark:bg-gray-800/80 space-y-4">
-            @if($anggaranMobile)
-            <div>
-                <p class="text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-wider">
-                    Anggaran Aktif · {{ $anggaranMobile->tahun }}
-                </p>
-                <div class="flex flex-wrap gap-2">
-                    @foreach($daftarAnggaranMobile as $pilihanAnggaran)
-                    <form method="POST" action="{{ route('anggaran.switch') }}">
-                        @csrf
-                        <input type="hidden" name="singkatan" value="{{ $pilihanAnggaran->singkatan }}">
-                        <input type="hidden" name="tahun" value="{{ $pilihanAnggaran->tahun }}">
-                        <button type="submit" @disabled($anggaranMobile->id === $pilihanAnggaran->id)
-                            class="px-3 py-2 text-xs font-bold rounded-md border transition {{
-                            $anggaranMobile->id === $pilihanAnggaran->id
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                            : 'bg-white text-gray-600 border-gray-300 dark:bg-gray-800 dark:border-gray-600
-                            dark:text-gray-300'
-                            }}">
-                            {{ strtoupper($pilihanAnggaran->singkatan) }}
-                        </button>
-                    </form>
-                    @endforeach
-                </div>
-            </div>
-            @endif
-
-            <div class="{{ $anggaranMobile ? 'border-t border-gray-200 dark:border-gray-700 pt-3' : '' }}">
-                <label for="mobile-triwulan"
-                    class="block text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-wider">
-                    Periode Aktif
-                </label>
-                <form method="POST" action="{{ route('anggaran.switch-tw') }}" class="flex items-center gap-2">
-                    @csrf
-                    <select id="mobile-triwulan" name="tw"
-                        class="min-w-0 flex-1 rounded-md border-gray-300 bg-white py-2 text-sm font-semibold text-gray-700 shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200">
-
-                        @foreach([1, 2, 3, 4] as $tw)
-                        <option value="{{ $tw }}" {{ $triwulanMobile===$tw ? 'selected' : '' }}>TW {{ $tw }}
-                        </option>
-                        @endforeach
-                    </select>
-                    <button type="submit"
-                        class="shrink-0 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700">
-                        Terapkan
-                    </button>
-                </form>
-            </div>
-        </div>
-        @endif
 
     </div>
 </aside>
