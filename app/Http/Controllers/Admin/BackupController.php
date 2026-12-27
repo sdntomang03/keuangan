@@ -97,12 +97,29 @@ class BackupController extends Controller
 
     private function suratData(Carbon $start, Carbon $end): array
     {
-        return Surat::query()
+        $surat = Surat::query()
             ->whereBetween('tanggal_surat', [$start->toDateString(), $end->toDateString()])
             ->with(['belanja.rekanan', 'belanja.korek'])
             ->orderBy('tanggal_surat')
             ->get()
             ->toArray();
+
+        $belanjaDenganSurat = Belanja::query()
+            ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
+            ->with([
+                'surats',
+                'rekanan',
+                'korek',
+                'anggaran',
+            ])
+            ->orderBy('tanggal')
+            ->get()
+            ->toArray();
+
+        return [
+            'daftar_surat' => $surat,
+            'belanja_dengan_surat' => $belanjaDenganSurat,
+        ];
     }
 
     private function ekskulData(Carbon $start, Carbon $end): array
