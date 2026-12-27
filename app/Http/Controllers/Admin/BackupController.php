@@ -345,7 +345,10 @@ class BackupController extends Controller
                 foreach (array_values($belanja['pajaks'] ?? []) as $pajak) {
                     $pajakRows[] = [
                         'no_bukti' => $belanja['no_bukti'] ?? '-',
-                        'jenis_pajak' => $pajak['master_pajak']['nama'] ?? $pajak['master_pajak']['jenis'] ?? '-',
+                        'jenis_pajak' => $pajak['master_pajak']['nama_pajak']
+                            ?? $pajak['master_pajak']['nama']
+                            ?? $pajak['master_pajak']['jenis']
+                            ?? '-',
                         'nominal' => $pajak['nominal'] ?? '-',
                         'is_terima' => $pajak['is_terima'] ?? '-',
                         'is_setor' => $pajak['is_setor'] ?? '-',

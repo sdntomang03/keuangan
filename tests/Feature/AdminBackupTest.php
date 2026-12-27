@@ -94,6 +94,40 @@ class AdminBackupTest extends TestCase
             ->assertSee('Detail');
     }
 
+    public function test_imported_backup_lookup_values_come_from_json(): void
+    {
+        $admin = $this->createAdmin();
+        $json = [
+            'module' => 'belanja',
+            'tahun' => 2027,
+            'periode' => 'setahun',
+            'data' => [[
+                'tanggal' => '2027-01-10',
+                'no_bukti' => 'BUKTI-JSON',
+                'uraian' => 'Belanja dari JSON',
+                'anggaran' => ['singkatan' => 'BOS JSON'],
+                'rekanan' => ['nama_rekanan' => 'CV Dari JSON'],
+                'rincian_komponen' => [['nama_komponen' => 'Komponen Dari JSON']],
+                'pajaks' => [[
+                    'nominal' => 12345,
+                    'master_pajak' => ['nama_pajak' => 'Pajak Dari JSON'],
+                ]],
+            ]],
+        ];
+
+        $this->actingAs($admin)
+            ->post(route('admin.backup.results.import'), [
+                'file_json' => UploadedFile::fake()->createWithContent('belanja.json', json_encode($json)),
+            ])
+            ->assertRedirect(route('admin.backup.results'));
+
+        $this->get(route('admin.backup.results'))
+            ->assertOk()
+            ->assertSee('CV Dari JSON')
+            ->assertSee('Pajak Dari JSON')
+            ->assertSee('Komponen Dari JSON');
+    }
+
     private function createAdmin(): User
     {
         $owner = User::factory()->create();

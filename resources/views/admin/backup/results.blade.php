@@ -96,6 +96,13 @@
                     <div>
                         <h3 class="mb-3 text-sm font-black text-slate-800 dark:text-white">{{ $section['title'] }}</h3>
                         @if(count($section['rows']))
+                        @if($selectedModule === 'belanja' && $section['title'] === 'Data Belanja')
+                        <div class="mb-3 flex gap-2">
+                            <button type="button" onclick="filterBelanjaSource('ALL')" class="belanja-source-tab rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white" data-source-tab="ALL">Semua</button>
+                            <button type="button" onclick="filterBelanjaSource('BOS')" class="belanja-source-tab rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600 dark:border-slate-600 dark:text-slate-300" data-source-tab="BOS">BOS</button>
+                            <button type="button" onclick="filterBelanjaSource('BOP')" class="belanja-source-tab rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600 dark:border-slate-600 dark:text-slate-300" data-source-tab="BOP">BOP</button>
+                        </div>
+                        @endif
                         <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                             <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-700">
                                 <thead class="bg-slate-50 dark:bg-slate-700/50">
@@ -110,7 +117,11 @@
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                                     @foreach($section['rows'] as $row)
-                                    <tr>
+                                    @php
+                                        $sourceText = strtoupper(($row['anggaran']['singkatan'] ?? '').' '.($row['anggaran']['nama_anggaran'] ?? ''));
+                                        $sourceType = str_contains($sourceText, 'BOP') ? 'BOP' : (str_contains($sourceText, 'BOS') ? 'BOS' : 'LAINNYA');
+                                    @endphp
+                                    <tr @if($selectedModule === 'belanja' && $section['title'] === 'Data Belanja') data-belanja-source="{{ $sourceType }}" @endif>
                                         @foreach(array_keys($section['columns']) as $key)
                                         <td class="px-3 py-2 align-top text-slate-700 dark:text-slate-200">{{ is_array($row[$key] ?? null) ? json_encode($row[$key], JSON_UNESCAPED_UNICODE) : ($row[$key] ?? '-') }}</td>
                                         @endforeach
@@ -195,6 +206,7 @@
 
             const summary = [
                 ['Uraian', data.uraian || '-'],
+                ['Rekanan', data.rekanan?.nama_rekanan || data.rekanan?.nama || '-'],
                 ['TW', data.tw || '-'],
                 ['Subtotal', data.subtotal || 0],
                 ['Transfer', data.transfer || 0],
@@ -210,7 +222,7 @@
 
             const taxes = data.pajaks || [];
             document.getElementById('belanja-detail-taxes').innerHTML = taxes.length
-                ? taxes.map(item => '<tr><td class="px-3 py-2">' + (item.master_pajak?.nama || item.master_pajak?.jenis || item.dasar_pajak?.nama || '-') + '</td><td class="px-3 py-2 text-right">' + (item.nominal || '-') + '</td><td class="px-3 py-2 text-center">' + (item.is_terima || '-') + '</td><td class="px-3 py-2 text-center">' + (item.is_setor || '-') + '</td></tr>').join('')
+                ? taxes.map(item => '<tr><td class="px-3 py-2">' + (item.master_pajak?.nama_pajak || item.master_pajak?.nama || item.master_pajak?.jenis || item.dasar_pajak?.nama_pajak || '-') + '</td><td class="px-3 py-2 text-right">' + (item.nominal || '-') + '</td><td class="px-3 py-2 text-center">' + (item.is_terima || '-') + '</td><td class="px-3 py-2 text-center">' + (item.is_setor || '-') + '</td></tr>').join('')
                 : '<tr><td colspan="4" class="px-3 py-4 text-center text-slate-500">Tidak ada pajak.</td></tr>';
 
             modal.classList.remove('hidden');
@@ -221,6 +233,19 @@
             const modal = document.getElementById('belanja-detail-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+        }
+
+        function filterBelanjaSource(source) {
+            document.querySelectorAll('[data-belanja-source]').forEach(row => {
+                row.classList.toggle('hidden', source !== 'ALL' && row.dataset.belanjaSource !== source);
+            });
+            document.querySelectorAll('[data-source-tab]').forEach(tab => {
+                const active = tab.dataset.sourceTab === source;
+                tab.classList.toggle('bg-indigo-600', active);
+                tab.classList.toggle('text-white', active);
+                tab.classList.toggle('border', !active);
+                tab.classList.toggle('border-slate-300', !active);
+            });
         }
     </script>
 </x-app-layout>
