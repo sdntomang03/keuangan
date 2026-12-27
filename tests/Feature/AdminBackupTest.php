@@ -90,7 +90,8 @@ class AdminBackupTest extends TestCase
         $this->get(route('admin.backup.results'))
             ->assertOk()
             ->assertSee('Data Belanja')
-            ->assertSee('Belanja uji');
+            ->assertSee('Belanja uji')
+            ->assertSee('Detail');
     }
 
     private function createAdmin(): User

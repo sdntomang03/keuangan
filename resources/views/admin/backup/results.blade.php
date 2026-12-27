@@ -103,6 +103,9 @@
                                         @foreach($section['columns'] as $column)
                                         <th class="px-3 py-2 text-left text-xs font-bold uppercase text-slate-500">{{ $column }}</th>
                                         @endforeach
+                                        @if($selectedModule === 'belanja' && $section['title'] === 'Data Belanja')
+                                        <th class="px-3 py-2 text-center text-xs font-bold uppercase text-slate-500">Aksi</th>
+                                        @endif
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
@@ -111,6 +114,16 @@
                                         @foreach(array_keys($section['columns']) as $key)
                                         <td class="px-3 py-2 align-top text-slate-700 dark:text-slate-200">{{ is_array($row[$key] ?? null) ? json_encode($row[$key], JSON_UNESCAPED_UNICODE) : ($row[$key] ?? '-') }}</td>
                                         @endforeach
+                                        @if($selectedModule === 'belanja' && $section['title'] === 'Data Belanja')
+                                        <td class="px-3 py-2 text-center">
+                                            <button type="button"
+                                                data-belanja="{{ json_encode($row, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}"
+                                                onclick="showBelanjaDetail(this.dataset.belanja)"
+                                                class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700">
+                                                Detail
+                                            </button>
+                                        </td>
+                                        @endif
                                     </tr>
                                     @endforeach
                                 </tbody>
@@ -129,4 +142,85 @@
             </section>
         </div>
     </div>
+
+    <div id="belanja-detail-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 p-4">
+        <div class="max-h-[90vh] w-full max-w-5xl overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-800">
+            <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-700">
+                <div>
+                    <h2 class="text-lg font-black text-slate-800 dark:text-white">Detail Belanja</h2>
+                    <p id="belanja-detail-subtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
+                </div>
+                <button type="button" onclick="closeBelanjaDetail()" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">&times;</button>
+            </div>
+            <div class="max-h-[75vh] overflow-y-auto p-5">
+                <div id="belanja-detail-summary" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
+                <div class="mt-6">
+                    <h3 class="mb-2 text-sm font-black text-slate-800 dark:text-white">Rincian Komponen</h3>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                        <table class="min-w-full text-sm">
+                            <thead class="bg-slate-50 dark:bg-slate-700/50">
+                                <tr>
+                                    <th class="px-3 py-2 text-left">Komponen</th>
+                                    <th class="px-3 py-2 text-left">Spesifikasi</th>
+                                    <th class="px-3 py-2 text-right">Volume</th>
+                                    <th class="px-3 py-2 text-right">Harga</th>
+                                    <th class="px-3 py-2 text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="belanja-detail-components" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="mt-6">
+                    <h3 class="mb-2 text-sm font-black text-slate-800 dark:text-white">Pajak</h3>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                        <table class="min-w-full text-sm">
+                            <thead class="bg-slate-50 dark:bg-slate-700/50">
+                                <tr><th class="px-3 py-2 text-left">Jenis Pajak</th><th class="px-3 py-2 text-right">Nominal</th><th class="px-3 py-2 text-center">Terima</th><th class="px-3 py-2 text-center">Setor</th></tr>
+                            </thead>
+                            <tbody id="belanja-detail-taxes" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showBelanjaDetail(encoded) {
+            const data = JSON.parse(encoded);
+            const modal = document.getElementById('belanja-detail-modal');
+            document.getElementById('belanja-detail-subtitle').textContent =
+                (data.no_bukti || '-') + ' - ' + (data.tanggal || '-');
+
+            const summary = [
+                ['Uraian', data.uraian || '-'],
+                ['TW', data.tw || '-'],
+                ['Subtotal', data.subtotal || 0],
+                ['Transfer', data.transfer || 0],
+            ];
+            document.getElementById('belanja-detail-summary').innerHTML = summary.map(([label, value]) =>
+                '<div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-700"><div class="text-xs font-bold uppercase text-slate-400">' + label + '</div><div class="mt-1 text-sm font-bold text-slate-800 dark:text-white">' + value + '</div></div>'
+            ).join('');
+
+            const components = data.rincian_komponen || data.rincis || [];
+            document.getElementById('belanja-detail-components').innerHTML = components.length
+                ? components.map(item => '<tr><td class="px-3 py-2">' + (item.nama_komponen || item.namakomponen || '-') + '</td><td class="px-3 py-2">' + (item.spesifikasi || item.spek || '-') + '</td><td class="px-3 py-2 text-right">' + (item.volume || '-') + '</td><td class="px-3 py-2 text-right">' + (item.harga_satuan || '-') + '</td><td class="px-3 py-2 text-right">' + (item.total_bruto || '-') + '</td></tr>').join('')
+                : '<tr><td colspan="5" class="px-3 py-4 text-center text-slate-500">Tidak ada rincian komponen.</td></tr>';
+
+            const taxes = data.pajaks || [];
+            document.getElementById('belanja-detail-taxes').innerHTML = taxes.length
+                ? taxes.map(item => '<tr><td class="px-3 py-2">' + (item.master_pajak?.nama || item.master_pajak?.jenis || item.dasar_pajak?.nama || '-') + '</td><td class="px-3 py-2 text-right">' + (item.nominal || '-') + '</td><td class="px-3 py-2 text-center">' + (item.is_terima || '-') + '</td><td class="px-3 py-2 text-center">' + (item.is_setor || '-') + '</td></tr>').join('')
+                : '<tr><td colspan="4" class="px-3 py-4 text-center text-slate-500">Tidak ada pajak.</td></tr>';
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBelanjaDetail() {
+            const modal = document.getElementById('belanja-detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
 </x-app-layout>
