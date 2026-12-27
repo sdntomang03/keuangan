@@ -139,10 +139,21 @@ class BackupController extends Controller
         [$start, $end] = $this->periodRange((int) $validated['tahun'], $validated['periode']);
         $sekolah = Sekolah::findOrFail((int) $validated['sekolah_id']);
 
+        $triwulan = str_starts_with($validated['periode'], 'triwulan_')
+            ? (int) substr($validated['periode'], -1)
+            : null;
+
         $photos = BelanjaFoto::query()
-            ->whereHas('belanja', fn ($query) => $query
-                ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
-                ->whereHas('anggaran', fn ($anggaran) => $anggaran->where('sekolah_id', $sekolah->id)))
+            ->whereHas('belanja', function ($query) use ($validated, $sekolah, $triwulan) {
+                $query->whereHas('anggaran', function ($anggaran) use ($validated, $sekolah) {
+                    $anggaran->where('sekolah_id', $sekolah->id)
+                        ->where('tahun', (int) $validated['tahun']);
+                });
+
+                if ($triwulan !== null) {
+                    $query->where('tw', $triwulan);
+                }
+            })
             ->with(['belanja'])
             ->get();
 
@@ -156,8 +167,15 @@ class BackupController extends Controller
         }
 
         foreach ($photos as $foto) {
-            $source = Storage::disk('public')->path((string) $foto->path);
-            if (! is_file($source)) {
+            $relativePath = ltrim((string) $foto->path, '/');
+            $sourceCandidates = [
+                Storage::disk('public')->path($relativePath),
+                public_path('storage/'.$relativePath),
+                public_path($relativePath),
+                storage_path('app/public/'.$relativePath),
+            ];
+            $source = collect($sourceCandidates)->first(fn (string $path) => is_file($path));
+            if (! $source) {
                 continue;
             }
 
