@@ -36,18 +36,6 @@
                 Komponen
             </a>
 
-            @role('admin')
-            <a href="{{ route('rencana.komponen.import') }}"
-                class="group flex items-center px-2 py-2 text-sm font-medium rounded-md {{ request()->routeIs('rencana.komponen.import*') ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700/50 dark:hover:text-white' }}">
-                <svg class="mr-3 h-5 w-5 {{ request()->routeIs('rencana.komponen.import*') ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 group-hover:text-slate-500 dark:group-hover:text-slate-300' }}"
-                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 16V4m0 0L8 8m4-4l4 4M4 20h16" />
-                </svg>
-                Import Komponen
-            </a>
-            @endrole
-
             <a href="{{ route('rencana.sumber_dana.index') }}"
                 class="group flex items-center px-2 py-2 text-sm font-medium rounded-md {{ request()->routeIs('sumber_dana.*') ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700/50 dark:hover:text-white' }}">
                 <svg class="mr-3 h-5 w-5 {{ request()->routeIs('sumber_dana.*') ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 group-hover:text-slate-500 dark:group-hover:text-slate-300' }}"

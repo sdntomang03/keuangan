@@ -422,6 +422,8 @@
                     014-4z'],
                     ['route' => 'setting.kegiatan.importjson', 'label' => 'Import JSON', 'icon' => 'M4 16v1a3 3 0 003
                     3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'],
+                    ['route' => 'rencana.komponen.import', 'label' => 'Import Komponen', 'icon' => 'M12
+                    16V4m0 0L8 8m4-4l4 4M4 20h16'],
                     ['route' => 'admin.anggaran.index', 'label' => 'Generate Anggaran', 'icon' => 'M9 7h6m0 10v-3m-3
                     3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0
                     00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z'],
