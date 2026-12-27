@@ -34,58 +34,64 @@ class BackupController extends Controller
 
     public function download(Request $request)
     {
-        $validated = $request->validate([
-            'tahun' => 'required|integer',
-            'periode' => 'required|in:setahun,triwulan_1,triwulan_2,triwulan_3,triwulan_4',
-            'sekolah_id' => 'required|integer|exists:sekolahs,id',
-            'modules' => 'required|array|min:1',
-            'modules.*' => 'required|in:belanja,persuratan,ekskul',
-        ]);
+        try {
+            $validated = $request->validate([
+                'tahun' => 'required|integer',
+                'periode' => 'required|in:setahun,triwulan_1,triwulan_2,triwulan_3,triwulan_4',
+                'sekolah_id' => 'required|integer|exists:sekolahs,id',
+                'modules' => 'required|array|min:1',
+                'modules.*' => 'required|in:belanja,persuratan,ekskul',
+            ]);
 
-        [$start, $end] = $this->periodRange((int) $validated['tahun'], $validated['periode']);
-        $backupDir = storage_path('app/private/module-backups');
-        File::ensureDirectoryExists($backupDir);
-        $archivePath = $backupDir.'/BACKUP_'.$validated['tahun'].'_'.strtoupper($validated['periode']).'_S'.$validated['sekolah_id'].'_'.time().'.zip';
+            [$start, $end] = $this->periodRange((int) $validated['tahun'], $validated['periode']);
+            $backupDir = storage_path('app/private/module-backups');
+            File::ensureDirectoryExists($backupDir);
+            $archivePath = $backupDir.'/BACKUP_'.$validated['tahun'].'_'.strtoupper($validated['periode']).'_S'.$validated['sekolah_id'].'_'.time().'.zip';
 
-        $zip = new ZipArchive;
-        if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            return back()->with('error', 'Tidak dapat membuat arsip backup.');
+            $zip = new ZipArchive;
+            if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                return back()->with('error', 'Tidak dapat membuat arsip backup.');
+            }
+
+            foreach ($validated['modules'] as $module) {
+                $data = match ($module) {
+                    'belanja' => $this->belanjaData($start, $end, (int) $validated['sekolah_id']),
+                    'persuratan' => $this->suratData(
+                        $start,
+                        $end,
+                        $validated['periode'],
+                        (int) $validated['tahun'],
+                        (int) $validated['sekolah_id'],
+                    ),
+                    'ekskul' => $this->ekskulData($start, $end, (int) $validated['sekolah_id']),
+                };
+
+                $json = json_encode([
+                    'module' => $module,
+                    'tahun' => (int) $validated['tahun'],
+                    'periode' => $validated['periode'],
+                    'sekolah_id' => (int) $validated['sekolah_id'],
+                    'nama_sekolah' => Sekolah::find((int) $validated['sekolah_id'])?->nama_sekolah,
+                    'start' => $start->toDateString(),
+                    'end' => $end->toDateString(),
+                    'generated_at' => now()->toIso8601String(),
+                    'data' => $data,
+                ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+                $zip->addFromString($module.'.json', $json ?: '[]');
+            }
+
+            $zip->close();
+
+            return response()->download(
+                $archivePath,
+                'BACKUP_'.$validated['tahun'].'_'.strtoupper($validated['periode']).'_S'.$validated['sekolah_id'].'.zip',
+            );
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'Backup gagal dibuat: '.$e->getMessage());
         }
-
-        foreach ($validated['modules'] as $module) {
-            $data = match ($module) {
-                'belanja' => $this->belanjaData($start, $end, (int) $validated['sekolah_id']),
-                'persuratan' => $this->suratData(
-                    $start,
-                    $end,
-                    $validated['periode'],
-                    (int) $validated['tahun'],
-                    (int) $validated['sekolah_id'],
-                ),
-                'ekskul' => $this->ekskulData($start, $end, (int) $validated['sekolah_id']),
-            };
-
-            $json = json_encode([
-                'module' => $module,
-                'tahun' => (int) $validated['tahun'],
-                'periode' => $validated['periode'],
-                'sekolah_id' => (int) $validated['sekolah_id'],
-                'nama_sekolah' => Sekolah::find((int) $validated['sekolah_id'])?->nama_sekolah,
-                'start' => $start->toDateString(),
-                'end' => $end->toDateString(),
-                'generated_at' => now()->toIso8601String(),
-                'data' => $data,
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-            $zip->addFromString($module.'.json', $json ?: '[]');
-        }
-
-        $zip->close();
-
-        return response()->download(
-            $archivePath,
-            'BACKUP_'.$validated['tahun'].'_'.strtoupper($validated['periode']).'_S'.$validated['sekolah_id'].'.zip',
-        );
     }
 
     public function downloadDatabase()

@@ -39,7 +39,7 @@ class AdminBackupTest extends TestCase
                 'tahun' => 2027,
                 'periode' => 'triwulan_4',
                 'sekolah_id' => $admin->sekolah_id,
-                'modules' => ['persuratan', 'ekskul'],
+                'modules' => ['belanja', 'persuratan', 'ekskul'],
             ])
             ->assertOk();
     }
