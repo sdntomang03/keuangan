@@ -12,6 +12,8 @@ use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Table;
+use PhpOffice\PhpSpreadsheet\Worksheet\Table\TableStyle;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class RekapSuratExport implements FromArray, ShouldAutoSize, WithStyles, WithTitle, WithEvents
@@ -135,7 +137,13 @@ class RekapSuratExport implements FromArray, ShouldAutoSize, WithStyles, WithTit
                     $sheet->getColumnDimension($column)->setWidth($width);
                 }
 
-                $sheet->setAutoFilter("A5:F{$lastRow}");
+                if ($lastRow >= 6) {
+                    $table = new Table("A5:F{$lastRow}", 'RekapSurat');
+                    $table->setStyle(new TableStyle(TableStyle::TABLE_STYLE_MEDIUM2));
+                    $sheet->addTable($table);
+                } else {
+                    $sheet->setAutoFilter('A5:F5');
+                }
                 $sheet->freezePane('A6');
                 $sheet->getPageSetup()->setOrientation('landscape');
                 $sheet->getPageSetup()->setFitToWidth(1);
