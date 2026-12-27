@@ -165,6 +165,7 @@
             </div>
             <div class="max-h-[75vh] overflow-y-auto p-5">
                 <div id="belanja-detail-summary" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
+                <div id="belanja-detail-financial" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
                 <div class="mt-6">
                     <h3 class="mb-2 text-sm font-black text-slate-800 dark:text-white">Rincian Komponen</h3>
                     <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
@@ -204,25 +205,53 @@
             document.getElementById('belanja-detail-subtitle').textContent =
                 (data.no_bukti || '-') + ' - ' + (data.tanggal || '-');
 
+            const rupiah = (value) => new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
+            }).format(Number(value || 0));
+            const numberValue = (value) => Number(String(value ?? 0).replace(/[^0-9.-]/g,'')) || 0;
+
             const summary = [
                 ['Uraian', data.uraian || '-'],
                 ['Rekanan', data.rekanan?.nama_rekanan || data.rekanan?.nama || '-'],
-                ['TW', data.tw || '-'],
-                ['Subtotal', data.subtotal || 0],
-                ['Transfer', data.transfer || 0],
+                ['Triwulan', data.tw ? 'TW ' + data.tw : '-'],
+                ['Status', data.status || '-'],
             ];
             document.getElementById('belanja-detail-summary').innerHTML = summary.map(([label, value]) =>
                 '<div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-700"><div class="text-xs font-bold uppercase text-slate-400">' + label + '</div><div class="mt-1 text-sm font-bold text-slate-800 dark:text-white">' + value + '</div></div>'
             ).join('');
 
+            const taxes = data.pajaks || [];
+            const ppnFromTaxes = taxes
+                .filter(item => (item.master_pajak?.nama_pajak || item.master_pajak?.nama || '').toUpperCase().includes('PPN'))
+                .reduce((sum, item) => sum + numberValue(item.nominal), 0);
+            const pphFromTaxes = taxes
+                .filter(item => (item.master_pajak?.nama_pajak || item.master_pajak?.nama || '').toUpperCase().includes('PPH'))
+                .reduce((sum, item) => sum + numberValue(item.nominal), 0);
+            const total = numberValue(data.subtotal);
+            const ppn = numberValue(data.ppn) || ppnFromTaxes;
+            const pph = numberValue(data.pph) || pphFromTaxes;
+            const jumlah = total + ppn - pph;
+
+            const financial = [
+                ['Total', rupiah(total), 'bg-slate-900 text-white'],
+                ['PPN', rupiah(ppn), 'bg-blue-50 text-blue-800 dark:bg-blue-900/30 dark:text-blue-200'],
+                ['PPh', rupiah(pph), 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200'],
+                ['Jumlah', rupiah(jumlah), 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200'],
+            ];
+            document.getElementById('belanja-detail-financial').innerHTML = financial.map(([label, value, classes]) =>
+                '<div class="rounded-xl p-4 ' + classes + '"><div class="text-xs font-bold uppercase tracking-wider opacity-75">' + label + '</div><div class="mt-1 text-xl font-black">' + value + '</div></div>'
+            ).join('');
+
             const components = data.rincian_komponen || data.rincis || [];
             document.getElementById('belanja-detail-components').innerHTML = components.length
-                ? components.map(item => '<tr><td class="px-3 py-2">' + (item.nama_komponen || item.namakomponen || '-') + '</td><td class="px-3 py-2">' + (item.spesifikasi || item.spek || '-') + '</td><td class="px-3 py-2 text-right">' + (item.volume || '-') + '</td><td class="px-3 py-2 text-right">' + (item.harga_satuan || '-') + '</td><td class="px-3 py-2 text-right">' + (item.total_bruto || '-') + '</td></tr>').join('')
+                ? components.map(item => '<tr class="text-slate-700 dark:text-slate-200"><td class="px-3 py-2">' + (item.nama_komponen || item.namakomponen || '-') + '</td><td class="px-3 py-2">' + (item.spesifikasi || item.spek || '-') + '</td><td class="px-3 py-2 text-right">' + (item.volume || '-') + '</td><td class="px-3 py-2 text-right">' + rupiah(item.harga_satuan) + '</td><td class="px-3 py-2 text-right font-bold">' + rupiah(item.total_bruto) + '</td></tr>').join('')
                 : '<tr><td colspan="5" class="px-3 py-4 text-center text-slate-500">Tidak ada rincian komponen.</td></tr>';
 
-            const taxes = data.pajaks || [];
             document.getElementById('belanja-detail-taxes').innerHTML = taxes.length
-                ? taxes.map(item => '<tr><td class="px-3 py-2">' + (item.master_pajak?.nama_pajak || item.master_pajak?.nama || item.master_pajak?.jenis || item.dasar_pajak?.nama_pajak || '-') + '</td><td class="px-3 py-2 text-right">' + (item.nominal || '-') + '</td><td class="px-3 py-2 text-center">' + (item.is_terima || '-') + '</td><td class="px-3 py-2 text-center">' + (item.is_setor || '-') + '</td></tr>').join('')
+                ? taxes.map(item => '<tr class="text-slate-700 dark:text-slate-200"><td class="px-3 py-2">' + (item.master_pajak?.nama_pajak || item.master_pajak?.nama || item.master_pajak?.jenis || item.dasar_pajak?.nama_pajak || '-') + '</td><td class="px-3 py-2 text-right font-bold">' + rupiah(item.nominal) + '</td><td class="px-3 py-2 text-center">' + (item.is_terima ? 'Ya' : 'Tidak') + '</td><td class="px-3 py-2 text-center">' + (item.is_setor ? 'Ya' : 'Tidak') + '</td></tr>').join('')
                 : '<tr><td colspan="4" class="px-3 py-4 text-center text-slate-500">Tidak ada pajak.</td></tr>';
 
             modal.classList.remove('hidden');
