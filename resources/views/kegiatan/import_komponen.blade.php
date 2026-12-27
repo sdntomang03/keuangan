@@ -1,5 +1,5 @@
-<x-manual-layout>
-    <div class="max-w-4xl mx-auto">
+<x-app-layout>
+    <div class="max-w-4xl mx-auto py-8">
         <div class="mb-6">
             <h2 class="text-2xl font-bold text-slate-800 dark:text-white uppercase tracking-tight">
                 Import Master Komponen (JSON)
@@ -38,18 +38,7 @@
                 @csrf
 
                 <div class="p-6 md:p-8 space-y-8">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div class="space-y-2">
-                            <label class="block text-sm font-semibold text-slate-700 dark:text-slate-200">Unit
-                                Sekolah</label>
-                            <input type="hidden" name="school_id"
-                                value="{{ auth()->user()->sekolah_id ?? auth()->user()->school_id }}">
-                            <input type="text"
-                                value="{{ auth()->user()->sekolah->nama_sekolah ?? 'Nama sekolah tidak ditemukan' }}"
-                                readonly
-                                class="block w-full rounded-lg border-slate-300 bg-slate-100 text-slate-500 font-semibold cursor-not-allowed dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400 shadow-sm text-sm">
-                        </div>
-
+                    <div class="grid grid-cols-1 gap-8">
                         <div class="space-y-2">
                             <label for="file_json"
                                 class="block text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -134,4 +123,4 @@
             </form>
         </div>
     </div>
-</x-manual-layout>
+</x-app-layout>
