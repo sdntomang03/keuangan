@@ -102,7 +102,6 @@ class NpdController extends Controller
         // 1. Validasi Input Dasar
         $request->validate([
             'tanggal' => 'required|date',
-            'no_bukti' => 'required|string|max:255',
             'uraian' => 'required|string|max:255',
             'items' => 'required|array',
         ]);
@@ -201,7 +200,7 @@ class NpdController extends Controller
             $totalPenerimaan = (float) collect($validItems)->sum('nominal');
             $penerimaan = Penerimaan::create([
                 'tanggal' => $request->tanggal,
-                'no_bukti' => $request->no_bukti,
+                'no_bukti' => $nomorNpd,
                 'uraian' => $request->uraian,
                 'nominal' => $totalPenerimaan,
                 'anggaran_id' => $anggaranIdAktif,

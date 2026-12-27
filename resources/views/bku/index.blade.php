@@ -479,12 +479,6 @@
                                         class="w-full border-gray-200 rounded-xl focus:ring-emerald-500">
                                 </div>
                                 <div>
-                                    <label class="block text-[10px] font-black uppercase text-gray-400 mb-1">Nomor
-                                        Bukti</label>
-                                    <input type="text" name="no_bukti" required
-                                        class="w-full border-gray-200 rounded-xl focus:ring-emerald-500 uppercase">
-                                </div>
-                                <div>
                                     <label
                                         class="block text-[10px] font-black uppercase text-gray-400 mb-1">Uraian</label>
                                     <textarea name="uraian" rows="2" required
@@ -536,12 +530,6 @@
                                             class="block text-[10px] font-black uppercase text-gray-400 mb-1">Tanggal</label>
                                         <input type="date" name="tanggal" x-model="editData.tanggal" required
                                             class="w-full border-gray-200 rounded-xl focus:ring-blue-500">
-                                    </div>
-                                    <div>
-                                        <label class="block text-[10px] font-black uppercase text-gray-400 mb-1">Nomor
-                                            Bukti</label>
-                                        <input type="text" name="no_bukti" x-model="editData.no_bukti" required
-                                            class="w-full border-gray-200 rounded-xl focus:ring-blue-500 uppercase">
                                     </div>
                                     <div>
                                         <label

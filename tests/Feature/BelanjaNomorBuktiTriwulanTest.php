@@ -185,7 +185,6 @@ class BelanjaNomorBuktiTriwulanTest extends TestCase
         $this->actingAs($user)
             ->post(route('npd.store_massal'), [
                 'tanggal' => '2026-05-10',
-                'no_bukti' => '001/NPD',
                 'uraian' => 'Pencairan Dana NPD',
                 'items' => [
                     [
@@ -210,14 +209,14 @@ class BelanjaNomorBuktiTriwulanTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertDatabaseHas('penerimaans', [
-            'no_bukti' => '001/NPD',
+            'no_bukti' => '002/420.1/SD',
             'uraian' => 'Pencairan Dana NPD',
             'nominal' => 550000,
             'anggaran_id' => $anggaran->id,
             'tw' => 2,
         ]);
         $this->assertDatabaseHas('bkus', [
-            'no_bukti' => '001/NPD',
+            'no_bukti' => '002/420.1/SD',
             'uraian' => 'Pencairan Dana NPD',
             'debit' => 550000,
             'kredit' => 0,

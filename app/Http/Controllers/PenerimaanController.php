@@ -15,7 +15,6 @@ class PenerimaanController extends Controller
     {
         $request->validate([
             'tanggal' => 'required|date',
-            'no_bukti' => 'required|string',
             'uraian' => 'required|string',
             'nominal' => 'required|numeric',
         ]);
@@ -29,11 +28,24 @@ class PenerimaanController extends Controller
         try {
             DB::transaction(function () use ($request, $anggaran) {
                 $sekolah = Sekolah::where('id', auth()->user()->sekolah_id)->first();
+                $tahun = (int) $anggaran->tahun;
+                $tw = (int) $sekolah->triwulan_aktif;
+                $baseNumber = 0;
+                if ($sekolah->nomor_surat) {
+                    $parts = explode('/', $sekolah->nomor_surat);
+                    $baseNumber = (int) $parts[0];
+                }
+                $jumlahPenerimaanTahun = Penerimaan::where('anggaran_id', $anggaran->id)
+                    ->whereYear('tanggal', $tahun)
+                    ->count();
+                $nextUrut = $baseNumber + $jumlahPenerimaanTahun + 1;
+                $kodeSurat = $sekolah->kode_surat ?? 'PENERIMAAN/'.$tahun;
+                $noBukti = str_pad((string) $nextUrut, 3, '0', STR_PAD_LEFT).'/'.$kodeSurat;
                 // 2. Simpan data penerimaan dengan ID anggaran & User ID
 
                 $p = Penerimaan::create([
                     'tanggal' => $request->tanggal,
-                    'no_bukti' => $request->no_bukti,
+                    'no_bukti' => $noBukti,
                     'uraian' => $request->uraian,
                     'nominal' => $request->nominal,
                     'anggaran_id' => $anggaran->id,
@@ -92,7 +104,6 @@ class PenerimaanController extends Controller
 
         $validated = $request->validate([
             'tanggal' => 'required|date',
-            'no_bukti' => 'required|string',
             'uraian' => 'required|string',
             'nominal' => 'required|numeric',
         ]);
@@ -104,7 +115,7 @@ class PenerimaanController extends Controller
                 // Sinkronkan ke BKU
                 DB::table('bkus')->where('penerimaan_id', $penerimaan->id)->update([
                     'tanggal' => $validated['tanggal'],
-                    'no_bukti' => $validated['no_bukti'],
+                    'no_bukti' => $penerimaan->no_bukti,
                     'uraian' => $validated['uraian'],
                     'debit' => $validated['nominal'],
                 ]);
