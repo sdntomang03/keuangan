@@ -13,6 +13,7 @@ class PenomoranSuratController extends Controller
         $user = auth()->user();
         $sekolahId = $user->sekolah_id;
         $twAktif = $this->triwulanAktif();
+        $tahunAnggaranAktif = $user->sekolah?->tahunAnggaranAktif();
 
         $penomorans = PenomoranSurat::where('sekolah_id', $sekolahId)
             ->orderBy('tahun', 'desc')
@@ -34,7 +35,7 @@ class PenomoranSuratController extends Controller
                 return $penomoran;
             });
 
-        return view('penomoran_surat.index', compact('penomorans', 'twAktif'));
+        return view('penomoran_surat.index', compact('penomorans', 'twAktif', 'tahunAnggaranAktif'));
     }
 
     public function store(Request $request)
@@ -46,6 +47,15 @@ class PenomoranSuratController extends Controller
             'nomor_awal' => 'required|integer|min:1',
         ]);
 
+        $tahunAnggaranAktif = auth()->user()?->sekolah?->tahunAnggaranAktif();
+        if ($tahunAnggaranAktif === null) {
+            return back()->with('error', 'Anggaran aktif belum ditentukan.');
+        }
+
+        if ((int) $request->tahun !== $tahunAnggaranAktif) {
+            return back()->with('error', "Tahun surat harus sesuai dengan Anggaran Aktif ({$tahunAnggaranAktif}).");
+        }
+
         $twAktif = $this->triwulanAktif();
         if ($twAktif === null || (int) $request->triwulan !== $twAktif) {
             return back()->with('error', 'Pengaturan nomor surat hanya dapat diubah pada Triwulan aktif.');
@@ -56,7 +66,7 @@ class PenomoranSuratController extends Controller
             PenomoranSurat::updateOrCreate(
                 [
                     'sekolah_id' => auth()->user()->sekolah_id,
-                    'tahun' => $request->tahun,
+                    'tahun' => $tahunAnggaranAktif,
                     'triwulan' => $request->triwulan,
                 ],
                 [
@@ -64,7 +74,7 @@ class PenomoranSuratController extends Controller
                 ]
             );
 
-            return back()->with('success', "Nomor awal untuk Triwulan {$request->triwulan} Tahun {$request->tahun} berhasil disimpan.");
+            return back()->with('success', "Nomor awal untuk Triwulan {$request->triwulan} Tahun {$tahunAnggaranAktif} berhasil disimpan.");
 
         } catch (\Exception $e) {
             // 3. Tangkap jika terjadi error database

@@ -17,6 +17,36 @@ class PersuratanTriwulanAktifTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_penomoran_defaults_to_the_active_budget_year(): void
+    {
+        ['user' => $user, 'sekolah' => $sekolah] = $this->createContext();
+        $tahunAnggaranBaru = ((int) date('Y')) + 1;
+        $anggaran = Anggaran::where('sekolah_id', $sekolah->id)->firstOrFail();
+        $anggaran->update(['tahun' => $tahunAnggaranBaru]);
+        $sekolah->update(['anggaran_id_aktif' => $anggaran->id]);
+
+        $this->actingAs($user)
+            ->get(route('penomoran-surat.index'))
+            ->assertOk()
+            ->assertSee('name="tahun" value="'.$tahunAnggaranBaru.'"', false);
+
+        $this->actingAs($user)
+            ->post(route('penomoran-surat.store'), [
+                'tahun' => $tahunAnggaranBaru,
+                'triwulan' => 2,
+                'nomor_awal' => 20,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('penomoran_surats', [
+            'sekolah_id' => $sekolah->id,
+            'tahun' => $tahunAnggaranBaru,
+            'triwulan' => 2,
+            'nomor_awal' => 20,
+        ]);
+    }
+
     public function test_other_correspondence_is_added_to_the_active_quarter_number_sequence(): void
     {
         ['user' => $user, 'suratAktif' => $suratAktif] = $this->createContext();

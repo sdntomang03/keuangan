@@ -133,6 +133,11 @@ class SuratController extends Controller
             return;
         }
 
+        $tahunAnggaranAktif = $sekolah->tahunAnggaranAktif();
+        if ($tahunAnggaranAktif !== null) {
+            $tahun = $tahunAnggaranAktif;
+        }
+
         // 1. Ambil data nomor awal yang diinput manual oleh user
         $penomoran = PenomoranSurat::where('sekolah_id', $sekolahId)
             ->where('tahun', $tahun)

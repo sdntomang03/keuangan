@@ -44,14 +44,14 @@
                     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                         <h3 class="font-bold text-gray-800 mb-4 border-b pb-2">Set / Update Nomor Awal</h3>
 
-                        @if($twAktif)
+                        @if($twAktif && $tahunAnggaranAktif)
                         <form action="{{ route('penomoran-surat.store') }}" method="POST" class="space-y-4">
                             @csrf
                             <input type="hidden" name="triwulan" value="{{ $twAktif }}">
                             <div>
                                 <label class="block text-xs font-black uppercase text-gray-500 mb-1">Tahun</label>
-                                <input type="number" name="tahun" value="{{ date('Y') }}" required
-                                    class="w-full border-gray-200 rounded-xl focus:ring-blue-500">
+                                <input type="number" name="tahun" value="{{ $tahunAnggaranAktif }}" required readonly
+                                    class="w-full border-gray-200 rounded-xl bg-gray-100 text-gray-700 focus:ring-blue-500">
                             </div>
 
                             <div>
@@ -76,7 +76,11 @@
                         </form>
                         @else
                         <p class="rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-800">
+                            @if(!$tahunAnggaranAktif)
+                            Anggaran aktif belum ditentukan. Pengaturan nomor surat tidak dapat diubah.
+                            @else
                             Triwulan aktif belum ditentukan. Pengaturan nomor surat tidak dapat diubah.
+                            @endif
                         </p>
                         @endif
                     </div>
