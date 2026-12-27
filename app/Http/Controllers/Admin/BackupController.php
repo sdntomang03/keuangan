@@ -131,7 +131,12 @@ class BackupController extends Controller
         $selectedModule = (string) $request->query('module', '');
         $json = null;
 
-        if ($selectedArchive !== '' && is_file($selectedFile)) {
+        if ($request->session()->has('imported_backup_json')) {
+            $selectedArchive = 'Unggah: '.$request->session()->get('imported_backup_filename', 'backup.json');
+            $json = $request->session()->get('imported_backup_json');
+            $selectedModule = (string) ($json['module'] ?? $request->session()->get('imported_backup_module', ''));
+            $availableModules = $selectedModule !== '' ? [$selectedModule] : [];
+        } elseif ($selectedArchive !== '' && is_file($selectedFile)) {
             $zip = new ZipArchive;
             if ($zip->open($selectedFile) === true) {
                 for ($index = 0; $index < $zip->numFiles; $index++) {
@@ -153,13 +158,180 @@ class BackupController extends Controller
             }
         }
 
+        $friendlySections = $json ? $this->friendlySections($json) : [];
+
         return view('admin.backup.results', compact(
             'archives',
             'selectedArchive',
             'availableModules',
             'selectedModule',
             'json',
+            'friendlySections',
         ));
+    }
+
+    public function importJson(Request $request)
+    {
+        $request->validate([
+            'file_json' => 'required|file|mimetypes:application/json,text/plain|max:10240',
+        ]);
+
+        $content = file_get_contents($request->file('file_json')->getRealPath());
+        $json = json_decode($content, true);
+        if (! is_array($json)) {
+            return back()->with('error', 'File JSON tidak valid.');
+        }
+
+        return redirect()->route('admin.backup.results')->with([
+            'imported_backup_json' => $json,
+            'imported_backup_filename' => $request->file('file_json')->getClientOriginalName(),
+            'imported_backup_module' => (string) ($json['module'] ?? ''),
+        ]);
+    }
+
+    public function downloadJson(Request $request)
+    {
+        $archive = basename((string) $request->query('archive', ''));
+        $module = (string) $request->query('module', '');
+        $file = storage_path('app/private/module-backups/'.$archive);
+
+        if ($archive === '' || $module === '' || ! is_file($file)) {
+            abort(404);
+        }
+
+        $zip = new ZipArchive;
+        if ($zip->open($file) !== true) {
+            abort(404);
+        }
+
+        $content = $zip->getFromName($module.'.json');
+        $zip->close();
+        if ($content === false) {
+            abort(404);
+        }
+
+        return response()->streamDownload(
+            fn () => print($content),
+            $module.'.json',
+            ['Content-Type' => 'application/json'],
+        );
+    }
+
+    public function deleteArchive(Request $request)
+    {
+        $archive = basename((string) $request->input('archive', ''));
+        $file = storage_path('app/private/module-backups/'.$archive);
+        if ($archive !== '' && is_file($file)) {
+            @unlink($file);
+        }
+
+        return redirect()->route('admin.backup.results')->with('success', 'Arsip backup JSON berhasil dihapus.');
+    }
+
+    public function deleteModule(Request $request)
+    {
+        $archive = basename((string) $request->input('archive', ''));
+        $module = (string) $request->input('module', '');
+        $file = storage_path('app/private/module-backups/'.$archive);
+        if ($archive === '' || $module === '' || ! is_file($file)) {
+            return back()->with('error', 'Arsip atau modul tidak ditemukan.');
+        }
+
+        $zip = new ZipArchive;
+        if ($zip->open($file) !== true) {
+            return back()->with('error', 'Arsip backup tidak dapat dibuka.');
+        }
+
+        $zip->deleteName($module.'.json');
+        $remaining = $zip->numFiles;
+        $zip->close();
+
+        if ($remaining === 0) {
+            @unlink($file);
+        }
+
+        return redirect()->route('admin.backup.results', ['archive' => $archive])->with('success', "Modul {$module} berhasil dihapus.");
+    }
+
+    private function friendlySections(array $json): array
+    {
+        $module = (string) ($json['module'] ?? '');
+        $data = $json['data'] ?? [];
+
+        if ($module === 'belanja') {
+            $rows = is_array($data) ? array_values($data) : [];
+            return [[
+                'title' => 'Data Belanja',
+                'columns' => [
+                    'tanggal' => 'Tanggal',
+                    'no_bukti' => 'No. Bukti',
+                    'uraian' => 'Uraian',
+                    'subtotal' => 'Subtotal',
+                    'ppn' => 'PPN',
+                    'transfer' => 'Transfer',
+                    'status' => 'Status',
+                ],
+                'rows' => $rows,
+            ]];
+        }
+
+        if ($module === 'persuratan') {
+            $sections = [];
+            $labels = [
+                'daftar_surat' => 'Daftar Surat',
+                'surat_permintaan_harga' => 'Surat Permintaan Harga',
+                'surat_negosiasi_harga' => 'Surat Negosiasi Harga',
+                'surat_pesanan' => 'Surat Pesanan',
+                'belanja_dengan_surat' => 'Belanja dan Surat',
+            ];
+
+            foreach ($labels as $key => $title) {
+                $rows = is_array($data[$key] ?? null) ? array_values($data[$key]) : [];
+                if ($key === 'belanja_dengan_surat') {
+                    $rows = array_map(function (array $row) {
+                        $surats = array_values($row['surats'] ?? []);
+                        $row['_surat'] = collect($surats)->map(fn ($surat) => ($surat['nomor_surat'] ?? '-').' ('.($surat['jenis_surat'] ?? '-').')')->implode(', ');
+                        return $row;
+                    }, $rows);
+                }
+
+                $sections[] = [
+                    'title' => $title,
+                    'columns' => $key === 'belanja_dengan_surat'
+                        ? ['tanggal' => 'Tanggal', 'no_bukti' => 'No. Bukti', 'uraian' => 'Uraian', '_surat' => 'Surat']
+                        : ['tanggal_surat' => 'Tanggal Surat', 'nomor_surat' => 'Nomor Surat', 'jenis_surat' => 'Jenis', 'keterangan' => 'Keterangan'],
+                    'rows' => $rows,
+                ];
+            }
+
+            return $sections;
+        }
+
+        if ($module === 'ekskul') {
+            return [
+                [
+                    'title' => 'Ekskul',
+                    'columns' => ['nama_ekskul' => 'Nama Ekskul', 'periode' => 'Periode', 'keterangan' => 'Keterangan'],
+                    'rows' => is_array($data['ekskul'] ?? null) ? array_values($data['ekskul']) : [],
+                ],
+                [
+                    'title' => 'Laporan Ekskul',
+                    'columns' => ['tanggal_kegiatan' => 'Tanggal', 'materi' => 'Materi', 'catatan' => 'Catatan'],
+                    'rows' => is_array($data['laporan'] ?? null) ? array_values($data['laporan']) : [],
+                ],
+                [
+                    'title' => 'SPJ Ekskul',
+                    'columns' => ['id' => 'ID', 'tanggal' => 'Tanggal', 'belanja_id' => 'ID Belanja'],
+                    'rows' => is_array($data['spj'] ?? null) ? array_values($data['spj']) : [],
+                ],
+            ];
+        }
+
+        return [[
+            'title' => 'Data Backup',
+            'columns' => [],
+            'rows' => [],
+        ]];
     }
 
     private function periodRange(int $tahun, string $periode): array

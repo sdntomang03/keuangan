@@ -6,6 +6,7 @@ use App\Models\Anggaran;
 use App\Models\Sekolah;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -59,6 +60,36 @@ class AdminBackupTest extends TestCase
             ->get(route('admin.backup.results'))
             ->assertOk()
             ->assertSee('Hasil Backup JSON');
+    }
+
+    public function test_admin_can_import_backup_json_and_view_friendly_table(): void
+    {
+        $admin = $this->createAdmin();
+        $json = [
+            'module' => 'belanja',
+            'tahun' => 2027,
+            'periode' => 'setahun',
+            'data' => [[
+                'tanggal' => '2027-01-10',
+                'no_bukti' => 'BUKTI-1',
+                'uraian' => 'Belanja uji',
+                'subtotal' => 100000,
+                'ppn' => 0,
+                'transfer' => 100000,
+                'status' => 'posted',
+            ]],
+        ];
+
+        $this->actingAs($admin)
+            ->post(route('admin.backup.results.import'), [
+                'file_json' => UploadedFile::fake()->createWithContent('belanja.json', json_encode($json)),
+            ])
+            ->assertRedirect(route('admin.backup.results'));
+
+        $this->get(route('admin.backup.results'))
+            ->assertOk()
+            ->assertSee('Data Belanja')
+            ->assertSee('Belanja uji');
     }
 
     private function createAdmin(): User

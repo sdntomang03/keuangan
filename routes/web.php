@@ -421,6 +421,10 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('/backup/download', [BackupController::class, 'download'])->name('backup.download');
     Route::post('/backup/database', [BackupController::class, 'downloadDatabase'])->name('backup.database');
     Route::get('/backup/results', [BackupController::class, 'results'])->name('backup.results');
+    Route::post('/backup/results/import', [BackupController::class, 'importJson'])->name('backup.results.import');
+    Route::get('/backup/results/download', [BackupController::class, 'downloadJson'])->name('backup.results.download');
+    Route::delete('/backup/results/archive', [BackupController::class, 'deleteArchive'])->name('backup.results.archive.delete');
+    Route::delete('/backup/results/module', [BackupController::class, 'deleteModule'])->name('backup.results.module.delete');
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('setting')->group(function () {
