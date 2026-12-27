@@ -31,7 +31,7 @@ class BackupController extends Controller
     {
         $validated = $request->validate([
             'tahun' => 'required|integer',
-            'periode' => 'required|in:setahun,semester_1,semester_2',
+            'periode' => 'required|in:setahun,triwulan_1,triwulan_2,triwulan_3,triwulan_4',
             'modules' => 'required|array|min:1',
             'modules.*' => 'required|in:belanja,persuratan,ekskul',
         ]);
@@ -70,15 +70,17 @@ class BackupController extends Controller
 
         return response()->download(
             $archivePath,
-            'BACKUP_'.$validated['tahun'].'_'.$strtoupper($validated['periode']).'.zip',
+            'BACKUP_'.$validated['tahun'].'_'.strtoupper($validated['periode']).'.zip',
         )->deleteFileAfterSend(true);
     }
 
     private function periodRange(int $tahun, string $periode): array
     {
         return match ($periode) {
-            'semester_1' => [Carbon::create($tahun, 1, 1)->startOfDay(), Carbon::create($tahun, 6, 30)->endOfDay()],
-            'semester_2' => [Carbon::create($tahun, 7, 1)->startOfDay(), Carbon::create($tahun, 12, 31)->endOfDay()],
+            'triwulan_1' => [Carbon::create($tahun, 1, 1)->startOfDay(), Carbon::create($tahun, 3, 31)->endOfDay()],
+            'triwulan_2' => [Carbon::create($tahun, 4, 1)->startOfDay(), Carbon::create($tahun, 6, 30)->endOfDay()],
+            'triwulan_3' => [Carbon::create($tahun, 7, 1)->startOfDay(), Carbon::create($tahun, 9, 30)->endOfDay()],
+            'triwulan_4' => [Carbon::create($tahun, 10, 1)->startOfDay(), Carbon::create($tahun, 12, 31)->endOfDay()],
             default => [Carbon::create($tahun, 1, 1)->startOfDay(), Carbon::create($tahun, 12, 31)->endOfDay()],
         };
     }

@@ -32,8 +32,10 @@
                         <select id="periode" name="periode" required
                             class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
                             <option value="setahun">1 Tahun (Januari - Desember)</option>
-                            <option value="semester_1">Semester 1 (Januari - Juni)</option>
-                            <option value="semester_2">Semester 2 (Juli - Desember)</option>
+                            <option value="triwulan_1">Triwulan 1 (Januari - Maret)</option>
+                            <option value="triwulan_2">Triwulan 2 (April - Juni)</option>
+                            <option value="triwulan_3">Triwulan 3 (Juli - September)</option>
+                            <option value="triwulan_4">Triwulan 4 (Oktober - Desember)</option>
                         </select>
                     </div>
                 </div>
