@@ -420,6 +420,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/backup', [BackupController::class, 'index'])->name('backup.index');
     Route::post('/backup/download', [BackupController::class, 'download'])->name('backup.download');
     Route::post('/backup/database', [BackupController::class, 'downloadDatabase'])->name('backup.database');
+    Route::post('/backup/photos', [BackupController::class, 'downloadPhotos'])->name('backup.photos');
     Route::get('/backup/results', [BackupController::class, 'results'])->name('backup.results');
     Route::post('/backup/results/import', [BackupController::class, 'importJson'])->name('backup.results.import');
     Route::get('/backup/results/download', [BackupController::class, 'downloadJson'])->name('backup.results.download');

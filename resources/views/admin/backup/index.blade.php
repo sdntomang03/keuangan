@@ -18,6 +18,16 @@
                 @csrf
                 <div class="grid gap-6 md:grid-cols-2">
                     <div>
+                        <label for="sekolah_id" class="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">Sekolah</label>
+                        <select id="sekolah_id" name="sekolah_id" required
+                            class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
+                            <option value="">Pilih Sekolah</option>
+                            @foreach($sekolahs as $sekolah)
+                            <option value="{{ $sekolah->id }}">{{ $sekolah->nama_sekolah }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
                         <label for="tahun" class="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">Tahun Anggaran</label>
                         <select id="tahun" name="tahun" required
                             class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
@@ -68,6 +78,38 @@
                         class="inline-flex items-center rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-700">
                         Buat & Unduh Backup
                     </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="mt-6 rounded-2xl border border-sky-200 bg-sky-50 p-6 shadow-sm dark:border-sky-800 dark:bg-sky-900/20 sm:p-8">
+            <h2 class="text-lg font-black text-slate-800 dark:text-white">Download Dokumentasi Foto SPJ</h2>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Pilih sekolah, tahun, dan periode untuk mengunduh gambar dokumentasi SPJ dalam satu ZIP.</p>
+            <form action="{{ route('admin.backup.photos') }}" method="POST" class="mt-5 grid gap-4 md:grid-cols-3">
+                @csrf
+                <select name="sekolah_id" required
+                    class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
+                    <option value="">Pilih Sekolah</option>
+                    @foreach($sekolahs as $sekolah)
+                    <option value="{{ $sekolah->id }}">{{ $sekolah->nama_sekolah }}</option>
+                    @endforeach
+                </select>
+                <select name="tahun" required
+                    class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
+                    @foreach(($tahunTersedia->isNotEmpty() ? $tahunTersedia : collect([(int) date('Y')])) as $tahun)
+                    <option value="{{ $tahun }}">{{ $tahun }}</option>
+                    @endforeach
+                </select>
+                <select name="periode" required
+                    class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
+                    <option value="setahun">1 Tahun</option>
+                    <option value="triwulan_1">Triwulan 1</option>
+                    <option value="triwulan_2">Triwulan 2</option>
+                    <option value="triwulan_3">Triwulan 3</option>
+                    <option value="triwulan_4">Triwulan 4</option>
+                </select>
+                <div class="md:col-span-3 flex justify-end">
+                    <button type="submit" class="rounded-lg bg-sky-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-700">Unduh Foto SPJ</button>
                 </div>
             </form>
         </div>

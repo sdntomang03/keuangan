@@ -38,6 +38,7 @@ class AdminBackupTest extends TestCase
             ->post(route('admin.backup.download'), [
                 'tahun' => 2027,
                 'periode' => 'triwulan_4',
+                'sekolah_id' => $admin->sekolah_id,
                 'modules' => ['persuratan', 'ekskul'],
             ])
             ->assertOk();

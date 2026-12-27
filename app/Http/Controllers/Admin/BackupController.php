@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Anggaran;
 use App\Models\Belanja;
+use App\Models\BelanjaFoto;
 use App\Models\Ekskul;
 use App\Models\LaporanEkskul;
+use App\Models\Sekolah;
 use App\Models\SpjEkskul;
 use App\Models\Surat;
 use Illuminate\Http\Request;
@@ -25,8 +27,9 @@ class BackupController extends Controller
             ->distinct()
             ->orderByDesc('tahun')
             ->pluck('tahun');
+        $sekolahs = Sekolah::query()->orderBy('nama_sekolah')->get(['id', 'nama_sekolah']);
 
-        return view('admin.backup.index', compact('tahunTersedia'));
+        return view('admin.backup.index', compact('tahunTersedia', 'sekolahs'));
     }
 
     public function download(Request $request)
@@ -34,6 +37,7 @@ class BackupController extends Controller
         $validated = $request->validate([
             'tahun' => 'required|integer',
             'periode' => 'required|in:setahun,triwulan_1,triwulan_2,triwulan_3,triwulan_4',
+            'sekolah_id' => 'required|integer|exists:sekolahs,id',
             'modules' => 'required|array|min:1',
             'modules.*' => 'required|in:belanja,persuratan,ekskul',
         ]);
@@ -41,7 +45,7 @@ class BackupController extends Controller
         [$start, $end] = $this->periodRange((int) $validated['tahun'], $validated['periode']);
         $backupDir = storage_path('app/private/module-backups');
         File::ensureDirectoryExists($backupDir);
-        $archivePath = $backupDir.'/BACKUP_'.$validated['tahun'].'_'.strtoupper($validated['periode']).'_'.time().'.zip';
+        $archivePath = $backupDir.'/BACKUP_'.$validated['tahun'].'_'.strtoupper($validated['periode']).'_S'.$validated['sekolah_id'].'_'.time().'.zip';
 
         $zip = new ZipArchive;
         if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -50,20 +54,23 @@ class BackupController extends Controller
 
         foreach ($validated['modules'] as $module) {
             $data = match ($module) {
-                'belanja' => $this->belanjaData($start, $end),
+                'belanja' => $this->belanjaData($start, $end, (int) $validated['sekolah_id']),
                 'persuratan' => $this->suratData(
                     $start,
                     $end,
                     $validated['periode'],
                     (int) $validated['tahun'],
+                    (int) $validated['sekolah_id'],
                 ),
-                'ekskul' => $this->ekskulData($start, $end),
+                'ekskul' => $this->ekskulData($start, $end, (int) $validated['sekolah_id']),
             };
 
             $json = json_encode([
                 'module' => $module,
                 'tahun' => (int) $validated['tahun'],
                 'periode' => $validated['periode'],
+                'sekolah_id' => (int) $validated['sekolah_id'],
+                'nama_sekolah' => Sekolah::find((int) $validated['sekolah_id'])?->nama_sekolah,
                 'start' => $start->toDateString(),
                 'end' => $end->toDateString(),
                 'generated_at' => now()->toIso8601String(),
@@ -77,7 +84,7 @@ class BackupController extends Controller
 
         return response()->download(
             $archivePath,
-            'BACKUP_'.$validated['tahun'].'_'.strtoupper($validated['periode']).'.zip',
+            'BACKUP_'.$validated['tahun'].'_'.strtoupper($validated['periode']).'_S'.$validated['sekolah_id'].'.zip',
         );
     }
 
@@ -113,6 +120,60 @@ class BackupController extends Controller
         $latest = $files[0];
 
         return response()->download($disk->path($latest), basename($latest));
+    }
+
+    public function downloadPhotos(Request $request)
+    {
+        $validated = $request->validate([
+            'tahun' => 'required|integer',
+            'periode' => 'required|in:setahun,triwulan_1,triwulan_2,triwulan_3,triwulan_4',
+            'sekolah_id' => 'required|integer|exists:sekolahs,id',
+        ]);
+
+        [$start, $end] = $this->periodRange((int) $validated['tahun'], $validated['periode']);
+        $sekolah = Sekolah::findOrFail((int) $validated['sekolah_id']);
+
+        $photos = BelanjaFoto::query()
+            ->whereHas('belanja', fn ($query) => $query
+                ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
+                ->whereHas('anggaran', fn ($anggaran) => $anggaran->where('sekolah_id', $sekolah->id)))
+            ->with(['belanja'])
+            ->get();
+
+        $tempDir = storage_path('app/tmp');
+        File::ensureDirectoryExists($tempDir);
+        $archivePath = $tempDir.'/FOTO_SPJ_'.$sekolah->id.'_'.strtoupper($validated['periode']).'_'.time().'.zip';
+
+        $zip = new ZipArchive;
+        if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            return back()->with('error', 'Tidak dapat membuat arsip foto dokumentasi SPJ.');
+        }
+
+        foreach ($photos as $foto) {
+            $source = Storage::disk('public')->path((string) $foto->path);
+            if (! is_file($source)) {
+                continue;
+            }
+
+            $folder = 'Belanja_'.$foto->belanja_id;
+            $filename = basename((string) $foto->path);
+            $zip->addFile($source, $folder.'/'.$filename);
+        }
+
+        $zip->close();
+
+        if ($zip->numFiles === 0) {
+            @unlink($archivePath);
+
+            return back()->with('error', 'Tidak ada gambar dokumentasi SPJ pada periode dan sekolah yang dipilih.');
+        }
+
+        $schoolName = preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) $sekolah->nama_sekolah);
+
+        return response()->download(
+            $archivePath,
+            'FOTO_SPJ_'.$schoolName.'_'.strtoupper($validated['periode']).'.zip',
+        )->deleteFileAfterSend(true);
     }
 
     public function results(Request $request)
@@ -406,23 +467,24 @@ class BackupController extends Controller
         };
     }
 
-    private function belanjaData(Carbon $start, Carbon $end): array
+    private function belanjaData(Carbon $start, Carbon $end, int $sekolahId): array
     {
         return Belanja::query()
             ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
+            ->whereHas('anggaran', fn ($query) => $query->where('sekolah_id', $sekolahId))
             ->with(['anggaran', 'rekanan', 'korek', 'rincis', 'pajaks.dasarPajak'])
             ->orderBy('tanggal')
             ->get()
             ->toArray();
     }
 
-    private function suratData(Carbon $start, Carbon $end, string $periode, int $tahun): array
+    private function suratData(Carbon $start, Carbon $end, string $periode, int $tahun, int $sekolahId): array
     {
         $triwulan = str_starts_with($periode, 'triwulan_')
             ? (int) substr($periode, -1)
             : null;
 
-        $suratQuery = Surat::query();
+        $suratQuery = Surat::query()->where('sekolah_id', $sekolahId);
         if ($triwulan !== null) {
             $suratQuery->where('triwulan', $triwulan)->whereYear('tanggal_surat', $tahun);
         } else {
@@ -444,7 +506,8 @@ class BackupController extends Controller
             })
             ->all();
 
-        $belanjaQuery = Belanja::query();
+        $belanjaQuery = Belanja::query()
+            ->whereHas('anggaran', fn ($query) => $query->where('sekolah_id', $sekolahId));
         if ($triwulan !== null) {
             $belanjaQuery->where('tw', $triwulan)->whereYear('tanggal', $tahun);
         } else {
@@ -471,9 +534,10 @@ class BackupController extends Controller
         ];
     }
 
-    private function ekskulData(Carbon $start, Carbon $end): array
+    private function ekskulData(Carbon $start, Carbon $end, int $sekolahId): array
     {
         $ekskul = Ekskul::query()
+            ->where('sekolah_id', $sekolahId)
             ->with(['laporans.fotos', 'user', 'sekolah'])
             ->whereHas('laporans', fn ($query) => $query->whereBetween('tanggal_kegiatan', [$start->toDateString(), $end->toDateString()]))
             ->orderBy('nama_ekskul')
@@ -493,13 +557,16 @@ class BackupController extends Controller
 
         $laporan = LaporanEkskul::query()
             ->whereBetween('tanggal_kegiatan', [$start->toDateString(), $end->toDateString()])
+            ->whereHas('ekskul', fn ($query) => $query->where('sekolah_id', $sekolahId))
             ->with(['ekskul', 'fotos'])
             ->orderBy('tanggal_kegiatan')
             ->get()
             ->toArray();
 
         $spj = SpjEkskul::query()
-            ->whereHas('belanja', fn ($query) => $query->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()]))
+            ->whereHas('belanja', fn ($query) => $query
+                ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
+                ->whereHas('anggaran', fn ($anggaran) => $anggaran->where('sekolah_id', $sekolahId)))
             ->with(['details', 'ekskul', 'rekanan', 'belanja'])
             ->orderBy('id')
             ->get()
