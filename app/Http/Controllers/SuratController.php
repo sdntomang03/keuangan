@@ -6,11 +6,11 @@ use App\Models\Anggaran;
 use App\Models\Belanja;
 use App\Models\BelanjaFoto;
 use App\Models\Korek;
-use App\Models\PenomoranSurat;
 use App\Models\Rekanan;
 use App\Models\Sekolah;
 use App\Models\Surat;
 use App\Models\Talangan;
+use App\Services\SuratNumberingService;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -128,44 +128,11 @@ class SuratController extends Controller
      */
     private function urutkanUlangNomorSurat($sekolahId, $tahun, $triwulanAktif)
     {
-        $sekolah = Sekolah::find($sekolahId);
-        if (! $sekolah) {
-            return;
-        }
-
-        $tahunAnggaranAktif = $sekolah->tahunAnggaranAktif();
-        if ($tahunAnggaranAktif !== null) {
-            $tahun = $tahunAnggaranAktif;
-        }
-
-        // 1. Ambil data nomor awal yang diinput manual oleh user
-        $penomoran = PenomoranSurat::where('sekolah_id', $sekolahId)
-            ->where('tahun', $tahun)
-            ->where('triwulan', $triwulanAktif)
-            ->first();
-
-        // Jika user belum input, default ke 1
-        $baseNumber = $penomoran ? $penomoran->nomor_awal : 1;
-
-        // 2. Ambil surat untuk diurutkan
-        $surats = Surat::where('sekolah_id', $sekolahId)
-            ->whereYear('tanggal_surat', $tahun)
-            ->where('triwulan', $triwulanAktif)
-            ->orderBy('tanggal_surat', 'asc')
-            ->orderBy('id', 'asc')
-            ->get();
-
-        $noUrut = $baseNumber;
-
-        foreach ($surats as $surat) {
-            $strNoUrut = str_pad($noUrut, 3, '0', STR_PAD_LEFT);
-            $nomorBaru = "{$strNoUrut}/".$sekolah->kode_surat;
-
-            if ($surat->nomor_surat !== $nomorBaru) {
-                $surat->update(['nomor_surat' => $nomorBaru]);
-            }
-            $noUrut++;
-        }
+        app(SuratNumberingService::class)->resequence(
+            (int) $sekolahId,
+            (int) $tahun,
+            (int) $triwulanAktif,
+        );
     }
 
     /**

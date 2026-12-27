@@ -9,6 +9,8 @@ use App\Models\Rekanan;
 use App\Models\Sekolah;
 use App\Models\Surat;
 use App\Models\User;
+use App\Models\PenomoranSurat;
+use App\Services\SuratNumberingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -44,6 +46,29 @@ class PersuratanTriwulanAktifTest extends TestCase
             'tahun' => $tahunAnggaranBaru,
             'triwulan' => 2,
             'nomor_awal' => 20,
+        ]);
+    }
+
+    public function test_surat_numbering_service_uses_configured_start_number(): void
+    {
+        ['sekolah' => $sekolah, 'suratAktif' => $suratAktif] = $this->createContext();
+        $sekolah->update(['kode_surat' => 'SDN.UJI']);
+        PenomoranSurat::create([
+            'sekolah_id' => $sekolah->id,
+            'tahun' => (int) date('Y'),
+            'triwulan' => 2,
+            'nomor_awal' => 20,
+        ]);
+
+        app(SuratNumberingService::class)->resequence(
+            $sekolah->id,
+            (int) date('Y'),
+            2,
+        );
+
+        $this->assertDatabaseHas('surats', [
+            'id' => $suratAktif->id,
+            'nomor_surat' => '020/SDN.UJI',
         ]);
     }
 

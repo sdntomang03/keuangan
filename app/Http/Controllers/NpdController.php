@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 use App\Services\TutupBukuService;
+use App\Services\SuratNumberingService;
 
 class NpdController extends Controller
 {
@@ -117,6 +118,10 @@ class NpdController extends Controller
         $anggaranIdAktif = $anggaran->id;
 
         $tahun = (int) $anggaran->tahun;
+        if ((int) Carbon::parse($request->tanggal)->format('Y') !== $tahun) {
+            return back()->with('error', "Tanggal NPD harus sesuai dengan tahun Anggaran Aktif ({$tahun}).");
+        }
+
         $validItems = [];
 
         // 2. Kumpulkan baris item yang valid (Nominal > 0 dan Tidak Melebihi Pagu)
@@ -140,34 +145,20 @@ class NpdController extends Controller
         // 3. Jalankan Database Transaction
         DB::beginTransaction();
         try {
-            // --- MENGADOPSI LOGIKA PENOMORAN SURAT RESMI ---
-            $baseNumber = 0;
-            if ($sekolah->nomor_surat) {
-                $parts = explode('/', $sekolah->nomor_surat);
-                $baseNumber = (int) $parts[0];
-            }
-
-            // Hitung total seluruh surat untuk mendapatkan nomor urut selanjutnya
-            $totalSurat = Surat::where('sekolah_id', $sekolahId)
-                ->whereYear('tanggal_surat', $tahun)
-                ->count();
-
-            $nextUrut = $baseNumber + $totalSurat + 1;
-            $strNoUrut = str_pad($nextUrut, 3, '0', STR_PAD_LEFT);
-            $kodeSurat = $sekolah->kode_surat ?? 'NPD/'.$tahun;
-
-            $nomorNpd = "{$strNoUrut}/{$kodeSurat}";
-
             // 4. BUAT INDUK SURAT NPD (Terintegrasi ke Manajemen Surat)
             $suratNpd = \App\Models\Surat::create([
                 'sekolah_id' => $sekolahId,
                 'belanja_id' => null, // Null karena mencakup banyak kode rekening
                 'triwulan' => $triwulanAktif,
                 'jenis_surat' => 'NPD',
-                'nomor_surat' => $nomorNpd,
+                'nomor_surat' => 'DRAFT',
                 'tanggal_surat' => $request->tanggal,
                 'keterangan' => 'Permohonan NPD BOP Alokasi Dasar Triwulan '.$triwulanAktif.' tahun '.$tahun.' '.$sekolah->nama_sekolah,
             ]);
+
+            app(SuratNumberingService::class)->resequence($sekolahId, $tahun, (int) $triwulanAktif);
+            $suratNpd->refresh();
+            $nomorNpd = $suratNpd->nomor_surat;
 
             // 5. Looping untuk menyimpan Rincian Rekening dengan 1 Nomor Surat
             foreach ($validItems as $data) {
