@@ -144,18 +144,51 @@ class BackupController extends Controller
             : null;
 
         $photos = BelanjaFoto::query()
-            ->whereHas('belanja', function ($query) use ($validated, $sekolah, $triwulan) {
-                $query->whereHas('anggaran', function ($anggaran) use ($validated, $sekolah) {
-                    $anggaran->where('sekolah_id', $sekolah->id)
-                        ->where('tahun', (int) $validated['tahun']);
+            ->whereHas('belanja', function ($query) use ($sekolah) {
+                $query->where(function ($belanjaQuery) use ($sekolah) {
+                    $belanjaQuery
+                        ->whereHas('anggaran', fn ($anggaran) => $anggaran->where('sekolah_id', $sekolah->id))
+                        ->orWhereHas('user', fn ($user) => $user->where('sekolah_id', $sekolah->id));
                 });
-
-                if ($triwulan !== null) {
-                    $query->where('tw', $triwulan);
-                }
             })
-            ->with(['belanja'])
-            ->get();
+            ->with(['belanja.anggaran', 'belanja.user'])
+            ->get()
+            ->filter(function (BelanjaFoto $foto) use ($validated, $triwulan) {
+                $belanja = $foto->belanja;
+                if (! $belanja) {
+                    return false;
+                }
+
+                $tahun = (int) $validated['tahun'];
+                $fotoDate = $foto->tanggal ? Carbon::parse($foto->tanggal) : null;
+                $belanjaDate = $belanja->tanggal ? Carbon::parse($belanja->tanggal) : null;
+                $years = collect([
+                    $fotoDate?->year,
+                    $belanjaDate?->year,
+                    $belanja->anggaran?->tahun ? (int) $belanja->anggaran->tahun : null,
+                ])->filter()->unique();
+
+                if (! $years->contains($tahun)) {
+                    return false;
+                }
+
+                if ($triwulan === null) {
+                    return true;
+                }
+
+                $monthRanges = [
+                    1 => [1, 3],
+                    2 => [4, 6],
+                    3 => [7, 9],
+                    4 => [10, 12],
+                ];
+                [$startMonth, $endMonth] = $monthRanges[$triwulan];
+
+                return (int) $belanja->tw === $triwulan
+                    || ($fotoDate && $fotoDate->month >= $startMonth && $fotoDate->month <= $endMonth)
+                    || ($belanjaDate && $belanjaDate->month >= $startMonth && $belanjaDate->month <= $endMonth);
+            })
+            ->values();
 
         $tempDir = storage_path('app/tmp');
         File::ensureDirectoryExists($tempDir);
@@ -166,6 +199,7 @@ class BackupController extends Controller
             return back()->with('error', 'Tidak dapat membuat arsip foto dokumentasi SPJ.');
         }
 
+        $addedFiles = 0;
         foreach ($photos as $foto) {
             $relativePath = ltrim((string) $foto->path, '/');
             $sourceCandidates = [
@@ -181,12 +215,14 @@ class BackupController extends Controller
 
             $folder = 'Belanja_'.$foto->belanja_id;
             $filename = basename((string) $foto->path);
-            $zip->addFile($source, $folder.'/'.$filename);
+            if ($zip->addFile($source, $folder.'/'.$filename)) {
+                $addedFiles++;
+            }
         }
 
         $zip->close();
 
-        if ($zip->numFiles === 0) {
+        if ($addedFiles === 0) {
             @unlink($archivePath);
 
             return back()->with('error', 'Tidak ada gambar dokumentasi SPJ pada periode dan sekolah yang dipilih.');

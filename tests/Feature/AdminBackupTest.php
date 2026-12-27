@@ -3,10 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\Anggaran;
+use App\Models\Belanja;
+use App\Models\BelanjaFoto;
+use App\Models\Rekanan;
 use App\Models\Sekolah;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -61,6 +65,51 @@ class AdminBackupTest extends TestCase
             ->get(route('admin.backup.results'))
             ->assertOk()
             ->assertSee('Hasil Backup JSON');
+    }
+
+    public function test_admin_can_download_spj_photos_for_selected_school_and_quarter(): void
+    {
+        $admin = $this->createAdmin();
+        $anggaran = Anggaran::create([
+            'sekolah_id' => $admin->sekolah_id,
+            'tahun' => 2027,
+            'nama_anggaran' => 'BOS 2027',
+            'singkatan' => 'BOS',
+            'is_aktif' => true,
+        ]);
+        $rekanan = Rekanan::create([
+            'sekolah_id' => $admin->sekolah_id,
+            'nama_rekanan' => 'Rekanan Uji',
+        ]);
+        $belanja = Belanja::create([
+            'user_id' => $admin->id,
+            'rekanan_id' => $rekanan->id,
+            'tanggal' => '2027-10-10',
+            'no_bukti' => 'PHOTO-1',
+            'uraian' => 'Belanja foto uji',
+            'subtotal' => 100000,
+            'ppn' => 0,
+            'pph' => 0,
+            'transfer' => 100000,
+            'anggaran_id' => $anggaran->id,
+            'tw' => 4,
+            'status' => Belanja::STATUS_POSTED,
+        ]);
+        Storage::fake('public');
+        Storage::disk('public')->put('dokumentasi/foto-uji.jpg', 'foto');
+        BelanjaFoto::create([
+            'belanja_id' => $belanja->id,
+            'path' => 'dokumentasi/foto-uji.jpg',
+            'tanggal' => '2027-10-10',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.backup.photos'), [
+                'tahun' => 2027,
+                'periode' => 'triwulan_4',
+                'sekolah_id' => $admin->sekolah_id,
+            ])
+            ->assertOk();
     }
 
     public function test_admin_can_import_backup_json_and_view_friendly_table(): void
