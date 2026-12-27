@@ -260,18 +260,66 @@ class BackupController extends Controller
 
         if ($module === 'belanja') {
             $rows = is_array($data) ? array_values($data) : [];
+            $rincianRows = [];
+            $pajakRows = [];
+            foreach ($rows as $belanja) {
+                foreach (array_values($belanja['rincis'] ?? []) as $rinci) {
+                    $rincianRows[] = [
+                        'no_bukti' => $belanja['no_bukti'] ?? '-',
+                        'tanggal' => $belanja['tanggal'] ?? '-',
+                        'namakomponen' => $rinci['namakomponen'] ?? '-',
+                        'spek' => $rinci['spek'] ?? '-',
+                        'volume' => $rinci['volume'] ?? '-',
+                        'harga_satuan' => $rinci['harga_satuan'] ?? '-',
+                        'total_bruto' => $rinci['total_bruto'] ?? '-',
+                    ];
+                }
+                foreach (array_values($belanja['pajaks'] ?? []) as $pajak) {
+                    $pajakRows[] = [
+                        'no_bukti' => $belanja['no_bukti'] ?? '-',
+                        'jenis_pajak' => $pajak['dasar_pajak']['nama'] ?? $pajak['dasar_pajak']['jenis'] ?? '-',
+                        'nominal' => $pajak['nominal'] ?? '-',
+                        'is_terima' => $pajak['is_terima'] ?? '-',
+                        'is_setor' => $pajak['is_setor'] ?? '-',
+                    ];
+                }
+            }
+
             return [[
                 'title' => 'Data Belanja',
                 'columns' => [
                     'tanggal' => 'Tanggal',
                     'no_bukti' => 'No. Bukti',
                     'uraian' => 'Uraian',
+                    'tw' => 'TW',
                     'subtotal' => 'Subtotal',
                     'ppn' => 'PPN',
                     'transfer' => 'Transfer',
                     'status' => 'Status',
                 ],
                 'rows' => $rows,
+            ], [
+                'title' => 'Rincian Belanja',
+                'columns' => [
+                    'no_bukti' => 'No. Bukti',
+                    'tanggal' => 'Tanggal',
+                    'namakomponen' => 'Komponen',
+                    'spek' => 'Spesifikasi',
+                    'volume' => 'Volume',
+                    'harga_satuan' => 'Harga Satuan',
+                    'total_bruto' => 'Total',
+                ],
+                'rows' => $rincianRows,
+            ], [
+                'title' => 'Pajak Belanja',
+                'columns' => [
+                    'no_bukti' => 'No. Bukti',
+                    'jenis_pajak' => 'Jenis Pajak',
+                    'nominal' => 'Nominal',
+                    'is_terima' => 'Terima',
+                    'is_setor' => 'Setor',
+                ],
+                'rows' => $pajakRows,
             ]];
         }
 
@@ -291,6 +339,19 @@ class BackupController extends Controller
                     $rows = array_map(function (array $row) {
                         $surats = array_values($row['surats'] ?? []);
                         $row['_surat'] = collect($surats)->map(fn ($surat) => ($surat['nomor_surat'] ?? '-').' ('.($surat['jenis_surat'] ?? '-').')')->implode(', ');
+                        $row['_tujuan'] = $row['rekanan']['nama_rekanan'] ?? $row['rekanan']['nama'] ?? '-';
+                        return $row;
+                    }, $rows);
+                } else {
+                    $rows = array_map(function (array $row) {
+                        $row['tujuan_cv'] = $row['tujuan_cv']
+                            ?? $row['belanja']['rekanan']['nama_rekanan']
+                            ?? $row['belanja']['rekanan']['nama']
+                            ?? '-';
+                        $row['no_bukti_belanja'] = $row['no_bukti_belanja']
+                            ?? $row['belanja']['no_bukti']
+                            ?? '-';
+
                         return $row;
                     }, $rows);
                 }
@@ -298,8 +359,8 @@ class BackupController extends Controller
                 $sections[] = [
                     'title' => $title,
                     'columns' => $key === 'belanja_dengan_surat'
-                        ? ['tanggal' => 'Tanggal', 'no_bukti' => 'No. Bukti', 'uraian' => 'Uraian', '_surat' => 'Surat']
-                        : ['tanggal_surat' => 'Tanggal Surat', 'nomor_surat' => 'Nomor Surat', 'jenis_surat' => 'Jenis', 'keterangan' => 'Keterangan'],
+                        ? ['tanggal' => 'Tanggal', 'no_bukti' => 'No. Bukti', 'uraian' => 'Uraian', '_tujuan' => 'Tujuan / CV', '_surat' => 'Surat']
+                        : ['tanggal_surat' => 'Tanggal Surat', 'nomor_surat' => 'Nomor Surat', 'jenis_surat' => 'Jenis', 'tujuan_cv' => 'Tujuan / CV', 'no_bukti_belanja' => 'No. Bukti Belanja', 'keterangan' => 'Keterangan'],
                     'rows' => $rows,
                 ];
             }
@@ -311,7 +372,7 @@ class BackupController extends Controller
             return [
                 [
                     'title' => 'Ekskul',
-                    'columns' => ['nama_ekskul' => 'Nama Ekskul', 'periode' => 'Periode', 'keterangan' => 'Keterangan'],
+                    'columns' => ['nama_ekskul' => 'Nama Ekskul', 'tw' => 'TW', 'pelatih' => 'Pelatih', 'materi' => 'Materi'],
                     'rows' => is_array($data['ekskul'] ?? null) ? array_values($data['ekskul']) : [],
                 ],
                 [
@@ -321,7 +382,7 @@ class BackupController extends Controller
                 ],
                 [
                     'title' => 'SPJ Ekskul',
-                    'columns' => ['id' => 'ID', 'tanggal' => 'Tanggal', 'belanja_id' => 'ID Belanja'],
+                    'columns' => ['nama_ekskul' => 'Nama Ekskul', 'tw' => 'TW', 'pelatih' => 'Pelatih', 'belanja_id' => 'ID Belanja'],
                     'rows' => is_array($data['spj'] ?? null) ? array_values($data['spj']) : [],
                 ],
             ];
@@ -349,7 +410,7 @@ class BackupController extends Controller
     {
         return Belanja::query()
             ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
-            ->with(['anggaran', 'rekanan', 'korek', 'rincis'])
+            ->with(['anggaran', 'rekanan', 'korek', 'rincis', 'pajaks.dasarPajak'])
             ->orderBy('tanggal')
             ->get()
             ->toArray();
@@ -372,7 +433,16 @@ class BackupController extends Controller
             ->with(['belanja.rekanan', 'belanja.korek'])
             ->orderBy('tanggal_surat')
             ->get()
-            ->toArray();
+            ->map(function (Surat $surat) {
+                $row = $surat->toArray();
+                $row['tujuan_cv'] = $surat->belanja?->rekanan?->nama_rekanan
+                    ?? $surat->belanja?->rekanan?->nama
+                    ?? '-';
+                $row['no_bukti_belanja'] = $surat->belanja?->no_bukti ?? '-';
+
+                return $row;
+            })
+            ->all();
 
         $belanjaQuery = Belanja::query();
         if ($triwulan !== null) {
@@ -408,7 +478,18 @@ class BackupController extends Controller
             ->whereHas('laporans', fn ($query) => $query->whereBetween('tanggal_kegiatan', [$start->toDateString(), $end->toDateString()]))
             ->orderBy('nama_ekskul')
             ->get()
-            ->toArray();
+            ->map(function (Ekskul $item) {
+                $row = $item->toArray();
+                $row['tw'] = $item->periode;
+                $row['pelatih'] = $item->user?->name ?? $item->user?->nama ?? '-';
+                $row['materi'] = collect($item->laporans)
+                    ->map(fn (LaporanEkskul $laporan) => $laporan->materi)
+                    ->filter()
+                    ->implode('; ');
+
+                return $row;
+            })
+            ->all();
 
         $laporan = LaporanEkskul::query()
             ->whereBetween('tanggal_kegiatan', [$start->toDateString(), $end->toDateString()])
@@ -422,7 +503,14 @@ class BackupController extends Controller
             ->with(['details', 'ekskul', 'rekanan', 'belanja'])
             ->orderBy('id')
             ->get()
-            ->toArray();
+            ->map(function (SpjEkskul $item) {
+                $row = $item->toArray();
+                $row['pelatih'] = $item->rekanan?->nama_rekanan ?? '-';
+                $row['nama_ekskul'] = $item->ekskul?->nama_ekskul ?? $item->ekskul?->nama ?? '-';
+
+                return $row;
+            })
+            ->all();
 
         return [
             'ekskul' => $ekskul,
