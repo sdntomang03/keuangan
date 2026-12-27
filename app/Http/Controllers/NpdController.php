@@ -356,10 +356,25 @@ class NpdController extends Controller
         DB::beginTransaction();
         try {
             $jumlahDihapus = $npdRecords->count();
+            $suratIds = $npdRecords->pluck('surat_id')->filter()->unique();
+            $nomorSuratNpd = $npdRecords->pluck('nomor_npd')->filter()->unique();
 
             // Eksekusi hapus berdasarkan ID yang sudah pasti ditemukan
             $idsTobeDeleted = $npdRecords->pluck('id');
             Npd::whereIn('id', $idsTobeDeleted)->delete();
+            Surat::where('sekolah_id', $sekolah->id)
+                ->where('jenis_surat', 'NPD')
+                ->where(function ($query) use ($suratIds, $nomorSuratNpd) {
+                    $query->whereIn('id', $suratIds)
+                        ->orWhereIn('nomor_surat', $nomorSuratNpd);
+                })
+                ->delete();
+
+            app(SuratNumberingService::class)->resequence(
+                (int) $sekolah->id,
+                (int) ($anggaran?->tahun ?? $sekolah->tahunAnggaranAktif()),
+                (int) $triwulanAktif,
+            );
 
             DB::commit();
 
