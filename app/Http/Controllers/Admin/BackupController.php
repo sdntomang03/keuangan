@@ -344,7 +344,7 @@ class BackupController extends Controller
                 foreach (array_values($belanja['pajaks'] ?? []) as $pajak) {
                     $pajakRows[] = [
                         'no_bukti' => $belanja['no_bukti'] ?? '-',
-                        'jenis_pajak' => $pajak['dasar_pajak']['nama'] ?? $pajak['dasar_pajak']['jenis'] ?? '-',
+                        'jenis_pajak' => $pajak['master_pajak']['nama'] ?? $pajak['master_pajak']['jenis'] ?? '-',
                         'nominal' => $pajak['nominal'] ?? '-',
                         'is_terima' => $pajak['is_terima'] ?? '-',
                         'is_setor' => $pajak['is_setor'] ?? '-',
@@ -478,7 +478,7 @@ class BackupController extends Controller
         return Belanja::query()
             ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
             ->whereHas('anggaran', fn ($query) => $query->where('sekolah_id', $sekolahId))
-            ->with(['anggaran', 'rekanan', 'korek', 'rincis', 'pajaks.dasarPajak'])
+            ->with(['anggaran', 'rekanan', 'korek', 'rincis', 'pajaks.masterPajak'])
             ->orderBy('tanggal')
             ->get()
             ->toArray();
