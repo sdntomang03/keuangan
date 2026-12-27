@@ -239,7 +239,7 @@ class RencanaKomponenTest extends TestCase
 
         foreach (range(1, 26) as $number) {
             KomponenManual::create([
-                'school_id' => 101,
+                'school_id' => 0,
                 'korek_id' => $rekeningSatu->id,
                 'id_komponen' => 'KOMP-'.$number,
                 'nama' => sprintf('Komponen Terpilih %02d', $number),
@@ -247,16 +247,16 @@ class RencanaKomponenTest extends TestCase
             ]);
         }
         KomponenManual::create([
-            'school_id' => 101,
+            'school_id' => 0,
             'korek_id' => $rekeningDua->id,
             'id_komponen' => 'KOMP-REKENING-2',
             'nama' => 'Komponen Rekening Lain',
             'harga' => 20000,
         ]);
         KomponenManual::create([
-            'school_id' => 202,
+            'school_id' => 0,
             'korek_id' => $rekeningSatu->id,
-            'id_komponen' => 'KOMP-3',
+            'id_komponen' => 'KOMP-SEKOLAH-LAIN',
             'nama' => 'Komponen Sekolah Lain',
             'harga' => 30000,
         ]);
@@ -308,7 +308,7 @@ class RencanaKomponenTest extends TestCase
 
         $this->getJson(route('rencana.api.komponen_by_korek', ['korek_id' => $rekeningSatu->id]))
             ->assertOk()
-            ->assertJsonCount(26)
+            ->assertJsonCount(27)
             ->assertJsonMissing(['nama' => 'Komponen Rekening Lain']);
     }
 

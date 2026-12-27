@@ -945,9 +945,9 @@ class KegiatanManualController extends Controller
     private function komponenGlobalIds(?int $tahun = null)
     {
         return KomponenManual::query()
+            ->where('school_id', 0)
             ->when($tahun, fn ($query) => $query->whereIn('tahun', [$tahun, 0]))
-            ->selectRaw('COALESCE(MAX(CASE WHEN school_id = 0 THEN id END), MAX(id))')
-            ->groupBy('korek_id', 'id_komponen', 'tahun');
+            ->select('id');
     }
 
     public function rekonsiliasi(\Illuminate\Http\Request $request, $id)
