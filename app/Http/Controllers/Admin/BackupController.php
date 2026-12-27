@@ -330,12 +330,13 @@ class BackupController extends Controller
             $rincianRows = [];
             $pajakRows = [];
             foreach ($rows as $belanja) {
-                foreach (array_values($belanja['rincis'] ?? []) as $rinci) {
+                $detailKomponen = $belanja['rincian_komponen'] ?? $belanja['rincis'] ?? [];
+                foreach (array_values($detailKomponen) as $rinci) {
                     $rincianRows[] = [
                         'no_bukti' => $belanja['no_bukti'] ?? '-',
                         'tanggal' => $belanja['tanggal'] ?? '-',
-                        'namakomponen' => $rinci['namakomponen'] ?? '-',
-                        'spek' => $rinci['spek'] ?? '-',
+                        'namakomponen' => $rinci['nama_komponen'] ?? $rinci['namakomponen'] ?? '-',
+                        'spek' => $rinci['spesifikasi'] ?? $rinci['spek'] ?? '-',
                         'volume' => $rinci['volume'] ?? '-',
                         'harga_satuan' => $rinci['harga_satuan'] ?? '-',
                         'total_bruto' => $rinci['total_bruto'] ?? '-',
@@ -478,10 +479,30 @@ class BackupController extends Controller
         return Belanja::query()
             ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
             ->whereHas('anggaran', fn ($query) => $query->where('sekolah_id', $sekolahId))
-            ->with(['anggaran', 'rekanan', 'korek', 'rincis', 'pajaks.masterPajak'])
+            ->with(['anggaran', 'rekanan', 'korek', 'rincis.rkas', 'pajaks.masterPajak'])
             ->orderBy('tanggal')
             ->get()
-            ->toArray();
+            ->map(function (Belanja $belanja) {
+                $row = $belanja->toArray();
+                $row['rincian_komponen'] = $belanja->rincis->map(function ($rinci) {
+                    return [
+                        'idblrinci' => $rinci->idblrinci,
+                        'nama_komponen' => $rinci->namakomponen
+                            ?? $rinci->rkas?->namakomponen
+                            ?? $rinci->rkas?->nama
+                            ?? '-',
+                        'spesifikasi' => $rinci->spek,
+                        'volume' => $rinci->volume,
+                        'bulan' => $rinci->bulan,
+                        'harga_satuan' => $rinci->harga_satuan,
+                        'harga_penawaran' => $rinci->harga_penawaran,
+                        'total_bruto' => $rinci->total_bruto,
+                    ];
+                })->all();
+
+                return $row;
+            })
+            ->all();
     }
 
     private function suratData(Carbon $start, Carbon $end, string $periode, int $tahun, int $sekolahId): array
