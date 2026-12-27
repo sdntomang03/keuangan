@@ -83,6 +83,10 @@ class PersuratanTriwulanAktifTest extends TestCase
         $this->actingAs($user)
             ->get(route('surat.rekap_triwulan'))
             ->assertOk();
+
+        $this->actingAs($user)
+            ->get(route('surat.rekap_triwulan', ['format' => 'excel']))
+            ->assertOk();
     }
 
     public function test_other_correspondence_is_added_to_the_active_quarter_number_sequence(): void

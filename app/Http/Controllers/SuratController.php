@@ -10,6 +10,7 @@ use App\Models\Rekanan;
 use App\Models\Sekolah;
 use App\Models\Surat;
 use App\Models\Talangan;
+use App\Exports\RekapSuratExport;
 use App\Services\SuratNumberingService;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Carbon\Carbon;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
+use Maatwebsite\Excel\Facades\Excel;
 use ZipArchive;
 
 // use PhpOffice\PhpWord\Writer\PDF;
@@ -1187,7 +1189,7 @@ class SuratController extends Controller
         return $pdf;
     }
 
-    public function rekapKeseluruhanTriwulanPdf()
+    public function rekapKeseluruhanTriwulanPdf(Request $request)
     {
         Carbon::setLocale('id');
         $user = Auth::user();
@@ -1221,6 +1223,21 @@ class SuratController extends Controller
             'NPD' => 'Nota Permintaan Dana',
             'STS' => 'Surat Tanda Setoran',
         ];
+
+        if ($request->query('format') === 'excel') {
+            $fileName = 'REKAP_SURAT_TW'.$triwulan.'_TA'.$tahun.'.xlsx';
+
+            return Excel::download(
+                new RekapSuratExport(
+                    $listSurat,
+                    $labelJenis,
+                    (string) $sekolah->nama_sekolah,
+                    (int) $triwulan,
+                    (int) $tahun,
+                ),
+                $fileName,
+            );
+        }
 
         // --- TAMBAHAN: Hitung Statistik Ringkasan untuk PDF ---
         $totalSurat = $listSurat->count();

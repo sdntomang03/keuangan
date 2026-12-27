@@ -83,15 +83,23 @@
                             </svg>
                             <span class="hidden md:inline whitespace-nowrap">Rekap</span>
                         </a>
-                        <a href="{{ route('surat.rekap_triwulan') }}" target="_blank"
-                            class="bg-orange-600 hover:bg-orange-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
-                                </path>
-                            </svg>
-                            <span class="hidden md:inline whitespace-nowrap">Rekap PDF</span>
-                        </a>
+                        <div class="flex items-center overflow-hidden rounded-lg shadow-sm">
+                            <a href="{{ route('surat.rekap_triwulan', ['format' => 'pdf']) }}" target="_blank"
+                                class="bg-orange-600 hover:bg-orange-700 text-white px-2.5 py-1.5 text-xs font-bold transition flex items-center gap-1.5"
+                                title="Download Rekap Surat PDF">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                                    </path>
+                                </svg>
+                                <span class="hidden md:inline whitespace-nowrap">PDF</span>
+                            </a>
+                            <a href="{{ route('surat.rekap_triwulan', ['format' => 'excel']) }}"
+                                class="border-l border-orange-400 bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 text-xs font-bold transition flex items-center gap-1.5"
+                                title="Download Rekap Surat Excel">
+                                <span class="hidden md:inline whitespace-nowrap">Excel</span>
+                            </a>
+                        </div>
 
                         {{-- Tombol Download Semua --}}
                         <a href="{{ route('surat.download_normal_zip') }}"
