@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Anggaran;
 use App\Models\Belanja;
 use App\Models\Bku;
+use App\Models\Pajak;
+use App\Models\DasarPajak;
 use App\Models\Akb;
 use App\Models\AkbRinci;
 use App\Models\Korek;
@@ -103,6 +105,18 @@ class DashboardActivePeriodTest extends TestCase
             'status' => Belanja::STATUS_POSTED,
         ]);
         $belanjaPosted = Belanja::where('no_bukti', 'BUKTI-AKTIF')->first();
+        $dasarPajak = DasarPajak::create([
+            'nama_pajak' => 'PPH 21',
+            'singkat' => 'PPh',
+            'persen' => 5,
+        ]);
+        Pajak::create([
+            'belanja_id' => $belanjaPosted->id,
+            'dasar_pajak_id' => $dasarPajak->id,
+            'nominal' => 5000,
+            'is_terima' => true,
+            'is_setor' => false,
+        ]);
 
         Surat::create([
             'sekolah_id' => $sekolah->id,
@@ -178,6 +192,7 @@ class DashboardActivePeriodTest extends TestCase
             ->assertSee('Status belanja')
             ->assertSee('posted')
             ->assertSee('Status pajak')
+            ->assertSee('Pajak belum seimbang')
             ->assertSee('Rekap per rekanan')
             ->assertSee('Rekanan Uji')
             ->assertSee('Persuratan SPJ')

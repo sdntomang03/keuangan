@@ -220,6 +220,9 @@ class DashboardController extends Controller
             ->values();
 
         $suratRingkasQuery = Surat::where('sekolah_id', $sekolahId)
+            ->whereHas('belanja', function ($query) use ($anggaran) {
+                $query->where('anggaran_id', $anggaran->id);
+            })
             ->when(in_array($tw, ['1', '2', '3', '4'], true), fn ($query) => $query->where('triwulan', (int) $tw));
 
         $jumlahSurat = (clone $suratRingkasQuery)->count();

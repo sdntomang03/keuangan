@@ -193,6 +193,16 @@
                     <div class="{{ $card }} flex flex-col p-5 sm:p-6">
                         <h3 class="{{ $judul }}">Status pajak</h3>
                         <p class="{{ $sub }}">{{ $sumberDana }}, {{ $periode }}</p>
+                        @php
+                        $selisihPajak = (float) $totalPajakDiterima - (float) $totalPajakDisetor;
+                        $pajakBelumSeimbang = abs($selisihPajak) > 0.01;
+                        @endphp
+                        @if($pajakBelumSeimbang)
+                        <div class="mt-3 flex items-center gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 animate-pulse dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                            <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+                            Pajak belum seimbang — selisih Rp {{ number_format(abs($selisihPajak), 0, ',', '.') }}
+                        </div>
+                        @endif
                         <div class="mt-4 grid grid-cols-2 gap-3">
                             <div>
                                 <p class="counter-currency text-base font-bold tabular-nums text-blue-600 dark:text-blue-400"
