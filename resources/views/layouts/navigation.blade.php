@@ -26,11 +26,12 @@
             $triwulanMobile = (int) ($sekolahMobile->triwulan_aktif ?? 0);
             $anggaranMobile = $anggaranAktif ?? null;
             $daftarAnggaranMobile = $anggaranMobile && $sekolahMobile
-                ? $sekolahMobile->anggarans->where('tahun', $anggaranMobile->tahun)->sortBy('singkatan')
-                : collect();
+            ? $sekolahMobile->anggarans->where('tahun', $anggaranMobile->tahun)->sortBy('singkatan')
+            : collect();
             @endphp
             @if($sekolahMobile)
-            <div class="lg:hidden mb-4 space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900/50">
+            <div
+                class="lg:hidden mb-4 space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900/50">
                 @if($anggaranMobile)
                 <div>
                     <p class="mb-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">
@@ -46,7 +47,8 @@
                                 class="rounded-md border px-3 py-2 text-xs font-bold transition {{
                                 $anggaranMobile->id === $pilihanAnggaran->id
                                 ? 'border-indigo-600 bg-indigo-600 text-white'
-                                : 'border-gray-300 bg-white text-gray-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300'
+                                : 'border-gray-300 bg-white text-gray-600 dark:border-gray-600 dark:bg-gray-800
+                                dark:text-gray-300'
                                 }}">
                                 {{ strtoupper($pilihanAnggaran->singkatan) }}
                             </button>
@@ -66,7 +68,8 @@
                         <select id="mobile-triwulan" name="tw"
                             class="min-w-0 flex-1 rounded-md border-gray-300 bg-white py-2 text-sm font-semibold text-gray-700 shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200">
                             @foreach([1, 2, 3, 4] as $tw)
-                            <option value="{{ $tw }}" {{ $triwulanMobile === $tw ? 'selected' : '' }}>TW {{ $tw }}</option>
+                            <option value="{{ $tw }}" {{ $triwulanMobile===$tw ? 'selected' : '' }}>TW {{ $tw }}
+                            </option>
                             @endforeach
                         </select>
                         <button type="submit"
@@ -395,21 +398,6 @@
                 </div>
             </div>
             @endcan
-
-            @php
-            $canAccessTutupBuku = auth()->check()
-                && (auth()->user()->hasRole('admin') || auth()->user()->hasRole('bendahara'));
-            @endphp
-            @if($canAccessTutupBuku)
-            <a href="{{ route(auth()->user()->hasRole('admin') ? 'admin.tutup-buku.index' : 'tutup-buku.index') }}"
-                class="flex items-center px-3 py-2.5 mt-1 text-sm font-bold rounded-lg {{ request()->routeIs('tutup-buku.*', 'admin.tutup-buku.index') ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
-                <svg class="w-5 h-5 mr-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-                Tutup Buku Triwulan
-            </a>
-            @endif
 
 
             {{-- ======================================================= --}}
