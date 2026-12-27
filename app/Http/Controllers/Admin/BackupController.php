@@ -49,7 +49,12 @@ class BackupController extends Controller
         foreach ($validated['modules'] as $module) {
             $data = match ($module) {
                 'belanja' => $this->belanjaData($start, $end),
-                'persuratan' => $this->suratData($start, $end),
+                'persuratan' => $this->suratData(
+                    $start,
+                    $end,
+                    $validated['periode'],
+                    (int) $validated['tahun'],
+                ),
                 'ekskul' => $this->ekskulData($start, $end),
             };
 
@@ -95,17 +100,33 @@ class BackupController extends Controller
             ->toArray();
     }
 
-    private function suratData(Carbon $start, Carbon $end): array
+    private function suratData(Carbon $start, Carbon $end, string $periode, int $tahun): array
     {
-        $surat = Surat::query()
-            ->whereBetween('tanggal_surat', [$start->toDateString(), $end->toDateString()])
+        $triwulan = str_starts_with($periode, 'triwulan_')
+            ? (int) substr($periode, -1)
+            : null;
+
+        $suratQuery = Surat::query();
+        if ($triwulan !== null) {
+            $suratQuery->where('triwulan', $triwulan)->whereYear('tanggal_surat', $tahun);
+        } else {
+            $suratQuery->whereBetween('tanggal_surat', [$start->toDateString(), $end->toDateString()]);
+        }
+
+        $surat = $suratQuery
             ->with(['belanja.rekanan', 'belanja.korek'])
             ->orderBy('tanggal_surat')
             ->get()
             ->toArray();
 
-        $belanjaDenganSurat = Belanja::query()
-            ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
+        $belanjaQuery = Belanja::query();
+        if ($triwulan !== null) {
+            $belanjaQuery->where('tw', $triwulan)->whereYear('tanggal', $tahun);
+        } else {
+            $belanjaQuery->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()]);
+        }
+
+        $belanjaDenganSurat = $belanjaQuery
             ->with([
                 'surats',
                 'rekanan',
@@ -118,6 +139,9 @@ class BackupController extends Controller
 
         return [
             'daftar_surat' => $surat,
+            'surat_permintaan_harga' => collect($surat)->where('jenis_surat', 'PH')->values()->all(),
+            'surat_negosiasi_harga' => collect($surat)->where('jenis_surat', 'NH')->values()->all(),
+            'surat_pesanan' => collect($surat)->where('jenis_surat', 'SP')->values()->all(),
             'belanja_dengan_surat' => $belanjaDenganSurat,
         ];
     }
