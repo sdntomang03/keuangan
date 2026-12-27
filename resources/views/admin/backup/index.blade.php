@@ -71,5 +71,23 @@
                 </div>
             </form>
         </div>
+
+        <div class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-6 shadow-sm dark:border-amber-800 dark:bg-amber-900/20 sm:p-8">
+            <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 class="text-lg font-black text-slate-800 dark:text-white">Backup Database</h2>
+                    <p class="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
+                        Membuat dump database fisik terbaru lalu mengunduhnya sebagai arsip ZIP. Proses ini khusus administrator.
+                    </p>
+                </div>
+                <form action="{{ route('admin.backup.database') }}" method="POST">
+                    @csrf
+                    <button type="submit"
+                        class="inline-flex items-center justify-center rounded-lg bg-amber-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-amber-700">
+                        Buat & Unduh Database
+                    </button>
+                </form>
+            </div>
+        </div>
     </div>
 </x-app-layout>

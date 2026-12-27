@@ -42,6 +42,15 @@ class AdminBackupTest extends TestCase
             ->assertOk();
     }
 
+    public function test_admin_can_create_database_backup(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->post(route('admin.backup.database'))
+            ->assertOk();
+    }
+
     private function createAdmin(): User
     {
         $owner = User::factory()->create();

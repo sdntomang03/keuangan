@@ -12,6 +12,8 @@ use App\Models\Surat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
 use ZipArchive;
 
 class BackupController extends Controller
@@ -77,6 +79,40 @@ class BackupController extends Controller
             $archivePath,
             'BACKUP_'.$validated['tahun'].'_'.strtoupper($validated['periode']).'.zip',
         )->deleteFileAfterSend(true);
+    }
+
+    public function downloadDatabase()
+    {
+        try {
+            Artisan::call('backup:run', [
+                '--only-db' => true,
+                '--disable-notifications' => true,
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'Backup database gagal dibuat: '.$e->getMessage());
+        }
+
+        $disk = Storage::disk('local');
+        $backupName = (string) config('backup.backup.name', 'laravel-backup');
+        $files = array_values(array_filter(
+            $disk->files($backupName),
+            fn (string $file) => str_ends_with(strtolower($file), '.zip'),
+        ));
+
+        if ($files === []) {
+            return back()->with('error', 'File backup database tidak ditemukan.');
+        }
+
+        usort(
+            $files,
+            fn (string $left, string $right) => $disk->lastModified($right) <=> $disk->lastModified($left),
+        );
+
+        $latest = $files[0];
+
+        return response()->download($disk->path($latest), basename($latest));
     }
 
     private function periodRange(int $tahun, string $periode): array

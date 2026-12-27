@@ -419,6 +419,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     // Backup data
     Route::get('/backup', [BackupController::class, 'index'])->name('backup.index');
     Route::post('/backup/download', [BackupController::class, 'download'])->name('backup.download');
+    Route::post('/backup/database', [BackupController::class, 'downloadDatabase'])->name('backup.database');
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('setting')->group(function () {
