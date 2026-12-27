@@ -95,7 +95,7 @@
 
                         {{-- Tombol Download Semua --}}
                         <a href="{{ route('surat.download_normal_zip') }}"
-                            onclick="return confirm('Proses ini akan mendownload seluruh surat pada Anggaran dan Triwulan aktif. Membutuhkan waktu 1-3 Menit. Lanjutkan?')"
+                            onclick="return confirmSuratDaftarAction(event, this, 'Download semua surat?', 'Proses ini akan mendownload seluruh surat pada Anggaran dan Triwulan aktif. Membutuhkan waktu 1-3 menit.', 'question', 'Ya, download')"
                             title="Download Semua PDF Surat (Satu Anggaran)"
                             class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg shadow text-xs font-bold flex items-center gap-1.5">
                             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -108,7 +108,7 @@
                         {{-- Tombol Reset Nomor --}}
                         @if((int) $selectedTw === (int) $twAktif)
                         <a href="{{ route('surat.regenerate_all') }}"
-                            onclick="return confirm('Apakah Anda yakin ingin mengurutkan ulang semua nomor surat? Tindakan ini tidak dapat dibatalkan.')"
+                            onclick="return confirmSuratDaftarAction(event, this, 'Urutkan ulang semua nomor surat?', 'Tindakan ini tidak dapat dibatalkan.', 'warning', 'Ya, urutkan')"
                             class="bg-orange-500 hover:bg-orange-600 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1.5">
                             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -368,4 +368,28 @@
 
         </div>
     </div>
+
+    <script>
+        function confirmSuratDaftarAction(event, element, title, text, icon, confirmButtonText) {
+            event.preventDefault();
+
+            Swal.fire({
+                title: title,
+                text: text,
+                icon: icon,
+                showCancelButton: true,
+                confirmButtonText: confirmButtonText,
+                cancelButtonText: 'Batal',
+                confirmButtonColor: icon === 'warning' ? '#ea580c' : '#059669',
+                cancelButtonColor: '#64748b',
+                reverseButtons: true,
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = element.href;
+                }
+            });
+
+            return false;
+        }
+    </script>
 </x-app-layout>

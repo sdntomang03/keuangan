@@ -15,6 +15,32 @@
 
     <title>Sistem Keuangan Sekolah</title>
 
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        window.alert = function (message) {
+            const text = String(message ?? '');
+            const lowerText = text.toLowerCase();
+            let icon = 'info';
+
+            if (lowerText.includes('gagal') || lowerText.includes('error') || lowerText.includes('kesalahan')) {
+                icon = 'error';
+            } else if (
+                lowerText.includes('peringatan') ||
+                lowerText.includes('penuh') ||
+                lowerText.includes('maksimal') ||
+                lowerText.includes('silakan')
+            ) {
+                icon = 'warning';
+            }
+
+            Swal.fire({
+                icon: icon,
+                title: icon === 'error' ? 'Terjadi Kesalahan' : (icon === 'warning' ? 'Perhatian' : 'Informasi'),
+                text: text,
+            });
+        };
+    </script>
+
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
@@ -236,7 +262,6 @@
     </div>
 
     <!-- Alert Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         @if(session('success'))
         Swal.fire({ icon: 'success', title: 'Berhasil', text: "{{ session('success') }}", timer: 3000, showConfirmButton: false });
