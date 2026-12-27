@@ -73,6 +73,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 });
 
+// Import master komponen perencanaan khusus Super Admin.
+// Route ini tidak dibatasi permission kelola-anggaran agar menu Admin Area dapat mengaksesnya.
+Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
+    Route::get('/rencana/komponen/import', [KegiatanManualController::class, 'createImportKomponen'])
+        ->name('rencana.komponen.import');
+    Route::post('/rencana/komponen/import', [KegiatanManualController::class, 'storeImportKomponen'])
+        ->name('rencana.komponen.import.store');
+});
+
 // =========================================================================
 // ZONA NEW: KHUSUS INPUT TRANSAKSI BELANJA & TALANGAN
 // Permission: 'input-belanja'
@@ -333,8 +342,6 @@ Route::middleware(['permission:kelola-anggaran'])->group(function () {
         Route::match(['get', 'post'], '/kegiatan/{id}/rekonsiliasi', [KegiatanManualController::class, 'rekonsiliasi'])->name('kegiatan.rekonsiliasi');
         Route::match(['get', 'post'], '/kegiatan/cek-json', [KegiatanManualController::class, 'cekJson'])->name('kegiatan.cek_json');
 
-        Route::get('/komponen/import', [KegiatanManualController::class, 'createImportKomponen'])->middleware('role:admin')->name('komponen.import');
-        Route::post('/komponen/import', [KegiatanManualController::class, 'storeImportKomponen'])->middleware('role:admin')->name('komponen.import.store');
     });
 });
 
