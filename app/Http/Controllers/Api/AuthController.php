@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -40,11 +42,33 @@ class AuthController extends Controller
     // --- LOGIN ---
     public function login(Request $request)
     {
-        if (! Auth::attempt($request->only('email', 'password'))) {
+        $credentials = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'password' => ['required', 'string', 'max:255'],
+        ]);
+
+        $key = Str::transliterate(Str::lower(trim($credentials['email'])).'|'.$request->ip());
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return response()->json([
+                'message' => 'Terlalu banyak percobaan login. Silakan coba lagi nanti.',
+                'retry_after' => RateLimiter::availableIn($key),
+            ], 429);
+        }
+
+        if (! Auth::attempt($credentials)) {
+            RateLimiter::hit($key, 60);
+
             return response()->json(['message' => 'Email atau password salah'], 401);
         }
 
-        $user = User::where('email', $request->email)->firstOrFail();
+        RateLimiter::clear($key);
+
+        $user = User::where('email', $credentials['email'])->first();
+
+        if (! $user) {
+            return response()->json(['message' => 'Email atau password salah'], 401);
+        }
 
         // Buat token baru saat login
         $token = $user->createToken('auth_token')->plainTextToken;
