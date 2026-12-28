@@ -1,5 +1,6 @@
 @extends('errors::minimal')
 
-@section('title', __('Payment Required'))
+@section('title', 'Pembayaran Diperlukan')
 @section('code', '402')
-@section('message', __('Payment Required'))
+@section('message', 'Pembayaran Diperlukan')
+@section('description', 'Permintaan tidak dapat diproses karena persyaratan pembayaran atau lisensi belum terpenuhi.')

@@ -1,5 +1,6 @@
 @extends('errors::minimal')
 
-@section('title', __('Unauthorized'))
+@section('title', 'Sesi Tidak Diperbolehkan')
 @section('code', '401')
-@section('message', __('Unauthorized'))
+@section('message', 'Autentikasi Diperlukan')
+@section('description', 'Sesi Anda belum terautentikasi atau akses memerlukan login. Silakan masuk menggunakan akun yang berwenang.')
