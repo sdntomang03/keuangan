@@ -24,13 +24,13 @@ class ApiAuthenticationTest extends TestCase
             ->assertJson(['message' => 'Email atau password salah']);
     }
 
-    public function test_api_login_is_throttled_after_five_failed_attempts(): void
+    public function test_api_login_is_throttled_after_three_failed_attempts(): void
     {
         $user = User::factory()->create();
         $key = strtolower($user->email).'|127.0.0.1';
         RateLimiter::clear($key);
 
-        for ($attempt = 0; $attempt < 5; $attempt++) {
+        for ($attempt = 0; $attempt < 3; $attempt++) {
             $this->postJson('/api/login', [
                 'email' => $user->email,
                 'password' => 'wrong-password',
@@ -43,6 +43,7 @@ class ApiAuthenticationTest extends TestCase
         ]);
 
         $response->assertStatus(429)
-            ->assertJsonStructure(['message', 'retry_after']);
+            ->assertJsonStructure(['message', 'retry_after'])
+            ->assertJson(fn ($json) => $json->where('retry_after', fn ($seconds) => $seconds > 0 && $seconds <= 900)->etc());
     }
 }

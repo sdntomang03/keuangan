@@ -49,7 +49,7 @@ class AuthController extends Controller
 
         $key = Str::transliterate(Str::lower(trim($credentials['email'])).'|'.$request->ip());
 
-        if (RateLimiter::tooManyAttempts($key, 5)) {
+        if (RateLimiter::tooManyAttempts($key, 3)) {
             return response()->json([
                 'message' => 'Terlalu banyak percobaan login. Silakan coba lagi nanti.',
                 'retry_after' => RateLimiter::availableIn($key),
@@ -57,7 +57,7 @@ class AuthController extends Controller
         }
 
         if (! Auth::attempt($credentials)) {
-            RateLimiter::hit($key, 60);
+            RateLimiter::hit($key, 900);
 
             return response()->json(['message' => 'Email atau password salah'], 401);
         }
