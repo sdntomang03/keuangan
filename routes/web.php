@@ -78,6 +78,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // Route ini tidak dibatasi permission kelola-anggaran agar menu Admin Area dapat mengaksesnya.
 Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::post('/barang/import', [BarangController::class, 'import'])->name('barang.import');
+    Route::get('/barang/import/status/{batch}', [BarangController::class, 'importStatus'])->name('barang.import.status');
     Route::get('/barang/template', [BarangController::class, 'downloadTemplate'])->name('barang.template');
     Route::delete('/barang/tahun/{tahun}', [BarangController::class, 'destroyYear'])
         ->where('tahun', '[0-9]{4}')

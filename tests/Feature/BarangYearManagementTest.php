@@ -3,10 +3,14 @@
 namespace Tests\Feature;
 
 use App\Exports\BarangTemplateExport;
+use App\Jobs\ProcessBarangImport;
 use App\Models\Barang;
+use App\Models\BarangImportBatch;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -42,6 +46,35 @@ class BarangYearManagementTest extends TestCase
         $this->actingAs($user)
             ->get(route('barang.index'))
             ->assertOk();
+    }
+
+    public function test_import_is_queued_and_status_is_available_without_waiting_for_processing(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('admin', 'web'));
+        $this->actingAs($admin);
+
+        Queue::fake();
+        Storage::fake('local');
+
+        $this->from('/barang')
+            ->post(route('barang.import'), [
+                'tahun' => 2026,
+                'file_import' => UploadedFile::fake()->createWithContent('barang.json', '{"data":[{"id_barang":"QUEUE-1"}]}'),
+            ])
+            ->assertRedirect('/barang')
+            ->assertSessionHas('success');
+
+        $batch = BarangImportBatch::latest()->firstOrFail();
+        $this->assertSame('queued', $batch->status);
+        $this->getJson(route('barang.import.status', $batch))
+            ->assertOk()
+            ->assertJsonPath('status', 'queued');
+
+        Queue::assertPushed(ProcessBarangImport::class, fn (ProcessBarangImport $job) => $job->batchId === $batch->id);
+        $this->assertDatabaseCount('barangs', 0);
+
+        Storage::disk('local')->delete($batch->file_path);
     }
 
     public function test_large_json_imports_in_chunks(): void
@@ -174,6 +207,7 @@ class BarangYearManagementTest extends TestCase
             ->assertSessionHas('error');
 
         $this->assertDatabaseCount('barangs', 0);
+        $this->assertDatabaseHas('barang_import_batches', ['status' => 'failed']);
     }
 
     public function test_only_admin_can_download_template_and_delete_a_year_of_barang(): void

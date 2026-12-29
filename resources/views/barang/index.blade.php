@@ -22,6 +22,9 @@
                     Unduh Template Import
                 </a>
             </div>
+            <p class="text-xs text-slate-500 mb-4">
+                Import diproses di latar belakang. Pantau statusnya pada daftar di bawah.
+            </p>
 
             <form action="{{ route('barang.import') }}" method="POST" enctype="multipart/form-data"
                 class="flex flex-col md:flex-row items-end gap-4">
@@ -57,6 +60,38 @@
                 </button>
             </form>
         </div>
+        @endrole
+
+        @role('admin')
+        @if($importBatches->isNotEmpty())
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-3">Status Import Barang</h3>
+                <div class="space-y-3">
+                    @foreach($importBatches as $batch)
+                        <article data-import-batch data-status="{{ $batch->status }}"
+                            data-status-url="{{ route('barang.import.status', $batch) }}"
+                            class="border border-slate-200 rounded-xl p-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-sm font-semibold text-slate-700">
+                                    {{ $batch->file_name }} · Tahun {{ $batch->tahun }}
+                                </span>
+                                <span data-import-status-label class="text-xs font-bold text-indigo-700">
+                                    @switch($batch->status)
+                                        @case('queued') Menunggu antrean @break
+                                        @case('processing') Sedang diproses @break
+                                        @case('completed') Selesai @break
+                                        @case('failed') Gagal @break
+                                    @endswitch
+                                </span>
+                            </div>
+                            <p data-import-error @if(!$batch->error) hidden @endif class="text-sm text-rose-700 mt-2">
+                                {{ $batch->error }}
+                            </p>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
         @endrole
 
         @role('admin')
@@ -329,6 +364,45 @@
             } else {
                 textElement.textContent = 'Pilih atau letakkan file di sini...';
                 textElement.classList.remove('text-indigo-600', 'font-bold');
+            }
+        });
+
+        const importStatusLabels = {
+            queued: 'Menunggu antrean',
+            processing: 'Sedang diproses',
+            completed: 'Selesai',
+            failed: 'Gagal'
+        };
+
+        document.querySelectorAll('[data-import-batch]').forEach((batch) => {
+            const pollStatus = async () => {
+                try {
+                    const response = await fetch(batch.dataset.statusUrl, {
+                        headers: { 'Accept': 'application/json' },
+                        cache: 'no-store'
+                    });
+                    if (!response.ok) throw new Error(`Gagal membaca status import (${response.status}).`);
+
+                    const status = await response.json();
+                    batch.dataset.status = status.status;
+                    batch.querySelector('[data-import-status-label]').textContent =
+                        importStatusLabels[status.status] || status.status;
+
+                    const error = batch.querySelector('[data-import-error]');
+                    error.textContent = status.error || '';
+                    error.hidden = !status.error;
+
+                    if (status.status === 'queued' || status.status === 'processing') {
+                        setTimeout(pollStatus, 5000);
+                    }
+                } catch (error) {
+                    console.error('Gagal memperbarui status import barang:', error);
+                    setTimeout(pollStatus, 10000);
+                }
+            };
+
+            if (batch.dataset.status === 'queued' || batch.dataset.status === 'processing') {
+                setTimeout(pollStatus, 3000);
             }
         });
     </script>
