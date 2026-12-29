@@ -49,6 +49,28 @@ class AuthenticationTest extends TestCase
         ]);
     }
 
+    public function test_login_throttle_expires_within_five_minutes_after_failed_password_attempts(): void
+    {
+        $user = User::factory()->create();
+
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $this->post('/login', [
+                'email' => $user->email,
+                'password' => 'wrong-password',
+            ]);
+        }
+
+        $response = $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ]);
+
+        $response->assertTooManyRequests()->assertHeader('Retry-After');
+        $retryAfter = (int) $response->headers->get('Retry-After');
+        $this->assertGreaterThan(0, $retryAfter);
+        $this->assertLessThanOrEqual(300, $retryAfter);
+    }
+
     public function test_users_can_logout(): void
     {
         $user = User::factory()->create();

@@ -57,7 +57,7 @@ class AuthController extends Controller
         }
 
         if (! Auth::attempt($credentials)) {
-            RateLimiter::hit($key, 900);
+            RateLimiter::hit($key, 300);
 
             return response()->json(['message' => 'Email atau password salah'], 401);
         }

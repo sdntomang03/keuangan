@@ -44,6 +44,6 @@ class ApiAuthenticationTest extends TestCase
 
         $response->assertStatus(429)
             ->assertJsonStructure(['message', 'retry_after'])
-            ->assertJson(fn ($json) => $json->where('retry_after', fn ($seconds) => $seconds > 0 && $seconds <= 900)->etc());
+            ->assertJson(fn ($json) => $json->where('retry_after', fn ($seconds) => $seconds > 0 && $seconds <= 300)->etc());
     }
 }
