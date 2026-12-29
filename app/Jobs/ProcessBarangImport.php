@@ -20,11 +20,13 @@ class ProcessBarangImport implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    public int $tries = 1;
+    public int $tries = 3;
 
     public int $timeout = 1200;
 
     public bool $failOnTimeout = true;
+
+    public array $backoff = [60, 300];
 
     public function __construct(public int $batchId) {}
 

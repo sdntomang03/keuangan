@@ -71,7 +71,9 @@ class BarangYearManagementTest extends TestCase
             ->assertOk()
             ->assertJsonPath('status', 'queued');
 
-        Queue::assertPushed(ProcessBarangImport::class, fn (ProcessBarangImport $job) => $job->batchId === $batch->id);
+        Queue::assertPushed(ProcessBarangImport::class, fn (ProcessBarangImport $job) => $job->batchId === $batch->id
+            && $job->tries === 3
+            && $job->backoff === [60, 300]);
         $this->assertDatabaseCount('barangs', 0);
 
         Storage::disk('local')->delete($batch->file_path);
