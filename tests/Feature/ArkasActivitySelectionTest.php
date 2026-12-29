@@ -58,6 +58,7 @@ class ArkasActivitySelectionTest extends TestCase
         $this->get(route('arkas.index', ['kegiatan_id' => 'KEG-1']))
             ->assertOk()
             ->assertSee('Komponen Kegiatan Pertama')
+            ->assertSee('Kegiatan Pertama')
             ->assertSee('Nama Sub')
             ->assertSee('05.09.01. Pengadaan Komputer Desktop/Work-station untuk Pembelajaran, Administrasi dan Perpustakaan')
             ->assertDontSee('Komponen Kegiatan Kedua');
