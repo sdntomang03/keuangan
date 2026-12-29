@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 Schedule::command('backup:clean')->daily()->at('01:00');
 Schedule::command('backup:run')->daily()->at('01:30');
+Schedule::command('queue:work database --stop-when-empty --max-jobs=1 --timeout=1200 --tries=1')
+    ->everyMinute()
+    ->withoutOverlapping(25);
