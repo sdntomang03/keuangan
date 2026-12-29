@@ -6,7 +6,10 @@ use App\Exports\BarangTemplateExport;
 use App\Models\Barang;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -39,6 +42,138 @@ class BarangYearManagementTest extends TestCase
         $this->actingAs($user)
             ->get(route('barang.index'))
             ->assertOk();
+    }
+
+    public function test_large_json_imports_in_chunks(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('admin', 'web'));
+        $this->actingAs($admin);
+
+        $items = [];
+        for ($number = 1; $number <= 501; $number++) {
+            $items[] = [
+                'id_barang' => 'JSON-'.$number,
+                'kode_rekening' => '5.1.02',
+                'nama_rekening' => 'Belanja Barang',
+                'nama_barang' => str_repeat('Barang ', 30).$number,
+                'satuan' => 'buah',
+                'harga_barang' => 1000,
+                'harga_minimal' => 900,
+                'harga_maksimal' => 1100,
+                'kode_belanja' => '5.1.02.01',
+                'kategori' => 'Barang',
+            ];
+        }
+
+        $this->from('/barang')
+            ->post(route('barang.import'), [
+                'tahun' => 2026,
+                'file_import' => UploadedFile::fake()->createWithContent('barang.json', json_encode(['data' => $items])),
+            ])
+            ->assertRedirect('/barang')
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseCount('barangs', 501);
+        $this->assertDatabaseHas('barangs', ['id_barang' => 'JSON-501', 'tahun' => 2026]);
+    }
+
+    public function test_large_excel_imports_in_chunks(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('admin', 'web'));
+        $this->actingAs($admin);
+
+        $spreadsheet = new Spreadsheet;
+        $rows = [[
+            'id_barang',
+            'kode_rekening',
+            'nama_rekening',
+            'nama_barang',
+            'satuan',
+            'harga_barang',
+            'harga_minimal',
+            'harga_maksimal',
+            'kode_belanja',
+            'kategori',
+            'digunakan_rkas',
+        ]];
+
+        for ($number = 1; $number <= 501; $number++) {
+            $rows[] = [
+                'XLSX-'.$number,
+                '5.1.02',
+                'Belanja Barang',
+                str_repeat('Barang ', 30).$number,
+                'buah',
+                1000,
+                900,
+                1100,
+                '5.1.02.01',
+                'Barang',
+                false,
+            ];
+        }
+
+        $spreadsheet->getActiveSheet()->fromArray($rows, null, 'A1');
+        $path = tempnam(sys_get_temp_dir(), 'barang-import-');
+
+        try {
+            (new Xlsx($spreadsheet))->save($path);
+
+            $file = UploadedFile::fake()->createWithContent('barang.xlsx', file_get_contents($path));
+
+            $this->from('/barang')
+                ->post(route('barang.import'), [
+                    'tahun' => 2026,
+                    'file_import' => $file,
+                ])
+                ->assertRedirect('/barang')
+                ->assertSessionHas('success');
+
+            $this->assertDatabaseCount('barangs', 501);
+            $this->assertDatabaseHas('barangs', ['id_barang' => 'XLSX-501', 'tahun' => 2026]);
+        } finally {
+            $spreadsheet->disconnectWorksheets();
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    public function test_malformed_json_rolls_back_already_processed_chunks(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('admin', 'web'));
+        $this->actingAs($admin);
+
+        $items = [];
+        for ($number = 1; $number <= 500; $number++) {
+            $items[] = [
+                'id_barang' => 'ROLLBACK-'.$number,
+                'kode_rekening' => '5.1.02',
+                'nama_rekening' => 'Belanja Barang',
+                'nama_barang' => 'Barang '.$number,
+                'satuan' => 'buah',
+                'harga_barang' => 1000,
+                'harga_minimal' => 900,
+                'harga_maksimal' => 1100,
+                'kode_belanja' => '5.1.02.01',
+                'kategori' => 'Barang',
+            ];
+        }
+
+        $json = '{"data":['.implode(',', array_map(fn ($item) => json_encode($item), $items)).',invalid]}';
+
+        $this->from('/barang')
+            ->post(route('barang.import'), [
+                'tahun' => 2026,
+                'file_import' => UploadedFile::fake()->createWithContent('barang.json', $json),
+            ])
+            ->assertRedirect('/barang')
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseCount('barangs', 0);
     }
 
     public function test_only_admin_can_download_template_and_delete_a_year_of_barang(): void

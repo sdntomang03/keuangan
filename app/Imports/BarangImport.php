@@ -11,9 +11,7 @@ use Maatwebsite\Excel\Concerns\WithUpserts;
 
 class BarangImport implements ToModel, WithBatchInserts, WithChunkReading, WithHeadingRow, WithUpserts
 {
-    public function __construct(private readonly int $tahun)
-    {
-    }
+    public function __construct(private readonly int $tahun) {}
 
     /**
      * Memetakan baris Excel ke Model Barang
@@ -54,7 +52,7 @@ class BarangImport implements ToModel, WithBatchInserts, WithChunkReading, WithH
      */
     public function batchSize(): int
     {
-        return 1000;
+        return 500;
     }
 
     /**
@@ -62,6 +60,6 @@ class BarangImport implements ToModel, WithBatchInserts, WithChunkReading, WithH
      */
     public function chunkSize(): int
     {
-        return 1000;
+        return 500;
     }
 }
