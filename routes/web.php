@@ -270,6 +270,8 @@ Route::middleware(['permission:kelola-anggaran'])->group(function () {
 
     // RKAS & AKB Master (Import & Update)
     Route::post('/rkas/import', [RkasController::class, 'import'])->name('rkas.import');
+    Route::get('/rkas/namasub', [RkasController::class, 'namasubGenerator'])
+        ->name('rkas.namasub.index');
     Route::post('/rkas/namasub/generate', [RkasController::class, 'previewGeneratedNamasub'])
         ->name('rkas.namasub.generate');
     Route::post('/rkas/namasub/save', [RkasController::class, 'saveGeneratedNamasub'])

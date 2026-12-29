@@ -75,7 +75,17 @@ class RkasNamasubGenerationTest extends TestCase
             ->get(route('rkas.index'))
             ->assertOk()
             ->assertSee('Generate Namasub dari HTML RKAS')
-            ->assertSee('Generate Preview dengan AI');
+            ->assertSee(route('rkas.namasub.index'))
+            ->assertDontSee('html-namasub-input')
+            ->assertDontSee('Generate Preview dengan AI');
+
+        $this->actingAs($user)
+            ->get(route('rkas.namasub.index'))
+            ->assertOk()
+            ->assertSee('html-namasub-input')
+            ->assertSee('Generate Preview dengan AI')
+            ->assertSee('Simpan Pilihan')
+            ->assertSee('2027');
 
         $this->actingAs($user)
             ->postJson(route('rkas.namasub.generate'), ['html' => $html])

@@ -39,6 +39,17 @@ class RkasController extends Controller
         return view('rkas.index');
     }
 
+    public function namasubGenerator(Request $request)
+    {
+        $anggaranAktif = $request->anggaran_data;
+
+        if (! $anggaranAktif) {
+            return redirect()->route('rkas.index')->with('error', 'Pilih anggaran aktif terlebih dahulu.');
+        }
+
+        return view('rkas.namasub-generator', compact('anggaranAktif'));
+    }
+
     /**
      * FUNGSI IMPORT (Refactored menggunakan Form Request & Service)
      */
