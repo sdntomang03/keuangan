@@ -36,6 +36,7 @@ class ArkasActivitySelectionTest extends TestCase
             'idbl' => 'KEG-1',
             'anggaran_id' => $anggaran->id,
             'namakomponen' => 'Komponen Kegiatan Pertama',
+            'namasub' => '05.09.01. Pengadaan Komputer Desktop/Work-station untuk Pembelajaran, Administrasi dan Perpustakaan',
         ]);
         Rkas::create([
             'idblrinci' => 'RKAS-2',
@@ -57,6 +58,8 @@ class ArkasActivitySelectionTest extends TestCase
         $this->get(route('arkas.index', ['kegiatan_id' => 'KEG-1']))
             ->assertOk()
             ->assertSee('Komponen Kegiatan Pertama')
+            ->assertSee('Nama Sub')
+            ->assertSee('05.09.01. Pengadaan Komputer Desktop/Work-station untuk Pembelajaran, Administrasi dan Perpustakaan')
             ->assertDontSee('Komponen Kegiatan Kedua');
     }
 

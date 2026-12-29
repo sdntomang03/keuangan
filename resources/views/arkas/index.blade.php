@@ -233,10 +233,8 @@
                         class="bg-indigo-50 dark:bg-indigo-900/30 p-4 rounded-lg border border-indigo-100 dark:border-indigo-800 mb-6 text-sm">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold">Kegiatan</p>
-                                <p class="font-semibold text-gray-800 dark:text-gray-100 break-words">{{
-                                    preg_replace('/(&nbsp;|\s)*Terverifikasi(&nbsp;|\s)*History/i', '', $rkas->namasub)
-                                    }}</p>
+                                <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold">Nama Sub</p>
+                                <p class="font-semibold text-gray-800 dark:text-gray-100 break-words">{{ $rkas->namasub ?: '-' }}</p>
                             </div>
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold">Kode Rekening
