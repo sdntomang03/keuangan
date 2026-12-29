@@ -245,26 +245,46 @@
                                     @endif
                                 </div>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold shrink-0">Id
-                                    Komponen</p>
-                                <input type="text" id="input-idkomponen-{{ $rkas->id }}" value="{{ $rkas->idkomponen }}"
-                                    class="min-w-0 text-sm border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded px-2 py-1 w-full md:w-1/2 focus:ring-indigo-500 focus:border-indigo-500"
-                                    placeholder="Masukkan ID Komponen...">
-
-                                <button type="button" onclick="saveIdKomponen({{ $rkas->id }})"
-                                    class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded text-xs font-bold transition flex items-center gap-1">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M5 13l4 4L19 7"></path>
-                                    </svg>
-                                    Simpan
-                                </button>
-
-                                {{-- Pesan Feedback Kecil --}}
-                                <span id="msg-idkomponen-{{ $rkas->id }}"
-                                    class="text-xs font-bold text-green-600 hidden">Tersimpan!</span>
+                            @can('kelola-anggaran')
+                            <div class="md:col-span-2 space-y-2">
+                                <div class="flex flex-wrap items-end gap-2">
+                                    <div class="min-w-[180px] flex-1">
+                                        <label for="input-idkomponen-{{ $rkas->id }}"
+                                            class="block text-gray-500 dark:text-gray-400 text-xs uppercase font-bold mb-1">
+                                            ID Komponen
+                                        </label>
+                                        <input type="text" id="input-idkomponen-{{ $rkas->id }}" value="{{ $rkas->idkomponen }}"
+                                            class="w-full min-w-0 text-sm border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded px-2 py-1 focus:ring-indigo-500 focus:border-indigo-500"
+                                            placeholder="Masukkan ID Komponen...">
+                                    </div>
+                                    <div class="w-24">
+                                        <label for="ppn-persen-{{ $rkas->id }}"
+                                            class="block text-gray-500 dark:text-gray-400 text-xs uppercase font-bold mb-1">
+                                            PPN (%)
+                                        </label>
+                                        <input type="number" id="ppn-persen-{{ $rkas->id }}" value="12" min="0" max="100" step="0.01"
+                                            class="w-full text-sm border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded px-2 py-1 focus:ring-indigo-500 focus:border-indigo-500">
+                                    </div>
+                                    <button type="button" id="btn-cari-id-{{ $rkas->id }}"
+                                        data-url="{{ route('arkas.cari-id', ['kegiatanId' => $rkas->idbl, 'id' => $rkas->id]) }}"
+                                        onclick="cariIdKomponen({{ $rkas->id }})"
+                                        class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded text-xs font-bold transition">
+                                        Cari ID dengan AI
+                                    </button>
+                                    <button type="button" onclick="saveIdKomponen({{ $rkas->id }})"
+                                        class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded text-xs font-bold transition flex items-center gap-1">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        Simpan
+                                    </button>
+                                    <span id="msg-idkomponen-{{ $rkas->id }}"
+                                        class="text-xs font-bold text-green-600 hidden">Tersimpan!</span>
+                                </div>
+                                <p id="hasil-cari-id-{{ $rkas->id }}" class="text-xs text-gray-600 dark:text-gray-300" aria-live="polite"></p>
                             </div>
+                            @endcan
                             <div class="flex items-center gap-2">
                                 <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold">Satuan</p>
                                 <p class="font-semibold text-gray-800 dark:text-gray-100">{{ $rkas->satuan }}</p>
@@ -474,6 +494,54 @@
             }
         }
     }
+    </script>
+
+    <script>
+        async function cariIdKomponen(id) {
+            const button = document.getElementById('btn-cari-id-' + id);
+            const inputField = document.getElementById('input-idkomponen-' + id);
+            const ppnField = document.getElementById('ppn-persen-' + id);
+            const result = document.getElementById('hasil-cari-id-' + id);
+            const ppn = Number(ppnField.value);
+
+            if (!Number.isFinite(ppn) || ppn < 0 || ppn > 100) {
+                result.textContent = 'Masukkan PPN antara 0 sampai 100 persen.';
+                result.className = 'text-xs text-rose-600';
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = 'Sedang mencari...';
+            result.textContent = '';
+
+            try {
+                const response = await fetch(button.dataset.url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ ppn_persen: ppn })
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Pencarian ID gagal.');
+                }
+
+                inputField.value = data.id_barang;
+                const harga = new Intl.NumberFormat('id-ID').format(data.harga_maksimal);
+                result.textContent = `ID ${data.id_barang} — ${data.nama_barang} (${data.satuan || '-'}) · Harga maksimal Rp ${harga}. ${data.alasan} Tekan Simpan untuk menyimpan ID.`;
+                result.className = 'text-xs text-green-700 dark:text-green-400';
+            } catch (error) {
+                result.textContent = error.message || 'Terjadi kesalahan saat mencari ID.';
+                result.className = 'text-xs text-rose-600';
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Cari ID dengan AI';
+            }
+        }
     </script>
 
     {{-- Script Simpan ID Komponen (Biarkan tetap ada) --}}

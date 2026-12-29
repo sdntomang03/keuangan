@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Anggaran;
+use App\Models\Barang;
 use App\Models\Kegiatan;
 use App\Models\Rkas;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -47,7 +49,8 @@ class ArkasActivitySelectionTest extends TestCase
             ->assertSee('Kegiatan Pertama')
             ->assertSee('Kegiatan Kedua')
             ->assertDontSee('Komponen Kegiatan Pertama')
-            ->assertDontSee('Komponen Kegiatan Kedua');
+            ->assertDontSee('Komponen Kegiatan Kedua')
+            ->assertDontSee('PPN (%)');
 
         $this->get(route('arkas.index', ['kegiatan_id' => 'KEG-1']))
             ->assertOk()
@@ -91,5 +94,92 @@ class ArkasActivitySelectionTest extends TestCase
         $this->actingAs($user)
             ->get(route('arkas.index', ['kegiatan_id' => 'KEG-LAMA']))
             ->assertNotFound();
+    }
+
+    public function test_ai_barang_search_uses_budget_year_and_price_including_entered_ppn(): void
+    {
+        $user = User::factory()->create(['sekolah_id' => 17]);
+        $user->givePermissionTo([
+            Permission::findOrCreate('view-anggaran', 'web'),
+            Permission::findOrCreate('kelola-anggaran', 'web'),
+        ]);
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS 2026',
+            'nama_anggaran' => 'BOS Reguler 2026',
+            'is_aktif' => true,
+            'sekolah_id' => 17,
+        ]);
+        Kegiatan::create(['idbl' => '622529', 'namagiat' => 'Kegiatan Aktif']);
+        $rkas = Rkas::create([
+            'idblrinci' => 'RKAS-AI-1',
+            'idbl' => '622529',
+            'anggaran_id' => $anggaran->id,
+            'namakomponen' => 'Laptop untuk kantor',
+            'spek' => 'Laptop kerja',
+            'satuan' => 'unit',
+            'hargasatuan' => 100000,
+        ]);
+
+        $buatBarang = function (string $id, int $tahun, string $nama, int $hargaMaksimal): void {
+            Barang::create([
+                'id_barang' => $id,
+                'tahun' => $tahun,
+                'kode_rekening' => '5.1.02',
+                'nama_rekening' => 'Belanja Barang',
+                'nama_barang' => $nama,
+                'satuan' => 'unit',
+                'harga_barang' => $hargaMaksimal,
+                'harga_minimal' => $hargaMaksimal,
+                'harga_maksimal' => $hargaMaksimal,
+                'kode_belanja' => '5.1.02.01',
+                'kategori' => 'Barang',
+                'digunakan_rkas' => false,
+            ]);
+        };
+        $buatBarang('BARANG-SESUAI', 2026, 'Laptop kantor', 110000);
+        $buatBarang('BARANG-MAHAL', 2026, 'Laptop kantor premium', 110001);
+        $buatBarang('BARANG-TAHUN-LAIN', 2025, 'Laptop kantor', 100000);
+
+        config([
+            'services.deepseek.api_key' => 'test-key',
+            'services.deepseek.base_url' => 'https://api.deepseek.com',
+        ]);
+        Http::fake([
+            'api.deepseek.com/*' => Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'id_barang' => 'BARANG-SESUAI',
+                            'alasan' => 'Nama dan satuan sesuai.',
+                        ]),
+                    ],
+                ]],
+            ]),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('arkas.index', ['kegiatan_id' => '622529']))
+            ->assertOk()
+            ->assertSee('Cari ID dengan AI')
+            ->assertSee('PPN (%)');
+
+        $this->actingAs($user)
+            ->postJson(route('arkas.cari-id', ['kegiatanId' => '622529', 'id' => $rkas->id]), [
+                'ppn_persen' => 10,
+            ])
+            ->assertOk()
+            ->assertJsonPath('id_barang', 'BARANG-SESUAI')
+            ->assertJsonPath('batas_harga', 110000)
+            ->assertJsonPath('alasan', 'Nama dan satuan sesuai.');
+
+        Http::assertSent(function ($request): bool {
+            $prompt = json_decode($request['messages'][1]['content'], true);
+            $candidateIds = array_column($prompt['kandidat_barang'], 'id_barang');
+
+            return in_array('BARANG-SESUAI', $candidateIds, true)
+                && ! in_array('BARANG-MAHAL', $candidateIds, true)
+                && ! in_array('BARANG-TAHUN-LAIN', $candidateIds, true);
+        });
     }
 }

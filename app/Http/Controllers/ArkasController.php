@@ -5,9 +5,14 @@ namespace App\Http\Controllers;
 use App\Imports\ArkasImport;
 use App\Models\Arkas;
 use App\Models\ArkasChecklist;
+use App\Models\Barang;
 use App\Models\Kegiatan;
 use App\Models\Rkas;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ArkasController extends Controller
@@ -69,6 +74,138 @@ class ArkasController extends Controller
             'success' => true,
             'message' => 'ID Komponen berhasil diperbarui.',
             'value' => $rkas->idkomponen,
+        ]);
+    }
+
+    public function cariIdKomponen(Request $request, string $kegiatanId, int $id)
+    {
+        $validated = $request->validate([
+            'ppn_persen' => 'required|numeric|min:0|max:100',
+        ]);
+
+        $anggaran = $request->anggaran_data;
+        abort_unless($anggaran, 404);
+
+        $rkas = Rkas::query()
+            ->where('anggaran_id', $anggaran->id)
+            ->where('idbl', $kegiatanId)
+            ->findOrFail($id);
+
+        if (! is_numeric($rkas->hargasatuan) || (float) $rkas->hargasatuan <= 0) {
+            return response()->json(['message' => 'Harga satuan RKAS belum tersedia.'], 422);
+        }
+
+        $batasHarga = round((float) $rkas->hargasatuan * (1 + ((float) $validated['ppn_persen'] / 100)), 2);
+        $kataKunci = collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($rkas->namakomponen.' '.$rkas->spek)))
+            ->filter(fn (?string $kata): bool => $kata !== null && mb_strlen($kata) >= 3)
+            ->reject(fn (string $kata): bool => in_array($kata, ['dan', 'untuk', 'dengan', 'atau', 'yang', 'dari', 'pada'], true))
+            ->unique()
+            ->take(12)
+            ->values();
+
+        if ($kataKunci->isEmpty()) {
+            return response()->json(['message' => 'Nama komponen tidak memiliki kata kunci yang bisa dicari.'], 422);
+        }
+
+        $kandidat = Barang::query()
+            ->where('tahun', $anggaran->tahun)
+            ->where('harga_maksimal', '<=', $batasHarga)
+            ->whereNotNull('nama_barang')
+            ->where('nama_barang', '<>', '')
+            ->where(function ($query) use ($kataKunci): void {
+                foreach ($kataKunci as $kata) {
+                    $query->orWhere('nama_barang', 'like', '%'.$kata.'%');
+                }
+            })
+            ->orderByDesc('harga_maksimal')
+            ->limit(80)
+            ->get(['id_barang', 'nama_barang', 'satuan', 'harga_maksimal'])
+            ->map(fn (Barang $barang): array => [
+                'id_barang' => (string) $barang->id_barang,
+                'nama_barang' => $barang->nama_barang,
+                'satuan' => $barang->satuan,
+                'harga_maksimal' => (int) $barang->harga_maksimal,
+            ])
+            ->all();
+
+        if ($kandidat === []) {
+            return response()->json([
+                'message' => 'Tidak ditemukan barang pada tahun anggaran ini yang sesuai kata kunci dan batas harga.',
+                'batas_harga' => $batasHarga,
+            ], 422);
+        }
+
+        $apiKey = config('services.deepseek.api_key');
+
+        if (! $apiKey) {
+            return response()->json(['message' => 'DeepSeek belum dikonfigurasi. Admin perlu mengisi DEEPSEEK_API_KEY.'], 503);
+        }
+
+        $payload = [
+            'model' => config('services.deepseek.model', 'deepseek-chat'),
+            'temperature' => 0,
+            'response_format' => ['type' => 'json_object'],
+            'messages' => [
+                [
+                    'role' => 'system',
+                    'content' => 'Pilih satu barang yang nama dan satuannya paling sesuai dengan komponen RKAS. Kandidat sudah dibatasi oleh harga. Jangan membuat ID baru. Jika tidak ada yang benar-benar sesuai, kembalikan id_barang null. Jawab hanya JSON dengan format {"id_barang": string|null, "alasan": string}.',
+                ],
+                [
+                    'role' => 'user',
+                    'content' => json_encode([
+                        'komponen_rkas' => $rkas->namakomponen,
+                        'spesifikasi' => $rkas->spek,
+                        'satuan_rkas' => $rkas->satuan,
+                        'batas_harga_maksimal_barang' => $batasHarga,
+                        'kandidat_barang' => $kandidat,
+                    ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                ],
+            ],
+        ];
+
+        try {
+            $response = Http::withToken($apiKey)
+                ->acceptJson()
+                ->connectTimeout(5)
+                ->timeout(30)
+                ->post(rtrim(config('services.deepseek.base_url'), '/').'/chat/completions', $payload)
+                ->throw();
+        } catch (ConnectionException|RequestException $exception) {
+            Log::warning('Pencarian ID komponen melalui DeepSeek gagal.', [
+                'rkas_id' => $rkas->id,
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return response()->json(['message' => 'DeepSeek tidak dapat dihubungi. Coba lagi beberapa saat.'], 502);
+        }
+
+        $hasilAi = json_decode((string) $response->json('choices.0.message.content'), true);
+
+        if (! is_array($hasilAi) || ! array_key_exists('id_barang', $hasilAi)) {
+            return response()->json(['message' => 'DeepSeek mengembalikan hasil yang tidak valid.'], 502);
+        }
+
+        if ($hasilAi['id_barang'] === null) {
+            return response()->json(['message' => 'AI tidak menemukan barang yang cukup sesuai.'], 422);
+        }
+
+        if (! is_string($hasilAi['id_barang']) && ! is_numeric($hasilAi['id_barang'])) {
+            return response()->json(['message' => 'DeepSeek mengembalikan ID barang yang tidak valid.'], 502);
+        }
+
+        $barangTerpilih = collect($kandidat)->firstWhere('id_barang', (string) $hasilAi['id_barang']);
+
+        if (! $barangTerpilih) {
+            return response()->json(['message' => 'DeepSeek tidak menemukan kandidat yang sesuai.'], 422);
+        }
+
+        return response()->json([
+            'id_barang' => $barangTerpilih['id_barang'],
+            'nama_barang' => $barangTerpilih['nama_barang'],
+            'satuan' => $barangTerpilih['satuan'],
+            'harga_maksimal' => $barangTerpilih['harga_maksimal'],
+            'batas_harga' => $batasHarga,
+            'alasan' => is_string($hasilAi['alasan'] ?? null) ? mb_substr($hasilAi['alasan'], 0, 400) : '',
         ]);
     }
 
