@@ -183,7 +183,9 @@
     @if($dataRkas)
     @foreach($dataRkas as $rkas)
     {{-- Perhatikan z-[9999] agar selalu di atas navbar --}}
-    <div id="modal-rinci-{{ $rkas->id }}" class="fixed inset-0 z-[9999] hidden overflow-y-auto"
+    <div id="modal-rinci-{{ $rkas->id }}"
+        data-saran-url="{{ route('arkas.saran-ai', ['kegiatanId' => $rkas->idbl, 'id' => $rkas->id]) }}"
+        class="fixed inset-0 z-[9999] hidden overflow-y-auto"
         aria-labelledby="modal-title" role="dialog" aria-modal="true">
 
         {{-- Overlay Background (Gelap) --}}
@@ -295,17 +297,18 @@
                                 </div>
                             </div>
                             @endcan
-                            @if($rkas->aiSuggestion)
-                            <div class="md:col-span-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:bg-emerald-900/20 dark:border-emerald-800">
+                            <p id="status-muat-saran-{{ $rkas->id }}"
+                                class="md:col-span-2 hidden text-xs text-gray-500 dark:text-gray-400" aria-live="polite"></p>
+                            <div id="ai-saran-{{ $rkas->id }}" hidden
+                                class="md:col-span-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:bg-emerald-900/20 dark:border-emerald-800">
                                 <p class="text-xs font-bold uppercase text-emerald-800 dark:text-emerald-300">Rekomendasi ID Barang dari AI</p>
                                 <p class="mt-1 text-sm text-gray-800 dark:text-gray-100">
-                                    ID: <strong>{{ $rkas->aiSuggestion->barang_id }}</strong> ·
-                                    {{ $rkas->aiSuggestion->nama_barang }} ·
-                                    Harga maksimal Rp {{ number_format($rkas->aiSuggestion->harga_maksimal, 0, ',', '.') }}
+                                    ID: <strong id="ai-saran-id-{{ $rkas->id }}"></strong> ·
+                                    <span id="ai-saran-nama-{{ $rkas->id }}"></span> ·
+                                    Harga maksimal Rp <span id="ai-saran-harga-{{ $rkas->id }}"></span>
                                 </p>
-                                @if($rkas->aiSuggestion->alasan)
-                                    <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">{{ $rkas->aiSuggestion->alasan }}</p>
-                                @endif
+                                <p id="ai-saran-alasan-{{ $rkas->id }}"
+                                    hidden class="mt-1 text-xs text-gray-600 dark:text-gray-300"></p>
                                 <p id="idkomponen-terpilih-{{ $rkas->id }}" class="mt-1 text-xs text-gray-600 dark:text-gray-300">
                                     ID komponen saat ini: {{ $rkas->idkomponen ?: 'belum dipilih' }}
                                 </p>
@@ -317,13 +320,10 @@
                                         class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded">
                                         Gunakan ID barang ini
                                     </button>
-                                    <span id="status-pilih-saran-{{ $rkas->id }}" class="text-xs text-emerald-700 dark:text-emerald-300">
-                                        {{ $rkas->aiSuggestion->selected_at ? 'Sudah dipilih' : '' }}
-                                    </span>
+                                    <span id="status-pilih-saran-{{ $rkas->id }}" class="text-xs text-emerald-700 dark:text-emerald-300"></span>
                                 </div>
                                 @endrole
                             </div>
-                            @endif
                             <div class="flex items-center gap-2">
                                 <p class="text-gray-500 dark:text-gray-400 text-xs uppercase font-bold">Satuan</p>
                                 <p class="font-semibold text-gray-800 dark:text-gray-100">{{ $rkas->satuan }}</p>
@@ -404,6 +404,7 @@
             if(modal) {
                 modal.classList.remove('hidden');
                 document.body.style.overflow = 'hidden';
+                muatSaranAiKomponen(modalId.replace('modal-rinci-', ''), modal.dataset.saranUrl);
             }
         }
 
@@ -574,8 +575,11 @@
 
                     if (response.ok) {
                         berhasil++;
+                        tampilkanSaranIdKomponen(rkasIds[index], data);
                     } else if (response.status === 422) {
                         tidakDitemukan++;
+                        const card = document.getElementById('ai-saran-' + rkasIds[index]);
+                        if (card) card.hidden = true;
                     } else {
                         gagal++;
                         pesanGagal = data.message || 'Terjadi kesalahan saat menghubungi DeepSeek.';
@@ -589,7 +593,54 @@
                 button.disabled = false;
             }
 
-            status.textContent = `Selesai: ${berhasil} rekomendasi tersimpan, ${tidakDitemukan} tidak ditemukan, ${gagal} gagal. Muat ulang halaman untuk menampilkan rekomendasi di detail. ${pesanGagal}`;
+            status.textContent = `Selesai: ${berhasil} rekomendasi tersimpan, ${tidakDitemukan} tidak ditemukan, ${gagal} gagal. Rekomendasi di halaman ini langsung diperbarui; hasil untuk halaman lain tersimpan dan tampil saat dibuka. ${pesanGagal}`;
+        }
+
+        function tampilkanSaranIdKomponen(id, data) {
+            const card = document.getElementById('ai-saran-' + id);
+            if (!card) return;
+
+            card.hidden = false;
+            document.getElementById('ai-saran-id-' + id).textContent = data.id_barang;
+            document.getElementById('ai-saran-nama-' + id).textContent = data.nama_barang;
+            document.getElementById('ai-saran-harga-' + id).textContent =
+                new Intl.NumberFormat('id-ID').format(data.harga_maksimal);
+
+            const alasan = document.getElementById('ai-saran-alasan-' + id);
+            alasan.textContent = data.alasan || '';
+            alasan.hidden = !data.alasan;
+
+            const pilihStatus = document.getElementById('status-pilih-saran-' + id);
+            if (pilihStatus) pilihStatus.textContent = data.selected ? 'Sudah dipilih' : '';
+        }
+
+        async function muatSaranAiKomponen(id, url) {
+            const card = document.getElementById('ai-saran-' + id);
+            const status = document.getElementById('status-muat-saran-' + id);
+            card.hidden = true;
+            status.hidden = false;
+            status.textContent = 'Memuat rekomendasi AI...';
+
+            try {
+                const response = await fetch(url, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Gagal memuat rekomendasi AI.');
+                }
+
+                if (!data.suggestion) {
+                    status.textContent = 'Belum ada rekomendasi AI untuk komponen ini.';
+                    return;
+                }
+
+                tampilkanSaranIdKomponen(id, data.suggestion);
+                status.hidden = true;
+            } catch (error) {
+                status.textContent = error.message || 'Terjadi kesalahan saat memuat rekomendasi AI.';
+            }
         }
 
         async function pilihSaranIdKomponen(id) {
@@ -613,6 +664,8 @@
                 }
 
                 currentId.textContent = `ID komponen saat ini: ${data.idkomponen}`;
+                const inputField = document.getElementById('input-idkomponen-' + id);
+                if (inputField) inputField.value = data.idkomponen;
                 status.textContent = 'ID berhasil dipilih.';
             } catch (error) {
                 status.textContent = error.message || 'Terjadi kesalahan saat memilih ID.';

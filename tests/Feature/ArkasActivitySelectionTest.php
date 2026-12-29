@@ -225,6 +225,11 @@ class ArkasActivitySelectionTest extends TestCase
             ->assertSee('Rekomendasi ID Barang dari AI')
             ->assertSee('Gunakan ID barang ini');
 
+        $this->getJson(route('arkas.saran-ai', ['kegiatanId' => '622529', 'id' => $rkas->id]))
+            ->assertOk()
+            ->assertJsonPath('suggestion.id_barang', 'BARANG-PILIH')
+            ->assertJsonPath('suggestion.nama_barang', 'Laptop kantor');
+
         $this->postJson(route('arkas.pilih-saran', ['kegiatanId' => '622529', 'id' => $rkas->id]))
             ->assertOk()
             ->assertJsonPath('idkomponen', 'BARANG-PILIH');

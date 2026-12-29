@@ -48,7 +48,7 @@ class ArkasController extends Controller
 
             abort_if(! $kegiatanDipilih, 404);
 
-            $rkasQuery = Rkas::with(['akbRincis', 'kegiatan', 'korek', 'aiSuggestion', 'arkasChecklist' => function ($q) use ($sekolahId) {
+            $rkasQuery = Rkas::with(['akbRincis', 'kegiatan', 'korek', 'arkasChecklist' => function ($q) use ($sekolahId) {
                 $q->where('sekolah_id', $sekolahId);
             }])
                 ->where('anggaran_id', $anggaran->id)
@@ -264,6 +264,30 @@ class ArkasController extends Controller
         return response()->json([
             'success' => true,
             'idkomponen' => $rkas->idkomponen,
+        ]);
+    }
+
+    public function getSaranAiKomponen(Request $request, string $kegiatanId, int $id)
+    {
+        $anggaran = $request->anggaran_data;
+        abort_unless($anggaran, 404);
+
+        $rkas = Rkas::query()
+            ->where('anggaran_id', $anggaran->id)
+            ->where('idbl', $kegiatanId)
+            ->findOrFail($id);
+
+        $saran = $rkas->aiSuggestion;
+
+        return response()->json([
+            'suggestion' => $saran ? [
+                'id_barang' => $saran->barang_id,
+                'nama_barang' => $saran->nama_barang,
+                'satuan' => $saran->satuan,
+                'harga_maksimal' => (float) $saran->harga_maksimal,
+                'alasan' => $saran->alasan,
+                'selected' => $saran->selected_at !== null,
+            ] : null,
         ]);
     }
 

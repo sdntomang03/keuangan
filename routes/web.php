@@ -225,6 +225,8 @@ Route::middleware(['permission:view-anggaran|kelola-anggaran|input-belanja'])->g
     Route::get('/persediaan/export', [PersediaanController::class, 'export'])->name('persediaan.export');
     Route::get('/persediaan', [PersediaanController::class, 'index'])->name('persediaan.index');
     Route::get('/arkas', [ArkasController::class, 'index'])->name('arkas.index');
+    Route::get('/arkas/kegiatan/{kegiatanId}/rkas/{id}/saran-ai', [ArkasController::class, 'getSaranAiKomponen'])
+        ->name('arkas.saran-ai');
     Route::post('/arkas/kegiatan/{kegiatanId}/rkas/{id}/pilih-saran', [ArkasController::class, 'pilihIdSaran'])
         ->middleware('role:admin|bendahara')
         ->name('arkas.pilih-saran');
