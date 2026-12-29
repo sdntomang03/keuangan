@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Rkas extends Model
 {
@@ -60,6 +61,11 @@ class Rkas extends Model
     public function arkasChecklist()
     {
         return $this->hasOne(ArkasChecklist::class, 'rkas_id', 'id');
+    }
+
+    public function aiSuggestion(): HasOne
+    {
+        return $this->hasOne(ArkasAiSuggestion::class);
     }
 
     public function anggaran()

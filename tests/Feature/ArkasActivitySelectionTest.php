@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Anggaran;
+use App\Models\ArkasAiSuggestion;
 use App\Models\Barang;
 use App\Models\Kegiatan;
 use App\Models\Rkas;
@@ -10,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class ArkasActivitySelectionTest extends TestCase
@@ -120,26 +122,18 @@ class ArkasActivitySelectionTest extends TestCase
             'satuan' => 'unit',
             'hargasatuan' => 100000,
         ]);
+        $rkasKedua = Rkas::create([
+            'idblrinci' => 'RKAS-AI-2',
+            'idbl' => '622529',
+            'anggaran_id' => $anggaran->id,
+            'namakomponen' => 'Monitor kantor',
+            'satuan' => 'unit',
+            'hargasatuan' => 50000,
+        ]);
 
-        $buatBarang = function (string $id, int $tahun, string $nama, int $hargaMaksimal): void {
-            Barang::create([
-                'id_barang' => $id,
-                'tahun' => $tahun,
-                'kode_rekening' => '5.1.02',
-                'nama_rekening' => 'Belanja Barang',
-                'nama_barang' => $nama,
-                'satuan' => 'unit',
-                'harga_barang' => $hargaMaksimal,
-                'harga_minimal' => $hargaMaksimal,
-                'harga_maksimal' => $hargaMaksimal,
-                'kode_belanja' => '5.1.02.01',
-                'kategori' => 'Barang',
-                'digunakan_rkas' => false,
-            ]);
-        };
-        $buatBarang('BARANG-SESUAI', 2026, 'Laptop kantor', 110000);
-        $buatBarang('BARANG-MAHAL', 2026, 'Laptop kantor premium', 110001);
-        $buatBarang('BARANG-TAHUN-LAIN', 2025, 'Laptop kantor', 100000);
+        $this->buatBarang('BARANG-SESUAI', 2026, 'Laptop kantor', 110000);
+        $this->buatBarang('BARANG-MAHAL', 2026, 'Laptop kantor premium', 110001);
+        $this->buatBarang('BARANG-TAHUN-LAIN', 2025, 'Laptop kantor', 100000);
 
         config([
             'services.deepseek.api_key' => 'test-key',
@@ -162,7 +156,9 @@ class ArkasActivitySelectionTest extends TestCase
             ->get(route('arkas.index', ['kegiatan_id' => '622529']))
             ->assertOk()
             ->assertSee('Cari ID dengan AI')
-            ->assertSee('PPN (%)');
+            ->assertSee('untuk semua komponen')
+            ->assertSee('PPN (%)')
+            ->assertSee('data-rkas-ids="'.$rkas->id.','.$rkasKedua->id.'"', false);
 
         $this->actingAs($user)
             ->postJson(route('arkas.cari-id', ['kegiatanId' => '622529', 'id' => $rkas->id]), [
@@ -173,6 +169,13 @@ class ArkasActivitySelectionTest extends TestCase
             ->assertJsonPath('batas_harga', 110000)
             ->assertJsonPath('alasan', 'Nama dan satuan sesuai.');
 
+        $this->assertDatabaseHas('arkas_ai_suggestions', [
+            'rkas_id' => $rkas->id,
+            'barang_id' => 'BARANG-SESUAI',
+            'barang_tahun' => 2026,
+            'ppn_persen' => 10,
+        ]);
+
         Http::assertSent(function ($request): bool {
             $prompt = json_decode($request['messages'][1]['content'], true);
             $candidateIds = array_column($prompt['kandidat_barang'], 'id_barang');
@@ -181,5 +184,73 @@ class ArkasActivitySelectionTest extends TestCase
                 && ! in_array('BARANG-MAHAL', $candidateIds, true)
                 && ! in_array('BARANG-TAHUN-LAIN', $candidateIds, true);
         });
+    }
+
+    public function test_bendahara_can_choose_a_saved_ai_suggestion_from_component_detail(): void
+    {
+        $user = User::factory()->create(['sekolah_id' => 17]);
+        $user->assignRole(Role::findOrCreate('bendahara', 'web'));
+        $user->givePermissionTo(Permission::findOrCreate('view-anggaran', 'web'));
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS 2026',
+            'nama_anggaran' => 'BOS Reguler 2026',
+            'is_aktif' => true,
+            'sekolah_id' => 17,
+        ]);
+        Kegiatan::create(['idbl' => '622529', 'namagiat' => 'Kegiatan Aktif']);
+        $rkas = Rkas::create([
+            'idblrinci' => 'RKAS-BENDAHARA-1',
+            'idbl' => '622529',
+            'anggaran_id' => $anggaran->id,
+            'namakomponen' => 'Laptop kantor',
+            'hargasatuan' => 100000,
+        ]);
+        $this->buatBarang('BARANG-PILIH', 2026, 'Laptop kantor', 100000);
+        $saran = ArkasAiSuggestion::create([
+            'rkas_id' => $rkas->id,
+            'barang_id' => 'BARANG-PILIH',
+            'barang_tahun' => 2026,
+            'nama_barang' => 'Laptop kantor',
+            'satuan' => 'unit',
+            'harga_maksimal' => 100000,
+            'ppn_persen' => 0,
+            'alasan' => 'Nama sesuai.',
+            'matched_by' => $user->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('arkas.index', ['kegiatan_id' => '622529']))
+            ->assertOk()
+            ->assertSee('Rekomendasi ID Barang dari AI')
+            ->assertSee('Gunakan ID barang ini');
+
+        $this->postJson(route('arkas.pilih-saran', ['kegiatanId' => '622529', 'id' => $rkas->id]))
+            ->assertOk()
+            ->assertJsonPath('idkomponen', 'BARANG-PILIH');
+
+        $this->assertDatabaseHas('rkas', [
+            'id' => $rkas->id,
+            'idkomponen' => 'BARANG-PILIH',
+        ]);
+        $this->assertNotNull($saran->fresh()->selected_at);
+    }
+
+    private function buatBarang(string $id, int $tahun, string $nama, int $hargaMaksimal): void
+    {
+        Barang::create([
+            'id_barang' => $id,
+            'tahun' => $tahun,
+            'kode_rekening' => '5.1.02',
+            'nama_rekening' => 'Belanja Barang',
+            'nama_barang' => $nama,
+            'satuan' => 'unit',
+            'harga_barang' => $hargaMaksimal,
+            'harga_minimal' => $hargaMaksimal,
+            'harga_maksimal' => $hargaMaksimal,
+            'kode_belanja' => '5.1.02.01',
+            'kategori' => 'Barang',
+            'digunakan_rkas' => false,
+        ]);
     }
 }

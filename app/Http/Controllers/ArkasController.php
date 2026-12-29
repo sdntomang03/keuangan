@@ -38,6 +38,7 @@ class ArkasController extends Controller
 
         $kegiatanDipilih = null;
         $dataRkas = null;
+        $rkasIds = [];
         $kegiatanId = $request->query('kegiatan_id');
 
         if ($kegiatanId !== null && $kegiatanId !== '') {
@@ -47,17 +48,20 @@ class ArkasController extends Controller
 
             abort_if(! $kegiatanDipilih, 404);
 
-            $dataRkas = Rkas::with(['akbRincis', 'kegiatan', 'korek', 'arkasChecklist' => function ($q) use ($sekolahId) {
+            $rkasQuery = Rkas::with(['akbRincis', 'kegiatan', 'korek', 'aiSuggestion', 'arkasChecklist' => function ($q) use ($sekolahId) {
                 $q->where('sekolah_id', $sekolahId);
             }])
                 ->where('anggaran_id', $anggaran->id)
-                ->where('idbl', $kegiatanId)
+                ->where('idbl', $kegiatanId);
+
+            $rkasIds = (clone $rkasQuery)->orderBy('id')->pluck('id')->all();
+            $dataRkas = $rkasQuery
                 ->orderBy('id', 'asc')
                 ->paginate(50)
                 ->appends(['kegiatan_id' => $kegiatanId]);
         }
 
-        return view('arkas.index', compact('dataRkas', 'anggaran', 'kegiatanList', 'kegiatanDipilih', 'kegiatanId'));
+        return view('arkas.index', compact('dataRkas', 'anggaran', 'kegiatanList', 'kegiatanDipilih', 'kegiatanId', 'rkasIds'));
     }
 
     public function updateIdKomponen(Request $request, $id)
@@ -129,6 +133,8 @@ class ArkasController extends Controller
             ->all();
 
         if ($kandidat === []) {
+            $rkas->aiSuggestion()->delete();
+
             return response()->json([
                 'message' => 'Tidak ditemukan barang pada tahun anggaran ini yang sesuai kata kunci dan batas harga.',
                 'batas_harga' => $batasHarga,
@@ -186,6 +192,8 @@ class ArkasController extends Controller
         }
 
         if ($hasilAi['id_barang'] === null) {
+            $rkas->aiSuggestion()->delete();
+
             return response()->json(['message' => 'AI tidak menemukan barang yang cukup sesuai.'], 422);
         }
 
@@ -199,6 +207,18 @@ class ArkasController extends Controller
             return response()->json(['message' => 'DeepSeek tidak menemukan kandidat yang sesuai.'], 422);
         }
 
+        $rkas->aiSuggestion()->updateOrCreate([], [
+            'barang_id' => $barangTerpilih['id_barang'],
+            'barang_tahun' => $anggaran->tahun,
+            'nama_barang' => $barangTerpilih['nama_barang'],
+            'satuan' => $barangTerpilih['satuan'],
+            'harga_maksimal' => $barangTerpilih['harga_maksimal'],
+            'ppn_persen' => $validated['ppn_persen'],
+            'alasan' => is_string($hasilAi['alasan'] ?? null) ? mb_substr($hasilAi['alasan'], 0, 400) : null,
+            'matched_by' => auth()->id(),
+            'selected_at' => null,
+        ]);
+
         return response()->json([
             'id_barang' => $barangTerpilih['id_barang'],
             'nama_barang' => $barangTerpilih['nama_barang'],
@@ -206,6 +226,44 @@ class ArkasController extends Controller
             'harga_maksimal' => $barangTerpilih['harga_maksimal'],
             'batas_harga' => $batasHarga,
             'alasan' => is_string($hasilAi['alasan'] ?? null) ? mb_substr($hasilAi['alasan'], 0, 400) : '',
+        ]);
+    }
+
+    public function pilihIdSaran(Request $request, string $kegiatanId, int $id)
+    {
+        $anggaran = $request->anggaran_data;
+        abort_unless($anggaran, 404);
+
+        $rkas = Rkas::query()
+            ->where('anggaran_id', $anggaran->id)
+            ->where('idbl', $kegiatanId)
+            ->with('aiSuggestion')
+            ->findOrFail($id);
+        $saran = $rkas->aiSuggestion;
+
+        abort_if(! $saran, 404, 'Rekomendasi AI tidak ditemukan.');
+
+        $barang = Barang::query()
+            ->where('id_barang', $saran->barang_id)
+            ->where('tahun', $saran->barang_tahun)
+            ->first();
+
+        if (! $barang) {
+            return response()->json(['message' => 'Barang rekomendasi sudah tidak tersedia. Jalankan pencarian AI kembali.'], 422);
+        }
+
+        $batasHarga = (float) $rkas->hargasatuan * (1 + ((float) $saran->ppn_persen / 100));
+
+        if ((float) $barang->harga_maksimal > $batasHarga) {
+            return response()->json(['message' => 'Harga barang sudah melebihi batas RKAS dan PPN. Jalankan pencarian AI kembali.'], 422);
+        }
+
+        $rkas->update(['idkomponen' => $saran->barang_id]);
+        $saran->update(['selected_at' => now()]);
+
+        return response()->json([
+            'success' => true,
+            'idkomponen' => $rkas->idkomponen,
         ]);
     }
 
