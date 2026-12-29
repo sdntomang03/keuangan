@@ -99,10 +99,7 @@ class RkasNamasubGenerationService
                     continue;
                 }
 
-                $namasub = implode(' | ', array_filter(
-                    [$kelompok, $subkelompok, $rincian],
-                    fn (?string $value): bool => $value !== null && $value !== ''
-                ));
+                $namasub = $this->resolveNamasub([$kelompok, $subkelompok, $rincian]);
 
                 $items[] = [
                     'html_index' => count($items),
@@ -116,6 +113,32 @@ class RkasNamasubGenerationService
         }
 
         return $items;
+    }
+
+    /**
+     * Prefer the deepest numbered heading, which is the namasub used by RKAS.
+     *
+     * @param  array<int, string|null>  $headings
+     */
+    private function resolveNamasub(array $headings): string
+    {
+        $namasub = '';
+        $fallback = '';
+
+        foreach ($headings as $heading) {
+            if ($heading === null || $heading === '') {
+                continue;
+            }
+
+            $heading = preg_replace('/^:+\s*/u', '', $this->normalizeText($heading)) ?? $heading;
+            $fallback = $heading;
+
+            if (preg_match('/^\d+(?:\.\d+)+\./u', $heading) === 1) {
+                $namasub = $heading;
+            }
+        }
+
+        return $namasub !== '' ? $namasub : $fallback;
     }
 
     private function normalizeText(string $text): string

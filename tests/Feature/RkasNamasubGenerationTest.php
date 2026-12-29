@@ -40,7 +40,7 @@ class RkasNamasubGenerationTest extends TestCase
                     <thead><tr><td>Uraian</td></tr></thead>
                     <tbody>
                         <tr><td colspan="6"><span>05.09. Penyediaan Alat Multi Media Pembelajaran</span></td></tr>
-                        <tr><td></td><td colspan="5"><span>:: 05.09.01. Pengadaan Komputer</span></td></tr>
+                        <tr><td></td><td colspan="5"><span>:: 05.09.01. Pengadaan Komputer Desktop/Work-station untuk Pembelajaran, Administrasi dan Perpustakaan</span></td></tr>
                         <tr><td></td><td></td><td colspan="4"><span>::: Pengadaan Komputer</span></td></tr>
                         <tr>
                             <td><span class="text_blok">P.C Unit</span><br><span class="text_blok">Spesifikasi</span> : Komputer untuk administrasi</td>
@@ -93,7 +93,7 @@ class RkasNamasubGenerationTest extends TestCase
             ->assertJsonPath('anggaran_id', $anggaran->id)
             ->assertJsonPath('tahun', '2027')
             ->assertJsonPath('updates.0.rkas_id', $rkas->id)
-            ->assertJsonPath('updates.0.namasub', '05.09. Penyediaan Alat Multi Media Pembelajaran | :: 05.09.01. Pengadaan Komputer | ::: Pengadaan Komputer');
+            ->assertJsonPath('updates.0.namasub', '05.09.01. Pengadaan Komputer Desktop/Work-station untuk Pembelajaran, Administrasi dan Perpustakaan');
 
         $this->assertDatabaseHas('rkas', [
             'id' => $rkas->id,
