@@ -80,6 +80,51 @@
                 </div>
             </div>
 
+            @can('kelola-anggaran')
+            <section class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg mb-6">
+                <div class="p-6 text-gray-900 dark:text-gray-100">
+                    <h3 class="text-lg font-bold mb-2">Generate Namasub dari HTML RKAS</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">
+                        Tempel HTML laporan RKAS. AI akan mencocokkan komponen dengan anggaran aktif
+                        {{ strtoupper($anggaranAktif->singkatan ?? '-') }} tahun {{ $anggaranAktif->tahun ?? '-' }}.
+                        Hasil hanya diperbarui setelah tombol simpan ditekan.
+                    </p>
+                    <textarea id="html-namasub-input" rows="9" spellcheck="false"
+                        class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 text-sm font-mono"
+                        placeholder="Paste seluruh HTML laporan RKAS di sini..."></textarea>
+                    <div class="mt-3 flex flex-wrap items-center gap-3">
+                        <button type="button" id="btn-generate-namasub" onclick="generateNamasubPreview()"
+                            class="bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white font-bold py-2 px-5 rounded-lg">
+                            Generate Preview dengan AI
+                        </button>
+                        <span id="status-generate-namasub" class="text-sm text-gray-600 dark:text-gray-300" aria-live="polite"></span>
+                    </div>
+
+                    <div id="preview-namasub-container" data-anggaran-id="{{ $anggaranAktif->id ?? '' }}" hidden class="mt-6">
+                        <h4 class="font-bold mb-2">Pratinjau perubahan namasub</h4>
+                        <div class="overflow-x-auto border rounded-lg dark:border-gray-700">
+                            <table class="w-full min-w-[900px] text-sm divide-y divide-gray-200 dark:divide-gray-700">
+                                <thead class="bg-gray-50 dark:bg-gray-700">
+                                    <tr>
+                                        <th class="p-3 text-left">Simpan</th>
+                                        <th class="p-3 text-left">Komponen RKAS</th>
+                                        <th class="p-3 text-left">Komponen HTML</th>
+                                        <th class="p-3 text-left">Namasub lama</th>
+                                        <th class="p-3 text-left">Namasub hasil generate</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="preview-namasub-rows" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+                            </table>
+                        </div>
+                        <button type="button" id="btn-save-namasub" onclick="saveGeneratedNamasub()"
+                            class="mt-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 text-white font-bold py-2 px-5 rounded-lg">
+                            Simpan Namasub Terpilih
+                        </button>
+                    </div>
+                </div>
+            </section>
+            @endcan
+
             {{-- ========================================================= --}}
             {{-- CARD 2: TABEL DATA RKAS DARI API --}}
             {{-- ========================================================= --}}
@@ -241,6 +286,146 @@
                         </td>
                     </tr>`;
             });
+        }
+
+        async function generateNamasubPreview() {
+            const button = document.getElementById('btn-generate-namasub');
+            const html = document.getElementById('html-namasub-input').value.trim();
+            const status = document.getElementById('status-generate-namasub');
+            const preview = document.getElementById('preview-namasub-container');
+
+            if (!html) {
+                status.textContent = 'Tempel HTML laporan RKAS terlebih dahulu.';
+                return;
+            }
+
+            button.disabled = true;
+            status.textContent = 'AI sedang mencocokkan komponen dengan anggaran aktif...';
+            preview.hidden = true;
+
+            try {
+                const response = await fetch('{{ route('rkas.namasub.generate') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ html })
+                });
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.message || 'Gagal membuat preview namasub.');
+                }
+
+                if (!result.updates.length) {
+                    status.textContent = `AI tidak menemukan pasangan yang cukup cocok. HTML: ${result.source_count} komponen; RKAS aktif: ${result.rkas_count}.`;
+                    return;
+                }
+
+                preview.dataset.anggaranId = result.anggaran_id;
+                renderNamasubPreview(result.updates);
+                preview.hidden = false;
+                status.textContent = `${result.updates.length} namasub berhasil dibuat dari ${result.source_count} komponen HTML untuk tahun ${result.tahun}. Periksa hasil sebelum menyimpan.`;
+            } catch (error) {
+                status.textContent = error.message || 'Terjadi kesalahan saat generate namasub.';
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function renderNamasubPreview(updates) {
+            const tbody = document.getElementById('preview-namasub-rows');
+            tbody.replaceChildren();
+
+            updates.forEach(update => {
+                const row = document.createElement('tr');
+                row.dataset.rkasId = update.rkas_id;
+
+                const checkCell = document.createElement('td');
+                checkCell.className = 'p-3 align-top';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = true;
+                checkbox.className = 'rounded border-gray-300 text-emerald-600';
+                checkbox.setAttribute('aria-label', `Simpan namasub untuk ${update.namakomponen || 'komponen'}`);
+                checkCell.appendChild(checkbox);
+
+                const componentCell = document.createElement('td');
+                componentCell.className = 'p-3 align-top';
+                componentCell.textContent = update.namakomponen || '-';
+
+                const sourceCell = document.createElement('td');
+                sourceCell.className = 'p-3 align-top';
+                sourceCell.textContent = `${update.nama_html || '-'} (${Math.round(update.confidence * 100)}%)`;
+
+                const oldCell = document.createElement('td');
+                oldCell.className = 'p-3 align-top text-gray-500';
+                oldCell.textContent = update.namasub_lama || '-';
+
+                const generatedCell = document.createElement('td');
+                generatedCell.className = 'p-3 align-top';
+                const textarea = document.createElement('textarea');
+                textarea.rows = 3;
+                textarea.maxLength = 2000;
+                textarea.value = update.namasub;
+                textarea.className = 'w-full min-w-[280px] rounded border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 text-xs';
+                textarea.setAttribute('aria-label', `Namasub hasil generate untuk ${update.namakomponen || 'komponen'}`);
+                generatedCell.appendChild(textarea);
+
+                row.append(checkCell, componentCell, sourceCell, oldCell, generatedCell);
+                tbody.appendChild(row);
+            });
+        }
+
+        async function saveGeneratedNamasub() {
+            const preview = document.getElementById('preview-namasub-container');
+            const button = document.getElementById('btn-save-namasub');
+            const status = document.getElementById('status-generate-namasub');
+            const updates = Array.from(document.querySelectorAll('#preview-namasub-rows tr'))
+                .filter(row => row.querySelector('input[type="checkbox"]').checked)
+                .map(row => ({
+                    rkas_id: Number(row.dataset.rkasId),
+                    namasub: row.querySelector('textarea').value.trim()
+                }));
+
+            if (!updates.length) {
+                status.textContent = 'Pilih setidaknya satu baris untuk disimpan.';
+                return;
+            }
+
+            if (!confirm(`Simpan namasub untuk ${updates.length} komponen pada anggaran aktif?`)) {
+                return;
+            }
+
+            button.disabled = true;
+
+            try {
+                const response = await fetch('{{ route('rkas.namasub.save') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({
+                        anggaran_id: Number(preview.dataset.anggaranId),
+                        updates
+                    })
+                });
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.message || 'Gagal menyimpan namasub.');
+                }
+
+                status.textContent = `${result.updated} namasub berhasil disimpan untuk anggaran aktif.`;
+            } catch (error) {
+                status.textContent = error.message || 'Terjadi kesalahan saat menyimpan namasub.';
+            } finally {
+                button.disabled = false;
+            }
         }
     </script>
 </x-app-layout>

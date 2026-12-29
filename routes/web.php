@@ -270,6 +270,10 @@ Route::middleware(['permission:kelola-anggaran'])->group(function () {
 
     // RKAS & AKB Master (Import & Update)
     Route::post('/rkas/import', [RkasController::class, 'import'])->name('rkas.import');
+    Route::post('/rkas/namasub/generate', [RkasController::class, 'previewGeneratedNamasub'])
+        ->name('rkas.namasub.generate');
+    Route::post('/rkas/namasub/save', [RkasController::class, 'saveGeneratedNamasub'])
+        ->name('rkas.namasub.save');
     Route::patch('/rkas/{id}/update-idkomponen', [RkasController::class, 'updateIdKomponen'])->name('rkas.update.idkomponen');
     Route::post('/rkas/penyesuaian-pagu/jenis', [PenyesuaianPaguController::class, 'simpanJenisPenyesuaian'])->name('rkas.penyesuaian-pagu.jenis');
     Route::post('/rkas/penyesuaian-pagu/simpan', [PenyesuaianPaguController::class, 'simpan'])->name('rkas.penyesuaian-pagu.simpan');
