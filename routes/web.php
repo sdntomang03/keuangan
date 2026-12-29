@@ -89,6 +89,11 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
         ->name('rencana.komponen.import.store');
 });
 
+Route::middleware(['auth', 'verified', 'role_or_permission:admin|bendahara|view-anggaran|kelola-anggaran|input-belanja'])->group(function () {
+    Route::get('/barang', [BarangController::class, 'index'])->name('barang.index');
+    Route::get('/api/barang/search', [BarangController::class, 'search'])->name('api.barang.search');
+});
+
 // =========================================================================
 // ZONA NEW: KHUSUS INPUT TRANSAKSI BELANJA & TALANGAN
 // Permission: 'input-belanja'
@@ -213,11 +218,9 @@ Route::middleware(['permission:view-anggaran|kelola-anggaran|input-belanja'])->g
     Route::get('/surat/download-normal-zip/', [\App\Http\Controllers\SuratController::class, 'downloadSemuaNormalZip'])->name('surat.download_normal_zip');
 
     // Barang, Persediaan & Arkas (Read Only)
-    Route::get('/barang', [BarangController::class, 'index'])->name('barang.index');
     Route::get('/komponenrkas', [BarangController::class, 'CariKomponen'])->name('komponenrkas.index');
     Route::get('/komponenrkas/import', [BarangController::class, 'createImport'])->name('komponenrkas.import');
     Route::post('/komponenrkas/import', [BarangController::class, 'storeImport'])->name('komponenrkas.storeImport');
-    Route::get('/api/barang/search', [BarangController::class, 'search'])->name('api.barang.search');
     Route::get('/persediaan/export', [PersediaanController::class, 'export'])->name('persediaan.export');
     Route::get('/persediaan', [PersediaanController::class, 'index'])->name('persediaan.index');
     Route::get('/arkas', [ArkasController::class, 'index'])->name('arkas.index');

@@ -31,6 +31,16 @@ class BarangYearManagementTest extends TestCase
             ->assertJsonPath('data.0.nama_barang', 'Barang tahun 2025');
     }
 
+    public function test_bendahara_can_open_barang_search_without_finance_permissions(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole(Role::findOrCreate('bendahara', 'web'));
+
+        $this->actingAs($user)
+            ->get(route('barang.index'))
+            ->assertOk();
+    }
+
     public function test_only_admin_can_download_template_and_delete_a_year_of_barang(): void
     {
         $user = User::factory()->create();
