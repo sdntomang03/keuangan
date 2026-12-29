@@ -15,6 +15,7 @@ class Barang extends Model
     // Mengizinkan field ini untuk diisi secara massal (Mass Assignment)
     protected $fillable = [
         'id_barang',
+        'tahun',
         'kode_rekening',
         'nama_rekening',
         'nama_barang',

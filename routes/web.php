@@ -77,6 +77,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // Import master komponen perencanaan khusus Super Admin.
 // Route ini tidak dibatasi permission kelola-anggaran agar menu Admin Area dapat mengaksesnya.
 Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
+    Route::post('/barang/import', [BarangController::class, 'import'])->name('barang.import');
+    Route::get('/barang/template', [BarangController::class, 'downloadTemplate'])->name('barang.template');
+    Route::delete('/barang/tahun/{tahun}', [BarangController::class, 'destroyYear'])
+        ->where('tahun', '[0-9]{4}')
+        ->name('barang.destroy-year');
+
     Route::get('/rencana/komponen/import', [KegiatanManualController::class, 'createImportKomponen'])
         ->name('rencana.komponen.import');
     Route::post('/rencana/komponen/import', [KegiatanManualController::class, 'storeImportKomponen'])
@@ -298,10 +304,6 @@ Route::middleware(['permission:kelola-anggaran'])->group(function () {
     Route::put('/{id}/update-tw', [SuratController::class, 'updateTw'])->name('surat.update_tw');
     Route::get('/surat/regenerate-all', [SuratController::class, 'regenerateAllNumbers'])->name('surat.regenerate_all');
     Route::get('/surat/semua', [SuratController::class, 'indexSeluruhSurat'])->name('surat.index_semua');
-
-    // Barang & Arkas Master
-    Route::post('/barang/import', [BarangController::class, 'import'])->name('barang.import');
-    Route::delete('/barang/truncate', [BarangController::class, 'truncate'])->name('barang.truncate');
 
     Route::get('/arkas/import', [ArkasController::class, 'importPage'])->name('arkas.import.page');
     Route::post('/arkas/import', [ArkasController::class, 'storeImport'])->name('arkas.import.store');

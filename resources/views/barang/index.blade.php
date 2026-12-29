@@ -8,27 +8,30 @@
                 Manajemen Komponen Barang
             </h2>
             <p class="text-slate-500 font-medium mt-1 ml-4.5">
-                Upload data barang menggunakan file JSON/Excel dan cari komponen dengan spesifik.
+                Data barang dikelompokkan berdasarkan tahun. Gunakan filter tahun untuk mencari komponen.
             </p>
-            <x-btn-confirm action="{{ route('barang.truncate') }}" method="DELETE" title="Hapus Semua Data?"
-                text="PERINGATAN: Seluruh data komponen barang akan dihapus permanen!"
-                class="px-5 py-2.5 bg-white text-rose-600 border-2 border-rose-200 hover:bg-rose-50 hover:border-rose-300 rounded-xl font-bold flex items-center shrink-0">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
-                    </path>
-                </svg>
-                Kosongkan Semua Data
-            </x-btn-confirm>
         </div>
 
         {{-- FORM IMPORT (JSON / EXCEL) --}}
+        @role('admin')
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-            <h3 class="text-lg font-bold text-slate-800 mb-4 border-b border-slate-100 pb-3">Import Data Komponen</h3>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-bold text-slate-800">Import Data Barang</h3>
+                <a href="{{ route('barang.template') }}"
+                    class="inline-flex items-center px-4 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg text-sm font-bold transition">
+                    Unduh Template Import
+                </a>
+            </div>
 
             <form action="{{ route('barang.import') }}" method="POST" enctype="multipart/form-data"
                 class="flex flex-col md:flex-row items-end gap-4">
                 @csrf
+                <div class="w-full md:w-36">
+                    <label for="tahun_import" class="block text-sm font-medium text-slate-700 mb-2">Tahun Barang</label>
+                    <input id="tahun_import" type="number" name="tahun" min="1900" max="2100"
+                        value="{{ date('Y') }}" required
+                        class="w-full px-3 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 text-sm">
+                </div>
                 <div class="flex-1 w-full">
                     <label class="block text-sm font-medium text-slate-700 mb-2">Pilih File (JSON / XLSX / CSV)</label>
                     <label for="file_import"
@@ -54,13 +57,41 @@
                 </button>
             </form>
         </div>
+        @endrole
+
+        @role('admin')
+        @if($tahunList->isNotEmpty())
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-4">
+                <form action="{{ route('barang.destroy-year', ['tahun' => $tahunList->first()]) }}" method="POST"
+                    class="flex flex-col sm:flex-row sm:items-end gap-3"
+                    onsubmit="return confirm('Hapus seluruh barang pada tahun yang dipilih? Data yang dihapus tidak dapat dipulihkan.');">
+                    @csrf
+                    @method('DELETE')
+                    <div class="flex-1">
+                        <label for="tahun_hapus" class="block text-sm font-bold text-rose-800 mb-2">Hapus Semua Barang berdasarkan Tahun</label>
+                        <select id="tahun_hapus" required
+                            onchange="this.form.action = '{{ url('/barang/tahun') }}/' + this.value"
+                            class="w-full sm:w-48 px-3 py-2.5 border border-rose-300 rounded-lg bg-white text-sm">
+                            @foreach($tahunList as $tahun)
+                                <option value="{{ $tahun }}">{{ $tahun }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <button type="submit"
+                        class="px-4 py-2.5 bg-rose-600 text-white rounded-lg text-sm font-bold hover:bg-rose-700">
+                        Hapus Barang Tahun Terpilih
+                    </button>
+                </form>
+            </div>
+        @endif
+        @endrole
 
         {{-- AREA PENCARIAN & TABEL --}}
         <div x-data="pencarianBarang()" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
             <h3 class="text-lg font-bold text-slate-800 mb-4 border-b border-slate-100 pb-3">Filter & Pencarian Data
             </h3>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
 
                 <!-- 1. Filter Nama Barang -->
                 <div>
@@ -122,6 +153,17 @@
                     </select>
                 </div>
 
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Tahun</label>
+                    <select x-model="tahun" @change="cariData()"
+                        class="w-full px-4 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:ring-2 focus:ring-indigo-600 transition text-sm">
+                        <option value="">-- Semua Tahun --</option>
+                        @foreach($tahunList as $tahun)
+                            <option value="{{ $tahun }}">{{ $tahun }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <!-- 4. Filter Kode Belanja (Checklist) -->
                 <div class="md:col-span-3">
                     <label
@@ -161,13 +203,15 @@
                                 <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider">Kode Rekening</th>
                                 <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider">Kode Belanja</th>
                                 <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider">ID Barang</th>
+                                <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider">Tahun</th>
+                                <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider">Kategori</th>
                                 <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider">Nama Barang & Satuan
                                 </th>
                                 <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider text-right">Harga</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
-                            <template x-for="item in hasil" :key="item.id_barang">
+                            <template x-for="item in hasil" :key="`${item.id_barang}-${item.tahun}`">
                                 <tr class="hover:bg-indigo-50/50 transition">
                                     <td class="py-3 px-4 font-mono text-xs text-indigo-600 font-bold"
                                         x-text="item.kode_rekening"></td>
@@ -175,6 +219,8 @@
                                     </td>
                                     <td class="py-3 px-4 font-mono text-xs text-slate-600" x-text="item.id_barang">
                                     </td>
+                                    <td class="py-3 px-4 text-xs font-bold text-slate-700" x-text="item.tahun"></td>
+                                    <td class="py-3 px-4">
                                     <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded text-[11px] font-bold"
                                         x-text="item.kategori"></span>
                                     </td>
@@ -248,7 +294,7 @@
                         d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
                 </svg>
                 <p class="text-slate-500 font-medium text-sm"
-                    x-text="(nama_barang !== '' || kode_rekening !== '' || selectedKodeBelanja.length > 0 || kategori !== '') ? 'Data tidak ditemukan dengan kriteria tersebut.' : 'Isi salah satu kolom pencarian di atas untuk mulai mencari.'">
+                    x-text="(nama_barang !== '' || kode_rekening !== '' || selectedKodeBelanja.length > 0 || kategori !== '' || tahun !== '') ? 'Data tidak ditemukan dengan kriteria tersebut.' : 'Isi salah satu kolom pencarian di atas untuk mulai mencari.'">
                 </p>
             </div>
         </div>
@@ -273,7 +319,8 @@
 
     <!-- Script Native Nama File -->
     <script>
-        document.getElementById('file_import').addEventListener('change', function(e) {
+        const importInput = document.getElementById('file_import');
+        if (importInput) importInput.addEventListener('change', function(e) {
             var fileName = e.target.files[0] ? e.target.files[0].name : '';
             var textElement = document.getElementById('file-text');
             if(fileName) {
@@ -293,6 +340,7 @@
                 nama_barang: '',
                 kode_rekening: '',
                 kategori: '',
+                tahun: '',
                 selectedKodeBelanja: [],
 
                 rekeningOptions: @json($rekeningList),
@@ -328,7 +376,8 @@
                     if (this.nama_barang.trim() === '' &&
                         this.kode_rekening.trim() === '' &&
                         this.selectedKodeBelanja.length === 0 &&
-                        this.kategori === '') {
+                        this.kategori === '' &&
+                        this.tahun === '') {
                         this.hasil = [];
                         this.pagination = {};
                         return;
@@ -341,6 +390,7 @@
                             nama_barang: this.nama_barang,
                             kode_rekening: this.kode_rekening,
                             kategori: this.kategori,
+                            tahun: this.tahun,
                             page: page
                         });
 

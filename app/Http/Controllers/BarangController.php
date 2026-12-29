@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\BarangTemplateExport;
 use App\Imports\BarangImport;
 use App\Models\Barang;
 use App\Models\Komponen;
 use App\Models\Korek;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Facades\Excel;
 
 class BarangController extends Controller
@@ -22,8 +24,14 @@ class BarangController extends Controller
 
         // Mengambil daftar unik kode rekening beserta namanya untuk dropdown searchable
         $rekeningList = Barang::select('kode_rekening', 'nama_rekening')->distinct()->get();
+        $tahunList = Barang::select('tahun')->distinct()->orderByDesc('tahun')->pluck('tahun');
 
-        return view('barang.index', compact('kategoriList', 'kodeBelanjaList', 'rekeningList'));
+        return view('barang.index', compact('kategoriList', 'kodeBelanjaList', 'rekeningList', 'tahunList'));
+    }
+
+    public function downloadTemplate()
+    {
+        return Excel::download(new BarangTemplateExport, 'template_import_barang.xlsx');
     }
 
     /**
@@ -32,7 +40,8 @@ class BarangController extends Controller
     public function import(Request $request)
     {
         $request->validate([
-            'file_import' => 'required|file', // Hapus batasan max size jika ingin menerima file sangat besar (atau set max:51200 untuk 50MB)
+            'file_import' => 'required|file',
+            'tahun' => 'required|integer|digits:4|between:1900,2100',
         ]);
 
         // Tingkatkan batas waktu dan memori eksekusi khusus untuk proses ini
@@ -60,6 +69,7 @@ class BarangController extends Controller
 
                     $formattedItems[] = [
                         'id_barang' => (string) ($item['id_barang'] ?? $item['ID Barang'] ?? null),
+                        'tahun' => (int) $request->tahun,
                         'kode_rekening' => (string) ($item['kode_rekening'] ?? $item['Kode Rekening'] ?? null),
                         'nama_rekening' => (string) ($item['nama_rekening'] ?? $item['Nama Rekening'] ?? null),
                         'nama_barang' => (string) ($item['nama_barang'] ?? $item['Nama Barang'] ?? null),
@@ -82,7 +92,7 @@ class BarangController extends Controller
                 $chunks = array_chunk($formattedItems, 1000);
 
                 foreach ($chunks as $chunk) {
-                    Barang::upsert($chunk, ['id_barang'], [
+                    Barang::upsert($chunk, ['id_barang', 'tahun'], [
                         'kode_rekening', 'nama_rekening', 'nama_barang', 'satuan',
                         'harga_barang', 'harga_minimal', 'harga_maksimal',
                         'kode_belanja', 'kategori', 'digunakan_rkas',
@@ -91,7 +101,7 @@ class BarangController extends Controller
 
             } elseif (in_array($extension, ['xlsx', 'xls', 'csv'])) {
                 // Laravel Excel secara otomatis menggunakan konfigurasi Chunking dari class BarangImport
-                Excel::import(new BarangImport, $file);
+                Excel::import(new BarangImport((int) $request->tahun), $file);
             } else {
                 return back()->with('error', 'Format file tidak didukung! Gunakan JSON, XLSX, atau CSV.');
             }
@@ -99,7 +109,7 @@ class BarangController extends Controller
             return back()->with('success', 'Data komponen berskala besar berhasil diimpor!');
 
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Error Import Barang: '.$e->getMessage());
+            Log::error('Error Import Barang: '.$e->getMessage());
 
             return back()->with('error', 'Terjadi kesalahan sistem saat memproses file: '.substr($e->getMessage(), 0, 150));
         }
@@ -114,8 +124,13 @@ class BarangController extends Controller
         $kode_rekening = $request->query('kode_rekening');
         $kode_belanja = $request->query('kode_belanja'); // Berupa string yang dipisahkan koma
         $kategori = $request->query('kategori');
+        $tahun = $request->query('tahun');
 
         $query = Barang::query();
+
+        if (! empty($tahun)) {
+            $query->where('tahun', $tahun);
+        }
 
         if (! empty($nama_barang)) {
             $query->where('nama_barang', 'like', "%{$nama_barang}%");
@@ -135,26 +150,27 @@ class BarangController extends Controller
             $query->where('kategori', $kategori);
         }
 
-        $query->orderBy('harga_barang', 'asc');
+        $query->orderByDesc('tahun')->orderBy('harga_barang', 'asc');
         $barangs = $query->paginate(50);
 
         return response()->json($barangs);
     }
 
     /**
-     * Mengosongkan seluruh data di tabel barangs
+     * Menghapus seluruh data barang pada tahun tertentu.
      */
-    public function truncate()
+    public function destroyYear(string $tahun)
     {
+        abort_unless((int) $tahun >= 1900 && (int) $tahun <= 2100, 404);
+
         try {
-            // Perintah truncate() akan menghapus semua data dan mereset ID (Auto Increment) kembali ke 1
-            Barang::truncate();
+            $deleted = Barang::where('tahun', $tahun)->delete();
 
-            return back()->with('success', 'Semua data komponen barang berhasil dikosongkan!');
+            return back()->with('success', "{$deleted} data barang tahun {$tahun} berhasil dihapus.");
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Error Kosongkan Barang: '.$e->getMessage());
+            Log::error('Error Hapus Barang per Tahun: '.$e->getMessage());
 
-            return back()->with('error', 'Terjadi kesalahan sistem saat mencoba mengosongkan data.');
+            return back()->with('error', 'Terjadi kesalahan sistem saat menghapus data barang.');
         }
     }
 

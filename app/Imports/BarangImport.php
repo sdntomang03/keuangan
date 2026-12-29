@@ -11,6 +11,10 @@ use Maatwebsite\Excel\Concerns\WithUpserts;
 
 class BarangImport implements ToModel, WithBatchInserts, WithChunkReading, WithHeadingRow, WithUpserts
 {
+    public function __construct(private readonly int $tahun)
+    {
+    }
+
     /**
      * Memetakan baris Excel ke Model Barang
      */
@@ -23,6 +27,7 @@ class BarangImport implements ToModel, WithBatchInserts, WithChunkReading, WithH
 
         return new Barang([
             'id_barang' => (string) $row['id_barang'],
+            'tahun' => $this->tahun,
             'kode_rekening' => (string) $row['kode_rekening'],
             'nama_rekening' => (string) $row['nama_rekening'],
             'nama_barang' => (string) $row['nama_barang'],
@@ -32,7 +37,7 @@ class BarangImport implements ToModel, WithBatchInserts, WithChunkReading, WithH
             'harga_maksimal' => (int) ($row['harga_maksimal'] ?? 0),
             'kode_belanja' => (string) $row['kode_belanja'],
             'kategori' => (string) $row['kategori'],
-            'digunakan_rkas' => filter_var($row['digunakan_rkas'], FILTER_VALIDATE_BOOLEAN),
+            'digunakan_rkas' => filter_var($row['digunakan_rkas'] ?? false, FILTER_VALIDATE_BOOLEAN),
         ]);
     }
 
@@ -41,7 +46,7 @@ class BarangImport implements ToModel, WithBatchInserts, WithChunkReading, WithH
      */
     public function uniqueBy()
     {
-        return 'id_barang';
+        return ['id_barang', 'tahun'];
     }
 
     /**
