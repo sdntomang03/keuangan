@@ -7,8 +7,36 @@
 
     <div class="py-12">
         <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8">
+            <form action="{{ route('arkas.index') }}" method="GET"
+                class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg p-5 mb-6">
+                <label for="kegiatan_id" class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">
+                    Pilih Kegiatan
+                </label>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <select id="kegiatan_id" name="kegiatan_id" required
+                        class="w-full sm:max-w-2xl border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded-md shadow-sm text-sm focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">-- Pilih kegiatan untuk menampilkan komponen --</option>
+                        @foreach($kegiatanList as $kegiatan)
+                            <option value="{{ $kegiatan->idbl }}"
+                                @selected((string) $kegiatanId === (string) $kegiatan->idbl)>
+                                {{ $kegiatan->namagiat }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <button type="submit" @disabled($kegiatanList->isEmpty())
+                        class="px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white text-sm font-bold rounded-md">
+                        Tampilkan Komponen
+                    </button>
+                </div>
+                @if($kegiatanList->isEmpty())
+                    <p class="text-sm text-gray-500 mt-2">Belum ada kegiatan pada anggaran aktif.</p>
+                @endif
+            </form>
+
+            @if($kegiatanDipilih)
             <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-4 sm:p-6 text-gray-900 dark:text-gray-100">
+                    <h3 class="text-lg font-bold mb-4">{{ $kegiatanDipilih->namagiat }}</h3>
 
                     {{-- TABEL UTAMA --}}
                     <div class="overflow-x-auto">
@@ -100,7 +128,7 @@
                                 @empty
                                 <tr>
                                     <td colspan="7" class="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
-                                        Data RKAS tidak ditemukan.
+                                        Komponen untuk kegiatan ini tidak ditemukan.
                                     </td>
                                 </tr>
                                 @endforelse
@@ -114,12 +142,20 @@
                     </div>
                 </div>
             </div>
+                @else
+                    <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-6 text-center">
+                        <p class="font-semibold text-blue-800 dark:text-blue-200">
+                            Pilih kegiatan terlebih dahulu untuk melihat komponen RKAS.
+                        </p>
+                    </div>
+                @endif
         </div>
     </div>
 
     {{-- ========================================================== --}}
     {{-- LOOPING MODAL (DILUAR CARD UTAMA) --}}
     {{-- ========================================================== --}}
+    @if($dataRkas)
     @foreach($dataRkas as $rkas)
     {{-- Perhatikan z-[9999] agar selalu di atas navbar --}}
     <div id="modal-rinci-{{ $rkas->id }}" class="fixed inset-0 z-[9999] hidden overflow-y-auto"
@@ -299,6 +335,7 @@
         </div>
     </div>
     @endforeach
+    @endif
 
     {{-- Script JavaScript --}}
     <script>

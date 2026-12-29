@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Imports\ArkasImport;
 use App\Models\Arkas;
 use App\Models\ArkasChecklist;
+use App\Models\Kegiatan;
 use App\Models\Rkas;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
@@ -20,16 +21,38 @@ class ArkasController extends Controller
 
         $sekolahId = auth()->user()->sekolah_id;
 
-        // Data RKAS difilter lewat anggaran_id.
-        // Sedangkan Checklist difilter lewat sekolah_id di dalam relasi (closure).
-        $dataRkas = Rkas::with(['akbRincis', 'kegiatan', 'korek', 'arkasChecklist' => function ($q) use ($sekolahId) {
-            $q->where('sekolah_id', $sekolahId);
-        }])
-            ->where('anggaran_id', $anggaran->id) // Ini sudah cukup untuk mengunci data ke 1 sekolah
-            ->orderBy('idbl', 'asc')
-            ->paginate(50);
+        $kegiatanList = Kegiatan::query()
+            ->whereIn('idbl', Rkas::select('idbl')
+                ->where('anggaran_id', $anggaran->id)
+                ->whereNotNull('idbl')
+                ->distinct())
+            ->orderBy('namagiat')
+            ->get(['idbl', 'namagiat'])
+            ->unique('idbl')
+            ->values();
 
-        return view('arkas.index', compact('dataRkas', 'anggaran'));
+        $kegiatanDipilih = null;
+        $dataRkas = null;
+        $kegiatanId = $request->query('kegiatan_id');
+
+        if ($kegiatanId !== null && $kegiatanId !== '') {
+            $kegiatanDipilih = $kegiatanList->first(
+                fn (Kegiatan $kegiatan) => (string) $kegiatan->idbl === (string) $kegiatanId
+            );
+
+            abort_if(! $kegiatanDipilih, 404);
+
+            $dataRkas = Rkas::with(['akbRincis', 'kegiatan', 'korek', 'arkasChecklist' => function ($q) use ($sekolahId) {
+                $q->where('sekolah_id', $sekolahId);
+            }])
+                ->where('anggaran_id', $anggaran->id)
+                ->where('idbl', $kegiatanId)
+                ->orderBy('id', 'asc')
+                ->paginate(50)
+                ->appends(['kegiatan_id' => $kegiatanId]);
+        }
+
+        return view('arkas.index', compact('dataRkas', 'anggaran', 'kegiatanList', 'kegiatanDipilih', 'kegiatanId'));
     }
 
     public function updateIdKomponen(Request $request, $id)
