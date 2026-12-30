@@ -207,7 +207,7 @@ class ArkasActivitySelectionTest extends TestCase
         $this->assertStringContainsString('data-ai-id="ID-AI"', $aiButton[1]);
     }
 
-    public function test_ai_barang_search_uses_budget_year_and_price_including_entered_ppn(): void
+    public function test_ai_barang_search_uses_budget_year_account_code_and_exact_unit_price(): void
     {
         $user = User::factory()->create(['sekolah_id' => 17]);
         $user->givePermissionTo([
@@ -222,10 +222,12 @@ class ArkasActivitySelectionTest extends TestCase
             'sekolah_id' => 17,
         ]);
         Kegiatan::create(['idbl' => '622529', 'namagiat' => 'Kegiatan Aktif']);
+        $kodeRekening = Korek::create(['kode' => '5.1.02']);
         $rkas = Rkas::create([
             'idblrinci' => 'RKAS-AI-1',
             'idbl' => '622529',
             'anggaran_id' => $anggaran->id,
+            'kodeakun' => $kodeRekening->id,
             'namakomponen' => 'Laptop untuk kantor',
             'spek' => 'Laptop kerja',
             'satuan' => 'unit',
@@ -235,13 +237,15 @@ class ArkasActivitySelectionTest extends TestCase
             'idblrinci' => 'RKAS-AI-2',
             'idbl' => '622529',
             'anggaran_id' => $anggaran->id,
+            'kodeakun' => $kodeRekening->id,
             'namakomponen' => 'Monitor kantor',
             'satuan' => 'unit',
             'hargasatuan' => 50000,
         ]);
 
-        $this->buatBarang('BARANG-SESUAI', 2026, 'Laptop kantor', 110000);
-        $this->buatBarang('BARANG-MAHAL', 2026, 'Laptop kantor premium', 110001);
+        $this->buatBarang('BARANG-SESUAI', 2026, 'Laptop kantor', 100000);
+        $this->buatBarang('BARANG-HARGA-BEDA', 2026, 'Laptop kantor dengan harga berbeda', 110000);
+        $this->buatBarang('BARANG-REKENING-BEDA', 2026, 'Laptop kantor rekening lain', 100000, '5.1.02.02');
         $this->buatBarang('BARANG-TAHUN-LAIN', 2025, 'Laptop kantor', 100000);
 
         config([
@@ -268,9 +272,8 @@ class ArkasActivitySelectionTest extends TestCase
             ->assertSee('untuk semua komponen')
             ->assertSee('Simpan ID rekomendasi AI')
             ->assertSee('Cari ID Barang dengan AI')
-            ->assertSee('PPN (%)')
-            ->assertSee('Tanpa PPN')
-            ->assertSee('id="tanpa-ppn-kegiatan"', false)
+            ->assertSee('harga satuan yang sama persis')
+            ->assertDontSee('PPN (%)')
             ->assertSee('data-rkas-ids="'.$rkas->id.','.$rkasKedua->id.'"', false);
 
         $this->actingAs($user)
@@ -279,14 +282,14 @@ class ArkasActivitySelectionTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('id_barang', 'BARANG-SESUAI')
-            ->assertJsonPath('batas_harga', 110000)
+            ->assertJsonPath('harga_barang', 100000)
             ->assertJsonPath('alasan', 'Nama dan satuan sesuai.');
 
         $this->assertDatabaseHas('arkas_ai_suggestions', [
             'rkas_id' => $rkas->id,
             'barang_id' => 'BARANG-SESUAI',
             'barang_tahun' => 2026,
-            'ppn_persen' => 10,
+            'ppn_persen' => 0,
         ]);
 
         Http::assertSent(function ($request): bool {
@@ -294,12 +297,26 @@ class ArkasActivitySelectionTest extends TestCase
             $candidateIds = array_column($prompt['kandidat_barang'], 'id_barang');
 
             return in_array('BARANG-SESUAI', $candidateIds, true)
-                && ! in_array('BARANG-MAHAL', $candidateIds, true)
-                && ! in_array('BARANG-TAHUN-LAIN', $candidateIds, true);
+                && ! in_array('BARANG-HARGA-BEDA', $candidateIds, true)
+                && ! in_array('BARANG-REKENING-BEDA', $candidateIds, true)
+                && ! in_array('BARANG-TAHUN-LAIN', $candidateIds, true)
+                && $prompt['kode_rekening_rkas'] === '5.1.02'
+                && (float) $prompt['harga_satuan_rkas'] === 100000.0
+                && $prompt['kandidat_barang'][0]['kode_rekening'] === '5.1.02'
+                && $prompt['kandidat_barang'][0]['harga_barang'] === 100000;
         });
+
+        Barang::where('id_barang', 'BARANG-SESUAI')->delete();
+
+        $this->actingAs($user)
+            ->postJson(route('arkas.cari-id', ['kegiatanId' => '622529', 'id' => $rkas->id]), [
+                'ppn_persen' => 10,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('batas_harga', 100000);
     }
 
-    public function test_ai_barang_search_can_exclude_ppn_from_the_price_limit(): void
+    public function test_ai_barang_search_uses_exact_unit_price_regardless_of_legacy_ppn_input(): void
     {
         $user = User::factory()->create(['sekolah_id' => 17]);
         $user->givePermissionTo([
@@ -314,17 +331,19 @@ class ArkasActivitySelectionTest extends TestCase
             'sekolah_id' => 17,
         ]);
         Kegiatan::create(['idbl' => '622529', 'namagiat' => 'Kegiatan Aktif']);
+        $kodeRekening = Korek::create(['kode' => '5.1.02']);
         $rkas = Rkas::create([
             'idblrinci' => 'RKAS-TANPA-PPN',
             'idbl' => '622529',
             'anggaran_id' => $anggaran->id,
+            'kodeakun' => $kodeRekening->id,
             'namakomponen' => 'Laptop untuk kantor',
             'spek' => 'Laptop kerja',
             'satuan' => 'unit',
             'hargasatuan' => 100000,
         ]);
         $this->buatBarang('BARANG-TANPA-PPN', 2026, 'Laptop kantor', 100000);
-        $this->buatBarang('BARANG-LEBIH-BATAS', 2026, 'Laptop kantor premium', 100001);
+        $this->buatBarang('BARANG-HARGA-TIDAK-SAMA', 2026, 'Laptop kantor premium', 100001);
 
         config([
             'services.deepseek.api_key' => 'test-key',
@@ -336,7 +355,7 @@ class ArkasActivitySelectionTest extends TestCase
                     'message' => [
                         'content' => json_encode([
                             'id_barang' => 'BARANG-TANPA-PPN',
-                            'alasan' => 'Harga sesuai tanpa PPN.',
+                            'alasan' => 'Nama dan harga sesuai dengan RKAS.',
                         ]),
                     ],
                 ]],
@@ -345,11 +364,11 @@ class ArkasActivitySelectionTest extends TestCase
 
         $this->actingAs($user)
             ->postJson(route('arkas.cari-id', ['kegiatanId' => '622529', 'id' => $rkas->id]), [
-                'ppn_persen' => 0,
+                'ppn_persen' => 10,
             ])
             ->assertOk()
             ->assertJsonPath('id_barang', 'BARANG-TANPA-PPN')
-            ->assertJsonPath('batas_harga', 100000);
+            ->assertJsonPath('harga_barang', 100000);
 
         $this->assertDatabaseHas('arkas_ai_suggestions', [
             'rkas_id' => $rkas->id,
@@ -362,8 +381,8 @@ class ArkasActivitySelectionTest extends TestCase
             $candidateIds = array_column($prompt['kandidat_barang'], 'id_barang');
 
             return in_array('BARANG-TANPA-PPN', $candidateIds, true)
-                && ! in_array('BARANG-LEBIH-BATAS', $candidateIds, true)
-                && (float) $prompt['batas_harga_maksimal_barang'] === 100000.0;
+                && ! in_array('BARANG-HARGA-TIDAK-SAMA', $candidateIds, true)
+                && (float) $prompt['harga_satuan_rkas'] === 100000.0;
         });
     }
 
@@ -382,10 +401,12 @@ class ArkasActivitySelectionTest extends TestCase
             'sekolah_id' => 17,
         ]);
         Kegiatan::create(['idbl' => '622529', 'namagiat' => 'Kegiatan Aktif']);
+        $kodeRekening = Korek::create(['kode' => '5.1.02']);
         $rkasKosong = Rkas::create([
             'idblrinci' => 'RKAS-BULK-KOSONG',
             'idbl' => '622529',
             'anggaran_id' => $anggaran->id,
+            'kodeakun' => $kodeRekening->id,
             'namakomponen' => 'Laptop kantor',
             'hargasatuan' => 100000,
         ]);
@@ -393,6 +414,7 @@ class ArkasActivitySelectionTest extends TestCase
             'idblrinci' => 'RKAS-BULK-TERISI',
             'idbl' => '622529',
             'anggaran_id' => $anggaran->id,
+            'kodeakun' => $kodeRekening->id,
             'namakomponen' => 'Monitor kantor',
             'hargasatuan' => 100000,
             'idkomponen' => 'ID-MANUAL',
@@ -450,10 +472,12 @@ class ArkasActivitySelectionTest extends TestCase
             'sekolah_id' => 17,
         ]);
         Kegiatan::create(['idbl' => '622529', 'namagiat' => 'Kegiatan Aktif']);
+        $kodeRekening = Korek::create(['kode' => '5.1.02']);
         $rkas = Rkas::create([
             'idblrinci' => 'RKAS-BENDAHARA-1',
             'idbl' => '622529',
             'anggaran_id' => $anggaran->id,
+            'kodeakun' => $kodeRekening->id,
             'namakomponen' => 'Laptop kantor',
             'hargasatuan' => 100000,
         ]);
@@ -492,12 +516,12 @@ class ArkasActivitySelectionTest extends TestCase
         $this->assertNotNull($saran->fresh()->selected_at);
     }
 
-    private function buatBarang(string $id, int $tahun, string $nama, int $hargaMaksimal): void
+    private function buatBarang(string $id, int $tahun, string $nama, int $hargaMaksimal, string $kodeRekening = '5.1.02'): void
     {
         Barang::create([
             'id_barang' => $id,
             'tahun' => $tahun,
-            'kode_rekening' => '5.1.02',
+            'kode_rekening' => $kodeRekening,
             'nama_rekening' => 'Belanja Barang',
             'nama_barang' => $nama,
             'satuan' => 'unit',
