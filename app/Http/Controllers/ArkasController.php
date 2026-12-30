@@ -50,15 +50,25 @@ class ArkasController extends Controller
 
             abort_if(! $kegiatanDipilih, 404);
 
-            $rkasQuery = Rkas::with(['akbRincis', 'kegiatan', 'korek', 'aiSuggestion', 'arkasChecklist' => function ($q) use ($sekolahId) {
-                $q->where('sekolah_id', $sekolahId);
-            }])
-                ->where('anggaran_id', $anggaran->id)
-                ->where('idbl', $kegiatanId);
+            $rkasQuery = Rkas::query()
+                ->select('rkas.*')
+                ->leftJoin('koreks', 'koreks.id', '=', 'rkas.kodeakun')
+                ->with(['akbRincis', 'kegiatan', 'korek', 'aiSuggestion', 'arkasChecklist' => function ($q) use ($sekolahId) {
+                    $q->where('sekolah_id', $sekolahId);
+                }])
+                ->where('rkas.anggaran_id', $anggaran->id)
+                ->where('rkas.idbl', $kegiatanId);
 
-            $rkasIds = (clone $rkasQuery)->orderBy('id')->pluck('id')->all();
+            $rkasIds = (clone $rkasQuery)
+                ->orderBy('koreks.kode')
+                ->orderBy('rkas.namakomponen')
+                ->orderBy('rkas.id')
+                ->pluck('rkas.id')
+                ->all();
             $dataRkas = $rkasQuery
-                ->orderBy('id', 'asc')
+                ->orderBy('koreks.kode')
+                ->orderBy('rkas.namakomponen')
+                ->orderBy('rkas.id')
                 ->paginate(50)
                 ->appends(['kegiatan_id' => $kegiatanId]);
         }

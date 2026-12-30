@@ -6,6 +6,7 @@ use App\Models\Anggaran;
 use App\Models\ArkasAiSuggestion;
 use App\Models\Barang;
 use App\Models\Kegiatan;
+use App\Models\Korek;
 use App\Models\Rkas;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -101,6 +102,53 @@ class ArkasActivitySelectionTest extends TestCase
         $this->actingAs($user)
             ->get(route('arkas.index', ['kegiatan_id' => 'KEG-LAMA']))
             ->assertNotFound();
+    }
+
+    public function test_components_are_sorted_by_account_code_then_component_name(): void
+    {
+        $user = User::factory()->create(['sekolah_id' => 17]);
+        $user->givePermissionTo(Permission::findOrCreate('view-anggaran', 'web'));
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS 2026',
+            'nama_anggaran' => 'BOS Reguler 2026',
+            'is_aktif' => true,
+            'sekolah_id' => 17,
+        ]);
+        Kegiatan::create(['idbl' => 'KEG-URUT', 'namagiat' => 'Kegiatan Urut']);
+        $kodeAkunPertama = Korek::create(['kode' => '5.1.02.01'])->id;
+        $kodeAkunKedua = Korek::create(['kode' => '5.1.02.02'])->id;
+
+        Rkas::create([
+            'idblrinci' => 'RKAS-URUT-1',
+            'idbl' => 'KEG-URUT',
+            'anggaran_id' => $anggaran->id,
+            'kodeakun' => $kodeAkunKedua,
+            'namakomponen' => 'Komponen Beta',
+        ]);
+        Rkas::create([
+            'idblrinci' => 'RKAS-URUT-2',
+            'idbl' => 'KEG-URUT',
+            'anggaran_id' => $anggaran->id,
+            'kodeakun' => $kodeAkunPertama,
+            'namakomponen' => 'Komponen Zulu',
+        ]);
+        Rkas::create([
+            'idblrinci' => 'RKAS-URUT-3',
+            'idbl' => 'KEG-URUT',
+            'anggaran_id' => $anggaran->id,
+            'kodeakun' => $kodeAkunPertama,
+            'namakomponen' => 'Komponen Alpha',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('arkas.index', ['kegiatan_id' => 'KEG-URUT']))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Komponen Alpha',
+                'Komponen Zulu',
+                'Komponen Beta',
+            ]);
     }
 
     public function test_detail_buttons_distinguish_applied_ai_ids_from_other_existing_ids(): void
