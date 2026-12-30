@@ -1,4 +1,6 @@
 <x-app-layout>
+    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.tailwindcss.min.css" rel="stylesheet">
+
     <div class="max-w-screen-2xl mx-auto py-8 px-4 sm:px-6 lg:px-8 min-h-screen space-y-6">
 
         {{-- Header & Flash Messages --}}
@@ -122,7 +124,7 @@
         @endrole
 
         {{-- AREA PENCARIAN & TABEL --}}
-        <div x-data="pencarianBarang()" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div x-data="pencarianBarang" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
             <h3 class="text-lg font-bold text-slate-800 mb-4 border-b border-slate-100 pb-3">Filter & Pencarian Data
             </h3>
 
@@ -131,7 +133,7 @@
                 <!-- 1. Filter Nama Barang -->
                 <div>
                     <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Nama Barang</label>
-                    <input type="text" x-model="nama_barang" @input.debounce.500ms="cariData()"
+                    <input id="filter-nama-barang" type="text" x-model="nama_barang" @input.debounce.500ms="cariData()"
                         placeholder="Ketik nama barang..."
                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition text-sm">
                 </div>
@@ -144,10 +146,11 @@
                             @input="rekeningOpen = true; kode_rekening = ''"
                             placeholder="Ketik untuk mencari rekening..."
                             class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition text-sm font-mono bg-white">
+                        <input id="filter-kode-rekening" type="hidden" x-model="kode_rekening">
 
                         <!-- Tombol Clear -->
                         <button x-show="rekeningSearch !== ''"
-                            @click="rekeningSearch = ''; kode_rekening = ''; cariData();" type="button"
+                            @click="rekeningSearch = ''; kode_rekening = ''; $nextTick(() => cariData());" type="button"
                             class="absolute right-3 top-2.5 text-slate-400 hover:text-rose-500 transition"
                             style="display: none;">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -179,7 +182,7 @@
                 <!-- 3. Filter Kategori -->
                 <div>
                     <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Kategori</label>
-                    <select x-model="kategori" @change="cariData()"
+                    <select id="filter-kategori" x-model="kategori" @change="cariData()"
                         class="w-full px-4 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:ring-2 focus:ring-indigo-600 transition text-sm">
                         <option value="">-- Semua Kategori --</option>
                         @foreach($kategoriList as $kat)
@@ -190,7 +193,7 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Tahun</label>
-                    <select x-model="tahun" @change="cariData()"
+                    <select id="filter-tahun" x-model="tahun" @change="cariData()"
                         class="w-full px-4 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:ring-2 focus:ring-indigo-600 transition text-sm">
                         <option value="">-- Semua Tahun --</option>
                         @foreach($tahunList as $tahun)
@@ -208,8 +211,8 @@
                         @foreach($kodeBelanjaList as $kb)
                         <label
                             class="inline-flex items-center cursor-pointer bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 hover:bg-indigo-50 hover:border-indigo-200 transition shadow-sm">
-                            <input type="checkbox" value="{{ $kb }}" x-model="selectedKodeBelanja" @change="cariData()"
-                                class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-600 cursor-pointer">
+                            <input type="checkbox" class="filter-kode-belanja w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-600 cursor-pointer"
+                                value="{{ $kb }}" x-model="selectedKodeBelanja" @change="cariData()">
                             <span class="ml-2 text-xs font-bold text-slate-700 font-mono">{{ $kb }}</span>
                         </label>
                         @endforeach
@@ -217,140 +220,124 @@
                 </div>
             </div>
 
-            <!-- Status Loading -->
-            <div x-show="isLoading" style="display: none;" class="text-center py-12 text-slate-500">
-                <svg class="animate-spin h-8 w-8 mx-auto mb-3 text-indigo-600" xmlns="http://www.w3.org/2000/svg"
-                    fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                    </path>
-                </svg>
-                <p class="font-medium text-sm">Menyaring data...</p>
-            </div>
-
-            <!-- Hasil Pencarian -->
-            <div x-show="!isLoading && hasil.length > 0" style="display: none;">
-                <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-[600px] custom-scrollbar">
-                    <table class="w-full text-left text-sm whitespace-nowrap">
-                        <thead class="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0 shadow-sm z-10">
-                            <tr>
-                                <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider">Kode Rekening</th>
-                                <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider">Kode Belanja</th>
-                                <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider">ID Barang</th>
-                                <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider">Tahun</th>
-                                <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider">Kategori</th>
-                                <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider">Nama Barang & Satuan
-                                </th>
-                                <th class="py-3 px-4 font-bold text-xs uppercase tracking-wider text-right">Harga</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 bg-white">
-                            <template x-for="item in hasil" :key="`${item.id_barang}-${item.tahun}`">
-                                <tr class="hover:bg-indigo-50/50 transition">
-                                    <td class="py-3 px-4 font-mono text-xs text-indigo-600 font-bold"
-                                        x-text="item.kode_rekening"></td>
-                                    <td class="py-3 px-4 font-mono text-xs text-slate-600" x-text="item.kode_belanja">
-                                    </td>
-                                    <td class="py-3 px-4 font-mono text-xs text-slate-600" x-text="item.id_barang">
-                                    </td>
-                                    <td class="py-3 px-4 text-xs font-bold text-slate-700" x-text="item.tahun"></td>
-                                    <td class="py-3 px-4">
-                                    <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded text-[11px] font-bold"
-                                        x-text="item.kategori"></span>
-                                    </td>
-                                    <td class="py-3 px-4">
-                                        <div class="font-bold text-slate-800 whitespace-normal line-clamp-2"
-                                            x-text="item.nama_barang"></div>
-                                        <div class="flex items-center gap-2 mt-1">
-                                            <span class="text-[11px] text-slate-500">Satuan: <span
-                                                    class="font-bold text-slate-700" x-text="item.satuan"></span></span>
-                                            <span x-show="item.digunakan_rkas"
-                                                class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded text-[10px] font-bold">RKAS</span>
-                                        </div>
-                                    </td>
-                                    <td class="py-3 px-4 text-right">
-                                        <div class="font-bold text-slate-900">
-                                            Rp <span
-                                                x-text="new Intl.NumberFormat('id-ID').format(item.harga_barang)"></span>
-                                        </div>
-                                        <div class="text-[10px] text-slate-400 mt-0.5">
-                                            Min: <span
-                                                x-text="new Intl.NumberFormat('id-ID').format(item.harga_minimal)"></span>
-                                            | Max: <span
-                                                x-text="new Intl.NumberFormat('id-ID').format(item.harga_maksimal)"></span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
-                </div>
-                <p class="text-xs text-slate-500 mt-3 text-right">Menampilkan maksimal 50 data teratas.</p>
-            </div>
-            <div class="flex items-center justify-between mt-4 border-t border-slate-100 pt-4">
-                <p class="text-xs text-slate-500">
-                    Menampilkan total <span class="font-bold text-slate-700"
-                        x-text="new Intl.NumberFormat('id-ID').format(pagination.total || 0)"></span> data.
-                </p>
-
-                <!-- Tombol Navigasi Paginasi -->
-                <div x-show="pagination.last_page > 1" class="flex items-center gap-2">
-
-                    <!-- Tombol Sebelumnya -->
-                    <button @click="gantiHalaman(pagination.current_page - 1)" :disabled="pagination.current_page === 1"
-                        class="px-3 py-1.5 text-xs font-bold rounded-lg transition-colors"
-                        :class="pagination.current_page === 1 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'">
-                        &laquo; Prev
-                    </button>
-
-                    <!-- Info Nomor Halaman -->
-                    <span class="px-3 py-1 text-xs font-bold text-slate-600">
-                        Hal <span x-text="pagination.current_page"></span> dari <span
-                            x-text="pagination.last_page"></span>
-                    </span>
-
-                    <!-- Tombol Selanjutnya -->
-                    <button @click="gantiHalaman(pagination.current_page + 1)"
-                        :disabled="pagination.current_page === pagination.last_page"
-                        class="px-3 py-1.5 text-xs font-bold rounded-lg transition-colors"
-                        :class="pagination.current_page === pagination.last_page ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100'">
-                        Next &raquo;
-                    </button>
-
-                </div>
-            </div>
-            <!-- State Awal / Kosong -->
-            <div x-show="!isLoading && hasil.length === 0"
-                class="text-center py-16 bg-slate-50 rounded-xl border border-slate-200 border-dashed">
-                <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor"
-                    viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
-                </svg>
-                <p class="text-slate-500 font-medium text-sm"
-                    x-text="(nama_barang !== '' || kode_rekening !== '' || selectedKodeBelanja.length > 0 || kategori !== '' || tahun !== '') ? 'Data tidak ditemukan dengan kriteria tersebut.' : 'Isi salah satu kolom pencarian di atas untuk mulai mencari.'">
-                </p>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table id="tabel-barang" class="w-full text-left text-sm">
+                    <thead class="bg-indigo-600 text-white">
+                        <tr>
+                            <th class="px-4 py-3">Kode Rekening</th>
+                            <th class="px-4 py-3">Kode Belanja</th>
+                            <th class="px-4 py-3">ID Barang</th>
+                            <th class="px-4 py-3">Tahun</th>
+                            <th class="px-4 py-3">Kategori</th>
+                            <th class="px-4 py-3">Nama Barang & Satuan</th>
+                            <th class="px-4 py-3 text-right">Harga</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 bg-white"></tbody>
+                </table>
             </div>
         </div>
 
     </div>
 
-    <style>
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.tailwindcss.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (!window.jQuery || !jQuery.fn.DataTable) {
+                return;
+            }
 
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: transparent;
-        }
+            window.barangTable = jQuery('#tabel-barang').DataTable({
+                processing: true,
+                serverSide: true,
+                deferLoading: 0,
+                ajax: {
+                    url: '{{ route('api.barang.search') }}',
+                    data: function (data) {
+                        data.nama_barang = document.getElementById('filter-nama-barang').value;
+                        data.kode_rekening = document.getElementById('filter-kode-rekening').value;
+                        data.kategori = document.getElementById('filter-kategori').value;
+                        data.tahun = document.getElementById('filter-tahun').value;
+                        data.kode_belanja = Array.from(document.querySelectorAll('.filter-kode-belanja:checked'))
+                            .map(input => input.value)
+                            .join(',');
+                    }
+                },
+                columns: [
+                    { data: 'kode_rekening', name: 'kode_rekening', render: jQuery.fn.dataTable.render.text() },
+                    { data: 'kode_belanja', name: 'kode_belanja', render: jQuery.fn.dataTable.render.text() },
+                    { data: 'id_barang', name: 'id_barang', render: jQuery.fn.dataTable.render.text() },
+                    { data: 'tahun', name: 'tahun' },
+                    {
+                        data: 'kategori',
+                        name: 'kategori',
+                        render: function (value, type) {
+                            if (type !== 'display') return value;
+                            const span = document.createElement('span');
+                            span.className = 'rounded bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-600';
+                            span.textContent = value || '-';
+                            return span.outerHTML;
+                        }
+                    },
+                    {
+                        data: 'nama_barang',
+                        name: 'nama_barang',
+                        render: function (value, type, row) {
+                            if (type !== 'display') return value;
+                            const container = document.createElement('div');
+                            const name = document.createElement('div');
+                            name.className = 'font-bold whitespace-normal text-slate-800';
+                            name.textContent = value || '-';
+                            container.appendChild(name);
 
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background-color: #cbd5e1;
-            border-radius: 10px;
-        }
-    </style>
+                            const meta = document.createElement('div');
+                            meta.className = 'mt-1 flex items-center gap-2 text-[11px] text-slate-500';
+                            meta.textContent = `Satuan: ${row.satuan || '-'}`;
+                            if (row.digunakan_rkas) {
+                                const badge = document.createElement('span');
+                                badge.className = 'rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700';
+                                badge.textContent = 'RKAS';
+                                meta.appendChild(badge);
+                            }
+                            container.appendChild(meta);
+                            return container.outerHTML;
+                        }
+                    },
+                    {
+                        data: 'harga_barang',
+                        name: 'harga_barang',
+                        className: 'text-right',
+                        render: function (value, type, row) {
+                            if (type !== 'display') return value;
+                            const container = document.createElement('div');
+                            const price = document.createElement('div');
+                            price.className = 'font-bold text-slate-900';
+                            price.textContent = `Rp ${new Intl.NumberFormat('id-ID').format(value || 0)}`;
+                            container.appendChild(price);
+
+                            const range = document.createElement('div');
+                            range.className = 'mt-0.5 text-[10px] text-slate-400';
+                            range.textContent = `Min: ${new Intl.NumberFormat('id-ID').format(row.harga_minimal || 0)} | Max: ${new Intl.NumberFormat('id-ID').format(row.harga_maksimal || 0)}`;
+                            container.appendChild(range);
+                            return container.outerHTML;
+                        }
+                    }
+                ],
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json',
+                    emptyTable: 'Isi filter atau pencarian untuk menampilkan data barang.',
+                    zeroRecords: 'Barang tidak ditemukan.'
+                },
+                pageLength: 25,
+                lengthMenu: [10, 25, 50, 100],
+                order: [[3, 'desc'], [6, 'asc']],
+                autoWidth: false,
+                dom: '<"mb-4 flex flex-col items-center justify-between gap-3 sm:flex-row"lf>rt<"mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row"ip>'
+            });
+        });
+    </script>
 
     <!-- Script Native Nama File -->
     <script>
@@ -421,9 +408,6 @@
                 rekeningSearch: '',
                 rekeningOpen: false,
 
-                hasil: [],
-                isLoading: false,
-                pagination: {},
                 get filteredRekening() {
                     if (this.rekeningSearch === '') return this.rekeningOptions;
                     const searchLower = this.rekeningSearch.toLowerCase();
@@ -437,53 +421,11 @@
                     this.kode_rekening = rek.kode_rekening;
                     this.rekeningSearch = rek.kode_rekening;
                     this.rekeningOpen = false;
-                    this.cariData();
+                    this.$nextTick(() => this.cariData());
                 },
-                gantiHalaman(page) {
-                    // Validasi agar tidak bisa ke halaman minus atau melebihi batas halaman
-                    if (page >= 1 && page <= this.pagination.last_page) {
-                        this.cariData(page);
-                    }
-                },
-
-                async cariData(page = 1) {
-                    if (this.nama_barang.trim() === '' &&
-                        this.kode_rekening.trim() === '' &&
-                        this.selectedKodeBelanja.length === 0 &&
-                        this.kategori === '' &&
-                        this.tahun === '') {
-                        this.hasil = [];
-                        this.pagination = {};
-                        return;
-                    }
-
-                    this.isLoading = true;
-
-                    try {
-                        const params = new URLSearchParams({
-                            nama_barang: this.nama_barang,
-                            kode_rekening: this.kode_rekening,
-                            kategori: this.kategori,
-                            tahun: this.tahun,
-                            page: page
-                        });
-
-                        if (this.selectedKodeBelanja.length > 0) {
-                            params.append('kode_belanja', this.selectedKodeBelanja.join(','));
-                        }
-
-                        const response = await fetch(`{{ route('api.barang.search') }}?${params.toString()}`);
-                        const data = await response.json();
-                        this.hasil = data.data;
-                        this.pagination = {
-                            current_page: data.current_page,
-                            last_page: data.last_page,
-                            total: data.total
-                        };
-                    } catch (error) {
-                        console.error("Terjadi kesalahan saat mencari data:", error);
-                    } finally {
-                        this.isLoading = false;
+                cariData() {
+                    if (window.barangTable) {
+                        window.barangTable.draw();
                     }
                 }
             }))

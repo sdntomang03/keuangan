@@ -38,6 +38,31 @@ class BarangYearManagementTest extends TestCase
             ->assertJsonPath('data.0.nama_barang', 'Barang tahun 2025');
     }
 
+    public function test_barang_search_supports_server_side_datatables_requests(): void
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo(Permission::findOrCreate('view-anggaran', 'web'));
+        $this->actingAs($user);
+
+        Barang::create($this->barangAttributes('PULPEN-2026', 2026, 'Pulpen gel'));
+        Barang::create($this->barangAttributes('PENSIL-2026', 2026, 'Pensil HB'));
+        Barang::create($this->barangAttributes('PULPEN-2025', 2025, 'Pulpen tahun lalu'));
+
+        $this->getJson(route('api.barang.search', [
+            'draw' => 4,
+            'start' => 0,
+            'length' => 10,
+            'search' => ['value' => 'Pulpen'],
+            'order' => [['column' => 2, 'dir' => 'asc']],
+            'tahun' => 2026,
+        ]))
+            ->assertOk()
+            ->assertJsonPath('draw', 4)
+            ->assertJsonPath('recordsTotal', 3)
+            ->assertJsonPath('recordsFiltered', 1)
+            ->assertJsonPath('data.0.id_barang', 'PULPEN-2026');
+    }
+
     public function test_bendahara_can_open_barang_search_without_finance_permissions(): void
     {
         $user = User::factory()->create();
@@ -45,7 +70,10 @@ class BarangYearManagementTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('barang.index'))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('id="tabel-barang"', false)
+            ->assertSee('serverSide: true')
+            ->assertSee('dataTables.tailwindcss.min.js');
     }
 
     public function test_import_is_queued_and_status_is_available_without_waiting_for_processing(): void

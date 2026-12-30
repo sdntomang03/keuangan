@@ -105,7 +105,7 @@ class BarangController extends Controller
     }
 
     /**
-     * 3. API Untuk Pencarian Real-Time (Digunakan oleh Alpine.js)
+     * 3. API pencarian barang untuk filter halaman dan DataTables server-side.
      */
     public function search(Request $request)
     {
@@ -116,6 +116,9 @@ class BarangController extends Controller
         $tahun = $request->query('tahun');
 
         $query = Barang::query();
+        if ($request->filled('draw')) {
+            $recordsTotal = (clone $query)->count();
+        }
 
         if (! empty($tahun)) {
             $query->where('tahun', $tahun);
@@ -139,10 +142,55 @@ class BarangController extends Controller
             $query->where('kategori', $kategori);
         }
 
-        $query->orderByDesc('tahun')->orderBy('harga_barang', 'asc');
-        $barangs = $query->paginate(50);
+        if ($request->filled('draw')) {
+            $searchValue = trim((string) $request->input('search.value', ''));
 
-        return response()->json($barangs);
+            if ($searchValue !== '') {
+                $query->where(function ($searchQuery) use ($searchValue): void {
+                    foreach (['kode_rekening', 'kode_belanja', 'id_barang', 'nama_barang', 'satuan', 'kategori', 'tahun', 'harga_barang', 'harga_minimal', 'harga_maksimal'] as $column) {
+                        $searchQuery->orWhere($column, 'like', '%'.$searchValue.'%');
+                    }
+                });
+            }
+
+            $recordsFiltered = (clone $query)->count();
+            $orderColumns = ['kode_rekening', 'kode_belanja', 'id_barang', 'tahun', 'kategori', 'nama_barang', 'harga_barang'];
+            $ordered = false;
+
+            foreach ((array) $request->input('order', []) as $order) {
+                if (! is_array($order)) {
+                    continue;
+                }
+
+                $orderColumnIndex = (int) ($order['column'] ?? -1);
+
+                if (isset($orderColumns[$orderColumnIndex])) {
+                    $query->orderBy(
+                        $orderColumns[$orderColumnIndex],
+                        ($order['dir'] ?? null) === 'asc' ? 'asc' : 'desc'
+                    );
+                    $ordered = true;
+                }
+            }
+
+            if (! $ordered) {
+                $query->orderByDesc('tahun')->orderBy('harga_barang', 'asc');
+            }
+
+            $start = max(0, $request->integer('start', 0));
+            $length = min(100, max(1, $request->integer('length', 25)));
+
+            return response()->json([
+                'draw' => $request->integer('draw'),
+                'recordsTotal' => $recordsTotal,
+                'recordsFiltered' => $recordsFiltered,
+                'data' => $query->skip($start)->take($length)->get(),
+            ]);
+        }
+
+        $query->orderByDesc('tahun')->orderBy('harga_barang', 'asc');
+
+        return response()->json($query->paginate(50));
     }
 
     /**
