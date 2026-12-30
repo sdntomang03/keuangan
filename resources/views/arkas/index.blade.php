@@ -39,7 +39,21 @@
                     <h3 class="text-lg font-bold mb-4">{{ $kegiatanDipilih->namagiat }}</h3>
                     @can('kelola-anggaran')
                     <div class="mb-5 rounded-lg border border-purple-200 bg-purple-50 p-4 dark:bg-purple-900/20 dark:border-purple-800">
-                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div class="flex flex-wrap items-end gap-3">
+                            <div class="w-28">
+                                <label for="ppn-persen-kegiatan"
+                                    class="mb-1 block text-xs font-bold uppercase text-gray-600 dark:text-gray-300">
+                                    Pajak (%)
+                                </label>
+                                <input type="number" id="ppn-persen-kegiatan" value="12" min="0" max="100" step="0.01"
+                                    class="w-full rounded-md border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                            </div>
+                            <label class="inline-flex items-center gap-2 pb-2 text-sm text-gray-700 dark:text-gray-200">
+                                <input type="checkbox" id="tanpa-ppn-kegiatan" data-ppn-input="ppn-persen-kegiatan"
+                                    onchange="togglePpnKegiatan(this)"
+                                    class="rounded border-gray-300 text-purple-600 shadow-sm focus:ring-purple-500">
+                                Tanpa PPN
+                            </label>
                             <button type="button" id="btn-cari-id-kegiatan"
                                 data-url-template="{{ route('arkas.cari-id', ['kegiatanId' => $kegiatanId, 'id' => '__rkas_id__']) }}"
                                 data-rkas-ids="{{ implode(',', $rkasIds) }}"
@@ -57,7 +71,7 @@
                             </button>
                         </div>
                         <p id="status-cari-id-kegiatan" class="mt-2 text-sm text-gray-600 dark:text-gray-300" aria-live="polite">
-                            Kandidat dicocokkan berdasarkan kode rekening dan harga satuan yang sama persis; rekomendasi AI dapat diterapkan massal.
+                            Harga pencocokan dihitung dari harga satuan RKAS ditambah pajak yang dipilih. Centang Tanpa PPN untuk mencocokkan tanpa pajak.
                         </p>
                     </div>
                     @endcan
@@ -305,10 +319,21 @@
                             @endcan
                             @can('kelola-anggaran')
                             <div class="md:col-span-2 rounded-lg border border-purple-200 p-3 dark:border-purple-800">
-                                <div class="flex flex-wrap items-center gap-3">
-                                    <p class="text-xs text-gray-600 dark:text-gray-300">
-                                        Harga barang harus sama persis dengan harga satuan RKAS.
-                                    </p>
+                                <div class="flex flex-wrap items-end gap-3">
+                                    <div class="w-28">
+                                        <label for="ppn-persen-modal-{{ $rkas->id }}"
+                                            class="mb-1 block text-xs font-bold uppercase text-gray-600 dark:text-gray-300">
+                                            Pajak (%)
+                                        </label>
+                                        <input type="number" id="ppn-persen-modal-{{ $rkas->id }}" value="12" min="0" max="100" step="0.01"
+                                            class="w-full rounded-md border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                                    </div>
+                                    <label class="inline-flex items-center gap-2 pb-2 text-sm text-gray-700 dark:text-gray-200">
+                                        <input type="checkbox" id="tanpa-ppn-modal-{{ $rkas->id }}"
+                                            data-ppn-input="ppn-persen-modal-{{ $rkas->id }}" onchange="togglePpnKegiatan(this)"
+                                            class="rounded border-gray-300 text-purple-600 shadow-sm focus:ring-purple-500">
+                                        Tanpa PPN
+                                    </label>
                                     <button type="button" id="btn-cari-id-modal-{{ $rkas->id }}"
                                         onclick="cariIdKomponenModal({{ $rkas->id }})"
                                         class="rounded bg-purple-600 px-3 py-2 text-xs font-bold text-white hover:bg-purple-700">
@@ -558,12 +583,34 @@
     </script>
 
     <script>
+        function togglePpnKegiatan(checkbox) {
+            const input = document.getElementById(checkbox.dataset.ppnInput);
+
+            if (checkbox.checked) {
+                input.dataset.previousValue = input.value;
+                input.value = '0';
+                input.disabled = true;
+                return;
+            }
+
+            input.disabled = false;
+            input.value = input.dataset.previousValue || '12';
+        }
+
         async function cariIdSemuaKomponen() {
             const button = document.getElementById('btn-cari-id-kegiatan');
             const status = document.getElementById('status-cari-id-kegiatan');
             const rkasIds = button.dataset.rkasIds.split(',').filter(Boolean);
+            const tanpaPpn = document.getElementById('tanpa-ppn-kegiatan').checked;
+            const ppn = tanpaPpn ? 0 : Number(document.getElementById('ppn-persen-kegiatan').value);
 
-            if (!confirm(`Cari rekomendasi ID untuk ${rkasIds.length} komponen kegiatan dengan harga satuan yang sama persis?`)) {
+            if (!Number.isFinite(ppn) || ppn < 0 || ppn > 100) {
+                status.textContent = 'Masukkan pajak antara 0 sampai 100 persen.';
+                return;
+            }
+
+            const labelPajak = tanpaPpn ? 'tanpa PPN' : `dengan pajak ${ppn}%`;
+            if (!confirm(`Cari rekomendasi ID untuk ${rkasIds.length} komponen kegiatan ${labelPajak}?`)) {
                 return;
             }
 
@@ -584,7 +631,7 @@
                             'Accept': 'application/json',
                             'X-CSRF-TOKEN': '{{ csrf_token() }}'
                         },
-                        body: JSON.stringify({ ppn_persen: 0 })
+                        body: JSON.stringify({ ppn_persen: ppn })
                     });
                     const data = await response.json();
 
@@ -608,13 +655,20 @@
                 button.disabled = false;
             }
 
-            status.textContent = `Selesai: ${berhasil} rekomendasi tersimpan, ${tidakDitemukan} tidak ditemukan, ${gagal} gagal. Rekomendasi di halaman ini langsung diperbarui; hasil untuk halaman lain tersimpan dan tampil saat dibuka. ${pesanGagal}`;
+            status.textContent = `Selesai ${labelPajak}: ${berhasil} rekomendasi tersimpan, ${tidakDitemukan} tidak ditemukan, ${gagal} gagal. Rekomendasi di halaman ini langsung diperbarui; hasil untuk halaman lain tersimpan dan tampil saat dibuka. ${pesanGagal}`;
         }
 
         async function cariIdKomponenModal(id) {
             const modal = document.getElementById('modal-rinci-' + id);
             const button = document.getElementById('btn-cari-id-modal-' + id);
             const status = document.getElementById('status-cari-id-modal-' + id);
+            const tanpaPpn = document.getElementById('tanpa-ppn-modal-' + id).checked;
+            const ppn = tanpaPpn ? 0 : Number(document.getElementById('ppn-persen-modal-' + id).value);
+
+            if (!Number.isFinite(ppn) || ppn < 0 || ppn > 100) {
+                status.textContent = 'Masukkan pajak antara 0 sampai 100 persen.';
+                return;
+            }
 
             button.disabled = true;
             status.textContent = 'AI sedang mencari rekomendasi...';
@@ -627,7 +681,7 @@
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
-                    body: JSON.stringify({ ppn_persen: 0 })
+                    body: JSON.stringify({ ppn_persen: ppn })
                 });
                 const data = await response.json();
 
@@ -636,7 +690,7 @@
                 }
 
                 tampilkanSaranIdKomponen(id, data);
-                status.textContent = 'Rekomendasi dengan harga yang sama ditemukan. Periksa hasil lalu klik Gunakan ID barang ini.';
+                status.textContent = `Rekomendasi ditemukan ${tanpaPpn ? 'tanpa PPN' : `dengan pajak ${ppn}%`}. Periksa hasil lalu klik Gunakan ID barang ini.`;
             } catch (error) {
                 status.textContent = error.message || 'Terjadi kesalahan saat mencari ID barang.';
             } finally {

@@ -94,6 +94,10 @@ class ArkasController extends Controller
 
     public function cariIdKomponen(Request $request, string $kegiatanId, int $id)
     {
+        $validated = $request->validate([
+            'ppn_persen' => 'required|numeric|min:0|max:100',
+        ]);
+
         $anggaran = $request->anggaran_data;
         abort_unless($anggaran, 404);
 
@@ -112,7 +116,9 @@ class ArkasController extends Controller
             return response()->json(['message' => 'Kode rekening pada komponen RKAS belum terhubung ke data rekening.'], 422);
         }
 
+        $ppnPersen = (float) $validated['ppn_persen'];
         $hargaSatuanRkas = (float) $rkas->hargasatuan;
+        $hargaPencocokan = round($hargaSatuanRkas * (1 + ($ppnPersen / 100)), 2);
         $kataKunci = collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower((string) $rkas->namakomponen)))
             ->filter(fn (?string $kata): bool => $kata !== null && mb_strlen($kata) >= 3)
             ->reject(fn (string $kata): bool => in_array($kata, ['dan', 'untuk', 'dengan', 'atau', 'yang', 'dari', 'pada'], true))
@@ -127,7 +133,7 @@ class ArkasController extends Controller
         $kandidat = Barang::query()
             ->where('tahun', $anggaran->tahun)
             ->where('kode_rekening', $kodeRekening)
-            ->where('harga_barang', $rkas->hargasatuan)
+            ->where('harga_barang', $hargaPencocokan)
             ->whereNotNull('nama_barang')
             ->where('nama_barang', '<>', '')
             ->where(function ($query) use ($kataKunci): void {
@@ -152,8 +158,8 @@ class ArkasController extends Controller
             $rkas->aiSuggestion()->delete();
 
             return response()->json([
-                'message' => 'Tidak ditemukan barang yang cocok dengan kode rekening, nama komponen, harga satuan, dan tahun anggaran.',
-                'batas_harga' => $hargaSatuanRkas,
+                'message' => 'Tidak ditemukan barang yang cocok dengan kode rekening, nama komponen, harga termasuk pajak, dan tahun anggaran.',
+                'batas_harga' => $hargaPencocokan,
             ], 422);
         }
 
@@ -170,14 +176,16 @@ class ArkasController extends Controller
             'messages' => [
                 [
                     'role' => 'system',
-                    'content' => 'Pilih satu barang yang nama dan satuannya paling sesuai dengan komponen RKAS. Kandidat sudah memiliki kode rekening dan harga barang yang sama persis dengan RKAS. Jangan membuat ID baru. Jika nama barang tidak cocok, kembalikan id_barang null. Jawab hanya JSON dengan format {"id_barang": string|null, "alasan": string}.',
+                    'content' => 'Pilih satu barang yang nama dan satuannya paling sesuai dengan komponen RKAS. Kandidat sudah memiliki kode rekening yang sama dan harga barang yang sama persis dengan harga satuan RKAS setelah persentase pajak diterapkan. Jangan membuat ID baru. Jika nama barang tidak cocok, kembalikan id_barang null. Jawab hanya JSON dengan format {"id_barang": string|null, "alasan": string}.',
                 ],
                 [
                     'role' => 'user',
                     'content' => json_encode([
                         'komponen_rkas' => $rkas->namakomponen,
                         'kode_rekening_rkas' => $kodeRekening,
-                        'harga_satuan_rkas' => (float) $rkas->hargasatuan,
+                        'harga_satuan_rkas' => $hargaSatuanRkas,
+                        'ppn_persen' => $ppnPersen,
+                        'harga_pencocokan' => $hargaPencocokan,
                         'satuan_rkas' => $rkas->satuan,
                         'kandidat_barang' => $kandidat,
                     ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
@@ -229,7 +237,7 @@ class ArkasController extends Controller
             'nama_barang' => $barangTerpilih['nama_barang'],
             'satuan' => $barangTerpilih['satuan'],
             'harga_maksimal' => $barangTerpilih['harga_maksimal'],
-            'ppn_persen' => 0,
+            'ppn_persen' => $ppnPersen,
             'alasan' => is_string($hasilAi['alasan'] ?? null) ? mb_substr($hasilAi['alasan'], 0, 400) : null,
             'matched_by' => auth()->id(),
             'selected_at' => null,
@@ -241,7 +249,7 @@ class ArkasController extends Controller
             'satuan' => $barangTerpilih['satuan'],
             'harga_maksimal' => $barangTerpilih['harga_maksimal'],
             'harga_barang' => $barangTerpilih['harga_barang'],
-            'batas_harga' => $hargaSatuanRkas,
+            'batas_harga' => $hargaPencocokan,
             'alasan' => is_string($hasilAi['alasan'] ?? null) ? mb_substr($hasilAi['alasan'], 0, 400) : '',
         ]);
     }
@@ -265,11 +273,13 @@ class ArkasController extends Controller
             ->where('tahun', $saran->barang_tahun)
             ->first();
 
+        $hargaPencocokan = round((float) $rkas->hargasatuan * (1 + ((float) $saran->ppn_persen / 100)), 2);
+
         if (! $barang
             || ! $rkas->korek
             || $barang->kode_rekening !== $rkas->korek->kode
-            || (float) $barang->harga_barang !== (float) $rkas->hargasatuan) {
-            return response()->json(['message' => 'Barang rekomendasi tidak lagi cocok dengan kode rekening atau harga satuan RKAS. Jalankan pencarian AI kembali.'], 422);
+            || (float) $barang->harga_barang !== $hargaPencocokan) {
+            return response()->json(['message' => 'Barang rekomendasi tidak lagi cocok dengan kode rekening atau harga RKAS setelah pajak. Jalankan pencarian AI kembali.'], 422);
         }
 
         $rkas->update(['idkomponen' => $saran->barang_id]);
@@ -305,12 +315,14 @@ class ArkasController extends Controller
                     continue;
                 }
 
+                $hargaPencocokan = round((float) $rkas->hargasatuan * (1 + ((float) $saran->ppn_persen / 100)), 2);
+
                 $barang = Barang::query()
                     ->where('id_barang', $saran->barang_id)
                     ->where('tahun', $anggaran->tahun)
                     ->where('tahun', $saran->barang_tahun)
                     ->where('kode_rekening', $rkas->korek->kode)
-                    ->where('harga_barang', $rkas->hargasatuan)
+                    ->where('harga_barang', $hargaPencocokan)
                     ->first();
 
                 if (! $barang) {

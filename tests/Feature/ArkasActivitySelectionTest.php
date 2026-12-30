@@ -272,13 +272,13 @@ class ArkasActivitySelectionTest extends TestCase
             ->assertSee('untuk semua komponen')
             ->assertSee('Simpan ID rekomendasi AI')
             ->assertSee('Cari ID Barang dengan AI')
-            ->assertSee('harga satuan yang sama persis')
-            ->assertDontSee('PPN (%)')
+            ->assertSee('Tanpa PPN')
+            ->assertSee('Pajak (%)')
             ->assertSee('data-rkas-ids="'.$rkas->id.','.$rkasKedua->id.'"', false);
 
         $this->actingAs($user)
             ->postJson(route('arkas.cari-id', ['kegiatanId' => '622529', 'id' => $rkas->id]), [
-                'ppn_persen' => 10,
+                'ppn_persen' => 0,
             ])
             ->assertOk()
             ->assertJsonPath('id_barang', 'BARANG-SESUAI')
@@ -310,13 +310,13 @@ class ArkasActivitySelectionTest extends TestCase
 
         $this->actingAs($user)
             ->postJson(route('arkas.cari-id', ['kegiatanId' => '622529', 'id' => $rkas->id]), [
-                'ppn_persen' => 10,
+                'ppn_persen' => 0,
             ])
             ->assertUnprocessable()
             ->assertJsonPath('batas_harga', 100000);
     }
 
-    public function test_ai_barang_search_uses_exact_unit_price_regardless_of_legacy_ppn_input(): void
+    public function test_ai_barang_search_applies_selected_tax_or_can_search_without_tax(): void
     {
         $user = User::factory()->create(['sekolah_id' => 17]);
         $user->givePermissionTo([
@@ -343,6 +343,7 @@ class ArkasActivitySelectionTest extends TestCase
             'hargasatuan' => 100000,
         ]);
         $this->buatBarang('BARANG-TANPA-PPN', 2026, 'Laptop kantor', 100000);
+        $this->buatBarang('BARANG-DENGAN-PPN', 2026, 'Laptop kantor pajak', 110000);
         $this->buatBarang('BARANG-HARGA-TIDAK-SAMA', 2026, 'Laptop kantor premium', 100001);
 
         config([
@@ -354,7 +355,7 @@ class ArkasActivitySelectionTest extends TestCase
                 'choices' => [[
                     'message' => [
                         'content' => json_encode([
-                            'id_barang' => 'BARANG-TANPA-PPN',
+                            'id_barang' => 'BARANG-DENGAN-PPN',
                             'alasan' => 'Nama dan harga sesuai dengan RKAS.',
                         ]),
                     ],
@@ -367,22 +368,26 @@ class ArkasActivitySelectionTest extends TestCase
                 'ppn_persen' => 10,
             ])
             ->assertOk()
-            ->assertJsonPath('id_barang', 'BARANG-TANPA-PPN')
-            ->assertJsonPath('harga_barang', 100000);
+            ->assertJsonPath('id_barang', 'BARANG-DENGAN-PPN')
+            ->assertJsonPath('harga_barang', 110000)
+            ->assertJsonPath('batas_harga', 110000);
 
         $this->assertDatabaseHas('arkas_ai_suggestions', [
             'rkas_id' => $rkas->id,
-            'barang_id' => 'BARANG-TANPA-PPN',
-            'ppn_persen' => 0,
+            'barang_id' => 'BARANG-DENGAN-PPN',
+            'ppn_persen' => 10,
         ]);
 
         Http::assertSent(function ($request): bool {
             $prompt = json_decode($request['messages'][1]['content'], true);
             $candidateIds = array_column($prompt['kandidat_barang'], 'id_barang');
 
-            return in_array('BARANG-TANPA-PPN', $candidateIds, true)
+            return in_array('BARANG-DENGAN-PPN', $candidateIds, true)
+                && ! in_array('BARANG-TANPA-PPN', $candidateIds, true)
                 && ! in_array('BARANG-HARGA-TIDAK-SAMA', $candidateIds, true)
-                && (float) $prompt['harga_satuan_rkas'] === 100000.0;
+                && (float) $prompt['harga_satuan_rkas'] === 100000.0
+                && (float) $prompt['ppn_persen'] === 10.0
+                && (float) $prompt['harga_pencocokan'] === 110000.0;
         });
     }
 
