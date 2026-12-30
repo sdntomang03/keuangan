@@ -396,6 +396,7 @@ Route::middleware(['permission:input-ekskul|kelola-anggaran'])->group(function (
         Route::post('/bulk-create/{belanjaId}/generate-materi', [EkskulController::class, 'generateMateriBulk'])->name('generate_materi');
         Route::post('/bulk-store', [EkskulController::class, 'store_detail_bulk'])->name('store_detail_bulk');
         Route::get('/laporan-simple/{belanjaId}', [EkskulController::class, 'create_sederhana'])->name('create_sederhana');
+        Route::post('/laporan-simple/{belanjaId}/generate-materi', [EkskulController::class, 'generateMateriSederhana'])->name('generate_materi_sederhana');
         Route::post('/sederhana-store', [EkskulController::class, 'store_sederhana'])->name('store_sederhana');
         Route::get('/ekskul/{id}/cetak-absensi-sederhana', [EkskulController::class, 'cetakAbsensiSederhana'])->name('cetak_absensi_sederhana');
         Route::post('/ekskul/update-foto-bulk', [EkskulController::class, 'updateFotoBulk'])->name('update_foto_bulk');

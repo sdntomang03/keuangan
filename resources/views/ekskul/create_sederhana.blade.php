@@ -65,20 +65,6 @@
                                 Masukkan Materi (JSON)
                             </h4>
 
-                            <!-- Input API Key -->
-                            <div
-                                class="mb-3 bg-slate-50 p-3 rounded-lg border border-slate-200 flex items-center gap-3">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400"
-                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                    stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4l-4 4Z" />
-                                    <path d="m21 2-9.6 9.6" />
-                                </svg>
-                                <input type="password" id="apiKey" value="{{ env('GEMINI_API_KEY', '') }}"
-                                    placeholder="API Key Gemini..."
-                                    class="outline-none bg-transparent text-xs w-full focus:ring-0 text-slate-700 border-none p-0">
-                            </div>
-
                             <!-- Tombol Generate AI -->
                             <button type="button" onclick="generateMateriAI()" id="btnGenAI"
                                 class="mb-4 w-full bg-purple-100 hover:bg-purple-200 text-purple-700 text-sm font-bold py-2.5 px-4 rounded-lg shadow-sm transition-colors flex justify-center items-center gap-2">
@@ -86,7 +72,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                                 </svg>
-                                <span id="txtGenAI">Buat Materi Otomatis (AI)</span>
+                                <span id="txtGenAI">Buat Materi Otomatis (DeepSeek)</span>
                             </button>
 
                             <p class="text-xs text-gray-500 mb-2">Atau buat/edit manual struktur JSON di bawah ini:</p>
@@ -164,16 +150,7 @@
         const kuotaTotal = {{ $spj->jumlah_pertemuan }};
         const terisi = {{ $spj->details->count() }};
         const sisaKuota = kuotaTotal - terisi;
-        const namaEkskul = "{{ $spj->ekskul->nama }}";
-
-        // === LOGIKA GENERATE MATERI DENGAN AI ===
         async function generateMateriAI() {
-            const apiKey = document.getElementById('apiKey').value.trim();
-            if (!apiKey) {
-                alert("Silakan masukkan Gemini API Key terlebih dahulu!");
-                return;
-            }
-
             if (sisaKuota <= 0) {
                 alert("Kuota pertemuan sudah penuh! Tidak perlu generate materi lagi.");
                 return;
@@ -184,37 +161,28 @@
             btn.disabled = true;
             txt.innerText = "AI Sedang Berpikir...";
 
-            const prompt = `Buatkan daftar materi kegiatan ekstrakurikuler "${namaEkskul}" sebanyak ${sisaKuota} pertemuan.
-            Keluarkan HANYA dalam format array JSON string biasa tanpa format markdown (tanpa awalan \`\`\`json).
-            Contoh balasan yang valid:
-            ["Materi pertemuan 1", "Materi pertemuan 2"]`;
-
             try {
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent`, {
+                const response = await fetch("{{ route('ekskul.generate_materi_sederhana', $spj->belanja_id) }}", {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-goog-api-key': apiKey },
-                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7 } })
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({})
                 });
 
                 const data = await response.json();
-                if (!response.ok) throw new Error(data.error?.message || "Error API Gemini.");
+                if (!response.ok) throw new Error(data.message || 'DeepSeek gagal membuat materi.');
 
-                let textResult = data.candidates[0].content.parts[0].text;
-
-                // Membersihkan markdown
-                textResult = textResult.replace(/```json/gi, '').replace(/```/g, '').trim();
-
-                // Masukkan hasil ke text area
-                document.getElementById('jsonArea').value = textResult;
-
-                // Otomatis men-trigger pembuatan baris form tabel di kanan
+                document.getElementById('jsonArea').value = JSON.stringify(data.materi, null, 2);
                 generateFormDariJSON();
 
             } catch (error) {
                 alert("Gagal memanggil AI: " + error.message);
             } finally {
                 btn.disabled = false;
-                txt.innerText = "Buat Materi Otomatis (AI)";
+                txt.innerText = "Buat Materi Otomatis (DeepSeek)";
             }
         }
 
@@ -237,6 +205,10 @@
                     throw new Error("Array JSON tidak boleh kosong.");
                 }
 
+                if (listMateri.some(materi => typeof materi !== 'string' || materi.trim() === '')) {
+                    throw new Error("Setiap materi harus berupa teks yang tidak kosong.");
+                }
+
                 if (listMateri.length > sisaKuota) {
                     alert(`Peringatan: Jumlah materi (${listMateri.length}) melebihi sisa kuota (${sisaKuota}). Sisa materi akan diabaikan oleh sistem.`);
                 }
@@ -248,19 +220,40 @@
                 listMateri.forEach((materi, index) => {
                     const tr = document.createElement('tr');
                     tr.className = "border-b hover:bg-gray-50 transition";
-                    tr.innerHTML = `
-                        <td class="p-3 text-sm font-bold text-gray-500 text-center">${index + 1}</td>
-                        <td class="p-3">
-                            <div class="text-sm font-medium text-gray-800 line-clamp-2" title="${materi}">${materi}</div>
-                            <div class="text-[10px] text-gray-400 mt-0.5">JSON Index: [${index}]</div>
-                        </td>
-                        <td class="p-3">
-                            <input type="date" name="tanggals[]" required class="w-full text-sm border-gray-300 rounded-lg focus:ring-indigo-500 py-1.5 shadow-sm">
-                        </td>
-                        <td class="p-3">
-                            <input type="file" name="foto_kegiatan[]" accept="image/*" class="w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
-                        </td>
-                    `;
+                    const nomor = document.createElement('td');
+                    nomor.className = 'p-3 text-sm font-bold text-gray-500 text-center';
+                    nomor.textContent = index + 1;
+
+                    const materiCell = document.createElement('td');
+                    materiCell.className = 'p-3';
+                    const materiLabel = document.createElement('div');
+                    materiLabel.className = 'text-sm font-medium text-gray-800 line-clamp-2';
+                    materiLabel.title = materi;
+                    materiLabel.textContent = materi;
+                    const materiIndex = document.createElement('div');
+                    materiIndex.className = 'text-[10px] text-gray-400 mt-0.5';
+                    materiIndex.textContent = `JSON Index: [${index}]`;
+                    materiCell.append(materiLabel, materiIndex);
+
+                    const tanggalCell = document.createElement('td');
+                    tanggalCell.className = 'p-3';
+                    const tanggalInput = document.createElement('input');
+                    tanggalInput.type = 'date';
+                    tanggalInput.name = 'tanggals[]';
+                    tanggalInput.required = true;
+                    tanggalInput.className = 'w-full text-sm border-gray-300 rounded-lg focus:ring-indigo-500 py-1.5 shadow-sm';
+                    tanggalCell.appendChild(tanggalInput);
+
+                    const fotoCell = document.createElement('td');
+                    fotoCell.className = 'p-3';
+                    const fotoInput = document.createElement('input');
+                    fotoInput.type = 'file';
+                    fotoInput.name = 'foto_kegiatan[]';
+                    fotoInput.accept = 'image/*';
+                    fotoInput.className = 'w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer';
+                    fotoCell.appendChild(fotoInput);
+
+                    tr.append(nomor, materiCell, tanggalCell, fotoCell);
                     container.appendChild(tr);
                 });
 

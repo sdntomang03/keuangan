@@ -746,26 +746,48 @@ class EkskulController extends Controller
         $validated = $request->validate([
             'triwulan' => 'required|integer|between:1,4',
         ]);
-        $anggaran = $request->anggaran_data;
-        abort_unless($anggaran, 404);
-
-        $spj = SpjEkskul::query()
-            ->with('ekskul')
-            ->where('belanja_id', $belanjaId)
-            ->whereHas('belanja', fn ($query) => $query->where('anggaran_id', $anggaran->id))
-            ->firstOrFail();
+        $spj = $this->findSpjForActiveBudget($request, $belanjaId);
 
         if ($spj->jumlah_pertemuan < 1) {
             return response()->json(['message' => 'Jumlah pertemuan ekskul belum tersedia.'], 422);
         }
 
+        return $this->requestDeepSeekMateri($spj, (int) $validated['triwulan'], (int) $spj->jumlah_pertemuan);
+    }
+
+    public function generateMateriSederhana(Request $request, int $belanjaId)
+    {
+        $spj = $this->findSpjForActiveBudget($request, $belanjaId);
+        $sisaPertemuan = max(0, (int) $spj->jumlah_pertemuan - $spj->details()->count());
+
+        if ($sisaPertemuan === 0) {
+            return response()->json(['message' => 'Kuota pertemuan sudah penuh.'], 422);
+        }
+
+        return $this->requestDeepSeekMateri($spj, max(1, min(4, (int) $spj->tw)), $sisaPertemuan);
+    }
+
+    private function findSpjForActiveBudget(Request $request, int $belanjaId): SpjEkskul
+    {
+        $anggaran = $request->anggaran_data;
+        abort_unless($anggaran, 404);
+
+        return SpjEkskul::query()
+            ->with('ekskul')
+            ->where('belanja_id', $belanjaId)
+            ->whereHas('belanja', fn ($query) => $query->where('anggaran_id', $anggaran->id))
+            ->firstOrFail();
+    }
+
+    private function requestDeepSeekMateri(SpjEkskul $spj, int $triwulan, int $jumlahMateri)
+    {
+        $belanjaId = (int) $spj->belanja_id;
         $apiKey = config('services.deepseek.api_key');
 
         if (! $apiKey) {
             return response()->json(['message' => 'DeepSeek belum dikonfigurasi. Admin perlu mengisi DEEPSEEK_API_KEY.'], 503);
         }
 
-        $triwulan = (int) $validated['triwulan'];
         $tingkatKesulitan = $triwulan === 1
             ? 'Mulai dari pengenalan dan teknik dasar.'
             : 'Berikan materi lanjutan tingkat menengah/mahir. Jangan mengulang materi dasar dari awal; asumsikan siswa sudah belajar pada triwulan sebelumnya.';
@@ -783,7 +805,7 @@ class EkskulController extends Controller
                     'content' => json_encode([
                         'nama_ekskul' => $spj->ekskul?->nama ?? 'Ekstrakurikuler',
                         'triwulan' => $triwulan,
-                        'jumlah_pertemuan' => (int) $spj->jumlah_pertemuan,
+                        'jumlah_pertemuan' => $jumlahMateri,
                         'panduan_tingkat_kesulitan' => $tingkatKesulitan,
                     ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 ],
@@ -810,7 +832,7 @@ class EkskulController extends Controller
         $materi = is_array($hasilAi) ? ($hasilAi['materi'] ?? null) : null;
 
         if (! is_array($materi)
-            || count($materi) !== (int) $spj->jumlah_pertemuan
+            || count($materi) !== $jumlahMateri
             || array_values($materi) !== $materi
             || collect($materi)->contains(fn ($item): bool => ! is_string($item) || trim($item) === '')) {
             return response()->json(['message' => 'DeepSeek mengembalikan jumlah atau format materi yang tidak valid. Coba generate kembali.'], 502);

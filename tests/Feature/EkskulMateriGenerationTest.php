@@ -8,6 +8,7 @@ use App\Models\RefEkskul;
 use App\Models\Rekanan;
 use App\Models\Sekolah;
 use App\Models\SpjEkskul;
+use App\Models\SpjEkskulDetail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -82,6 +83,47 @@ class EkskulMateriGenerationTest extends TestCase
             ->postJson(route('ekskul.generate_materi', $spj->belanja_id), ['triwulan' => 2])
             ->assertStatus(502)
             ->assertJsonPath('message', 'DeepSeek mengembalikan jumlah atau format materi yang tidak valid. Coba generate kembali.');
+    }
+
+    public function test_simple_materi_generation_uses_deepseek_for_remaining_meetings(): void
+    {
+        [$user, $spj] = $this->buatSpjEkskul();
+        SpjEkskulDetail::create([
+            'spj_ekskul_id' => $spj->id,
+            'tanggal_kegiatan' => '2026-03-01 14:00:00',
+            'materi' => 'Materi yang sudah terisi',
+        ]);
+        config([
+            'services.deepseek.api_key' => 'test-key',
+            'services.deepseek.base_url' => 'https://api.deepseek.com',
+        ]);
+        Http::fake([
+            'api.deepseek.com/*' => Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode(['materi' => ['Latihan lanjutan']]),
+                    ],
+                ]],
+            ]),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('ekskul.create_sederhana', $spj->belanja_id))
+            ->assertOk()
+            ->assertSee('Buat Materi Otomatis (DeepSeek)')
+            ->assertDontSee('Gemini')
+            ->assertDontSee('apiKey');
+
+        $this->actingAs($user)
+            ->postJson(route('ekskul.generate_materi_sederhana', $spj->belanja_id))
+            ->assertOk()
+            ->assertExactJson(['materi' => ['Latihan lanjutan']]);
+
+        Http::assertSent(function ($request): bool {
+            $input = json_decode($request['messages'][1]['content'], true);
+
+            return $input['triwulan'] === 1 && $input['jumlah_pertemuan'] === 1;
+        });
     }
 
     private function buatSpjEkskul(): array
