@@ -103,6 +103,62 @@ class ArkasActivitySelectionTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_detail_buttons_distinguish_applied_ai_ids_from_other_existing_ids(): void
+    {
+        $user = User::factory()->create(['sekolah_id' => 17]);
+        $user->givePermissionTo(Permission::findOrCreate('view-anggaran', 'web'));
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS 2026',
+            'nama_anggaran' => 'BOS Reguler 2026',
+            'is_aktif' => true,
+            'sekolah_id' => 17,
+        ]);
+        Kegiatan::create(['idbl' => 'KEG-AI', 'namagiat' => 'Kegiatan AI']);
+        $rkasManual = Rkas::create([
+            'idblrinci' => 'RKAS-ID-MANUAL',
+            'idbl' => 'KEG-AI',
+            'anggaran_id' => $anggaran->id,
+            'namakomponen' => 'Komponen ID manual',
+            'idkomponen' => 'ID-MANUAL',
+        ]);
+        $rkasAi = Rkas::create([
+            'idblrinci' => 'RKAS-ID-AI',
+            'idbl' => 'KEG-AI',
+            'anggaran_id' => $anggaran->id,
+            'namakomponen' => 'Komponen ID AI',
+            'idkomponen' => 'ID-AI',
+        ]);
+
+        foreach ([[$rkasManual, 'ID-MANUAL', null], [$rkasAi, 'ID-AI', now()]] as [$rkas, $barangId, $selectedAt]) {
+            ArkasAiSuggestion::create([
+                'rkas_id' => $rkas->id,
+                'barang_id' => $barangId,
+                'barang_tahun' => 2026,
+                'nama_barang' => 'Barang '.$barangId,
+                'satuan' => 'unit',
+                'harga_maksimal' => 100000,
+                'ppn_persen' => 0,
+                'matched_by' => $user->id,
+                'selected_at' => $selectedAt,
+            ]);
+        }
+
+        $response = $this->actingAs($user)
+            ->get(route('arkas.index', ['kegiatan_id' => 'KEG-AI']))
+            ->assertOk();
+
+        preg_match('/<button type="button" id="btn-rinci-'.$rkasManual->id.'"([^>]*)>/', $response->getContent(), $manualButton);
+        preg_match('/<button type="button" id="btn-rinci-'.$rkasAi->id.'"([^>]*)>/', $response->getContent(), $aiButton);
+
+        $this->assertNotEmpty($manualButton);
+        $this->assertNotEmpty($aiButton);
+        $this->assertStringContainsString('bg-amber-600', $manualButton[1]);
+        $this->assertStringContainsString('data-ai-id=""', $manualButton[1]);
+        $this->assertStringContainsString('bg-blue-600', $aiButton[1]);
+        $this->assertStringContainsString('data-ai-id="ID-AI"', $aiButton[1]);
+    }
+
     public function test_ai_barang_search_uses_budget_year_and_price_including_entered_ppn(): void
     {
         $user = User::factory()->create(['sekolah_id' => 17]);
@@ -263,7 +319,7 @@ class ArkasActivitySelectionTest extends TestCase
         });
     }
 
-    public function test_bulk_save_applies_valid_ai_suggestions_only_to_components_without_ids(): void
+    public function test_bulk_save_applies_valid_ai_suggestions_even_when_components_already_have_ids(): void
     {
         $user = User::factory()->create(['sekolah_id' => 17]);
         $user->givePermissionTo([
@@ -316,8 +372,8 @@ class ArkasActivitySelectionTest extends TestCase
         $this->actingAs($user)
             ->postJson(route('arkas.simpan-semua-saran', ['kegiatanId' => '622529']))
             ->assertOk()
-            ->assertJsonPath('updated', 1)
-            ->assertJsonPath('skipped', 1)
+            ->assertJsonPath('updated', 2)
+            ->assertJsonPath('skipped', 0)
             ->assertJsonPath('items.0.rkas_id', $rkasKosong->id)
             ->assertJsonPath('items.0.idkomponen', 'ID-REKOMENDASI');
 
@@ -327,9 +383,10 @@ class ArkasActivitySelectionTest extends TestCase
         ]);
         $this->assertDatabaseHas('rkas', [
             'id' => $rkasSudahTerisi->id,
-            'idkomponen' => 'ID-MANUAL',
+            'idkomponen' => 'ID-REKOMENDASI-MANUAL',
         ]);
         $this->assertNotNull(ArkasAiSuggestion::where('rkas_id', $rkasKosong->id)->value('selected_at'));
+        $this->assertNotNull(ArkasAiSuggestion::where('rkas_id', $rkasSudahTerisi->id)->value('selected_at'));
     }
 
     public function test_bendahara_can_choose_a_saved_ai_suggestion_from_component_detail(): void

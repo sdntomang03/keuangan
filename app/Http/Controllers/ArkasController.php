@@ -50,7 +50,7 @@ class ArkasController extends Controller
 
             abort_if(! $kegiatanDipilih, 404);
 
-            $rkasQuery = Rkas::with(['akbRincis', 'kegiatan', 'korek', 'arkasChecklist' => function ($q) use ($sekolahId) {
+            $rkasQuery = Rkas::with(['akbRincis', 'kegiatan', 'korek', 'aiSuggestion', 'arkasChecklist' => function ($q) use ($sekolahId) {
                 $q->where('sekolah_id', $sekolahId);
             }])
                 ->where('anggaran_id', $anggaran->id)
@@ -287,7 +287,7 @@ class ArkasController extends Controller
             foreach ($komponen as $rkas) {
                 $saran = $rkas->aiSuggestion;
 
-                if (filled($rkas->idkomponen) || ! $saran || ! is_numeric($rkas->hargasatuan)) {
+                if (! $saran || ! is_numeric($rkas->hargasatuan)) {
                     $dilewati++;
 
                     continue;
@@ -308,10 +308,6 @@ class ArkasController extends Controller
 
                 $updated = Rkas::query()
                     ->whereKey($rkas->id)
-                    ->where(function ($query): void {
-                        $query->whereNull('idkomponen')
-                            ->orWhere('idkomponen', '');
-                    })
                     ->update(['idkomponen' => $saran->barang_id]);
 
                 if ($updated === 0) {

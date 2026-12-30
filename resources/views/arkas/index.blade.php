@@ -71,7 +71,7 @@
                             </button>
                         </div>
                         <p id="status-cari-id-kegiatan" class="mt-2 text-sm text-gray-600 dark:text-gray-300" aria-live="polite">
-                            Rekomendasi dapat dipilih dari rincian komponen atau disimpan massal untuk komponen yang belum memiliki ID.
+                            Rekomendasi dapat dipilih dari rincian komponen atau disimpan massal; ID yang sudah ada akan diganti.
                         </p>
                     </div>
                     @endcan
@@ -112,6 +112,8 @@
                                 // Cek apakah relasi arkasChecklist ada datanya?
                                 // Jika ada, ambil kolom 'status'. Jika tidak ada (null), anggap false (belum input).
                                 $isInputted = $rkas->arkasChecklist->status ?? false;
+                                $hasAiId = $rkas->aiSuggestion?->selected_at !== null
+                                    && (string) $rkas->idkomponen === (string) $rkas->aiSuggestion->barang_id;
                                 @endphp
                                 <tr id="row-{{ $rkas->id }}"
                                     class="hover:bg-gray-200 dark:hover:bg-gray-700 transition {{ $rkas->arkasChecklist?->status ? 'bg-green-100 dark:bg-green-900/30' : 'bg-white dark:bg-gray-800' }}">
@@ -141,8 +143,9 @@
                                     <td class="px-4 py-3 text-center align-top">
                                         <button type="button" id="btn-rinci-{{ $rkas->id }}"
                                             onclick="openModal('modal-rinci-{{ $rkas->id }}')"
-                                            title="{{ blank($rkas->idkomponen) ? 'ID barang belum diisi' : 'Lihat rincian' }}"
-                                            class="inline-flex items-center px-3 py-1 {{ blank($rkas->idkomponen) ? 'bg-amber-600 hover:bg-amber-700 focus:ring-amber-500' : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500' }} text-white text-xs font-bold rounded shadow transition focus:outline-none focus:ring-2 focus:ring-offset-2">
+                                            data-ai-id="{{ $hasAiId ? $rkas->aiSuggestion->barang_id : '' }}"
+                                            title="{{ $hasAiId ? 'ID barang rekomendasi AI sudah diterapkan' : 'Belum menggunakan ID dari rekomendasi AI' }}"
+                                            class="inline-flex items-center px-3 py-1 {{ $hasAiId ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500' : 'bg-amber-600 hover:bg-amber-700 focus:ring-amber-500' }} text-white text-xs font-bold rounded shadow transition focus:outline-none focus:ring-2 focus:ring-offset-2">
                                             <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor"
                                                 viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -699,7 +702,7 @@
             const button = document.getElementById('btn-simpan-semua-saran');
             const status = document.getElementById('status-cari-id-kegiatan');
 
-            if (!confirm('Simpan rekomendasi AI untuk semua komponen yang ID barangnya masih kosong? ID yang sudah terisi tidak akan ditimpa.')) {
+            if (!confirm('Simpan rekomendasi AI untuk semua komponen yang memiliki rekomendasi valid? ID barang yang sudah terisi akan diganti dengan rekomendasi AI.')) {
                 return;
             }
 
@@ -724,14 +727,16 @@
                     const input = document.getElementById('input-idkomponen-' + id);
                     const currentId = document.getElementById('idkomponen-terpilih-' + id);
                     const selectStatus = document.getElementById('status-pilih-saran-' + id);
+                    const detailButton = document.getElementById('btn-rinci-' + id);
 
                     if (input) input.value = item.idkomponen;
                     if (currentId) currentId.textContent = `ID komponen saat ini: ${item.idkomponen}`;
                     if (selectStatus) selectStatus.textContent = 'ID berhasil disimpan.';
-                    updateRincianButton(id, true);
+                    if (detailButton) detailButton.dataset.aiId = item.idkomponen;
+                    updateRincianButton(id);
                 });
 
-                status.textContent = `${data.updated} ID rekomendasi berhasil disimpan. ${data.skipped} komponen dilewati (sudah memiliki ID atau rekomendasi tidak lagi valid).`;
+                status.textContent = `${data.updated} ID rekomendasi berhasil disimpan. ${data.skipped} komponen dilewati karena rekomendasi tidak lagi valid.`;
             } catch (error) {
                 status.textContent = error.message || 'Terjadi kesalahan saat menyimpan ID rekomendasi.';
             } finally {
@@ -739,20 +744,26 @@
             }
         }
 
-        function updateRincianButton(id, hasId) {
+        function updateRincianButton(id) {
             const button = document.getElementById('btn-rinci-' + id);
             if (!button) return;
+            const input = document.getElementById('input-idkomponen-' + id);
+            const hasAppliedAiId = Boolean(button.dataset.aiId)
+                && input
+                && input.value.trim() === button.dataset.aiId;
 
             button.classList.remove(
                 'bg-amber-600', 'hover:bg-amber-700', 'focus:ring-amber-500',
                 'bg-blue-600', 'hover:bg-blue-700', 'focus:ring-blue-500'
             );
             button.classList.add(
-                ...(hasId
+                ...(hasAppliedAiId
                     ? ['bg-blue-600', 'hover:bg-blue-700', 'focus:ring-blue-500']
                     : ['bg-amber-600', 'hover:bg-amber-700', 'focus:ring-amber-500'])
             );
-            button.title = hasId ? 'Lihat rincian' : 'ID barang belum diisi';
+            button.title = hasAppliedAiId
+                ? 'ID barang rekomendasi AI sudah diterapkan'
+                : 'Belum menggunakan ID dari rekomendasi AI';
         }
 
         function tampilkanSaranIdKomponen(id, data) {
@@ -825,7 +836,9 @@
                 currentId.textContent = `ID komponen saat ini: ${data.idkomponen}`;
                 const inputField = document.getElementById('input-idkomponen-' + id);
                 if (inputField) inputField.value = data.idkomponen;
-                updateRincianButton(id, true);
+                const detailButton = document.getElementById('btn-rinci-' + id);
+                if (detailButton) detailButton.dataset.aiId = data.idkomponen;
+                updateRincianButton(id);
                 status.textContent = 'ID berhasil dipilih.';
             } catch (error) {
                 status.textContent = error.message || 'Terjadi kesalahan saat memilih ID.';
@@ -853,7 +866,7 @@
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    updateRincianButton(id, Boolean(newValue.trim()));
+                    updateRincianButton(id);
                     msgSpan.classList.remove('hidden');
                     inputField.classList.add('border-green-500', 'bg-green-50');
                     setTimeout(() => {
