@@ -60,15 +60,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                                 </svg>
-                                <h4 class="font-bold text-indigo-900 text-sm">AI Materi Generator</h4>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="block text-[10px] font-bold text-indigo-400 uppercase mb-1">API Key
-                                    Gemini</label>
-                                <input type="password" id="apiKey" value="{{ env('GEMINI_API_KEY', '') }}"
-                                    placeholder="Masukkan API Key..."
-                                    class="w-full text-xs font-mono bg-white border-indigo-200 rounded focus:ring-indigo-500 focus:border-indigo-500 shadow-sm px-2 py-1.5">
+                                <h4 class="font-bold text-indigo-900 text-sm">AI Materi Generator · DeepSeek</h4>
                             </div>
 
                             <div class="mb-4">
@@ -280,37 +272,10 @@
     {{-- JAVASCRIPT AI GENERATOR --}}
     <script>
         async function generateMateriAI() {
-            const apiKey = document.getElementById('apiKey').value.trim();
-            const triwulanKe = document.getElementById('triwulanKe').value; // Ambil value triwulan
-            const ekskulName = "{{ $spj->ekskul->nama }}";
-            const jumlahPertemuan = {{ $spj->jumlah_pertemuan }};
+            const triwulan = Number(document.getElementById('triwulanKe').value);
             const jsonArea = document.getElementById('jsonArea');
             const btnAiPanel = document.getElementById('btnAiPanel');
             const btnAiInline = document.getElementById('btnAiInline');
-
-            if (!apiKey) {
-                alert("Silakan masukkan Gemini API Key terlebih dahulu di kolom yang tersedia!");
-                return;
-            }
-
-            // Membangun Prompt untuk Gemini AI
-            const prompt = `Bertindaklah sebagai instruktur ekstrakurikuler sekolah dasar.
-Buatkan kurikulum/materi untuk kegiatan ekstrakurikuler "${ekskulName}" pada Triwulan ke-${triwulanKe} selama${jumlahPertemuan} pertemuan.
-
-PANDUAN TINGKAT KESULITAN:
-- Jika ini Triwulan 1, mulai dari pengenalan dan teknik dasar.
-- Jika ini Triwulan 2 atau seterusnya, berikan materi lanjutan (menengah/mahir). JANGAN mengulang materi dasar dari awal. Asumsikan siswa sudah lulus materi di triwulan sebelumnya.
-
-Materi harus disusun secara bertahap dan logis dari pertemuan pertama hingga terakhir khusus untuk triwulan ini saja.
-
-ATURAN MUTLAK:
-1. Output HARUS murni berformat JSON Array of Strings.
-2. Panjang array harus pas ${jumlahPertemuan} item.
-3. TIDAK BOLEH ADA teks pengantar, penutup, atau tanda blok kode markdown seperti \`\`\`json.
-4. Cukup langsung berikan output arraynya.
-
-Contoh format yang valid:
-["Materi 1", "Materi 2", "Materi 3"]`;
 
             // State Loading pada kedua tombol
             const loadingHtml = `
@@ -327,40 +292,31 @@ Contoh format yang valid:
             btnAiInline.innerHTML = loadingHtml;
 
             try {
-                // Fetch API Gemini
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent`, {
+                const response = await fetch("{{ route('ekskul.generate_materi', $spj->belanja_id) }}", {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-goog-api-key': apiKey },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }],
-                        generationConfig: { temperature: 0.7 }
-                    })
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ triwulan })
                 });
 
                 const data = await response.json();
 
                 if (!response.ok) {
-                    throw new Error(data.error?.message || "Terjadi kesalahan pada koneksi API.");
+                    throw new Error(data.message || 'DeepSeek gagal membuat materi.');
                 }
 
-                let aiResult = data.candidates[0].content.parts[0].text;
-
-                // Membersihkan markdown ```json jika AI membandel
-                aiResult = aiResult.replace(/```json/gi, '').replace(/```/g, '').trim();
-
-                // Validasi bahwa respons benar-benar JSON valid
-                JSON.parse(aiResult);
-
-                // Memasukkan hasil ke textarea
-                jsonArea.value = aiResult;
+                jsonArea.value = JSON.stringify(data.materi, null, 2);
 
             } catch (error) {
-                alert("Gagal meng-generate materi: \n" + error.message + "\n\nPastikan API Key benar dan koneksi stabil.");
+                alert('Gagal meng-generate materi: ' + error.message);
             } finally {
                 // Restore State Button
                 btnAiPanel.disabled = false;
                 btnAiInline.disabled = false;
-                btnAiPanel.innerHTML = `<span>✨ Generate <span id="kuotaAi">${jumlahPertemuan}</span> Materi</span>`;
+                btnAiPanel.innerHTML = `<span>✨ Generate <span id="kuotaAi">{{ $spj->jumlah_pertemuan }}</span> Materi</span>`;
                 btnAiInline.innerHTML = `✨ Generate AI`;
             }
         }
