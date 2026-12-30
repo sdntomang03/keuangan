@@ -48,6 +48,11 @@
                                 <input type="number" id="ppn-persen-kegiatan" value="12" min="0" max="100" step="0.01"
                                     class="w-full text-sm border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded-md px-3 py-2">
                             </div>
+                            <label class="inline-flex items-center gap-2 pb-2 text-sm text-gray-700 dark:text-gray-200">
+                                <input type="checkbox" id="tanpa-ppn-kegiatan" onchange="togglePpnKegiatan(this)"
+                                    class="rounded border-gray-300 text-purple-600 shadow-sm focus:ring-purple-500">
+                                Tanpa PPN
+                            </label>
                             <button type="button" id="btn-cari-id-kegiatan"
                                 data-url-template="{{ route('arkas.cari-id', ['kegiatanId' => $kegiatanId, 'id' => '__rkas_id__']) }}"
                                 data-rkas-ids="{{ implode(',', $rkasIds) }}"
@@ -539,9 +544,24 @@
     </script>
 
     <script>
+        function togglePpnKegiatan(checkbox) {
+            const input = document.getElementById('ppn-persen-kegiatan');
+
+            if (checkbox.checked) {
+                input.dataset.previousValue = input.value;
+                input.value = '0';
+                input.disabled = true;
+                return;
+            }
+
+            input.disabled = false;
+            input.value = input.dataset.previousValue || '12';
+        }
+
         async function cariIdSemuaKomponen() {
             const button = document.getElementById('btn-cari-id-kegiatan');
-            const ppn = Number(document.getElementById('ppn-persen-kegiatan').value);
+            const tanpaPpn = document.getElementById('tanpa-ppn-kegiatan').checked;
+            const ppn = tanpaPpn ? 0 : Number(document.getElementById('ppn-persen-kegiatan').value);
             const status = document.getElementById('status-cari-id-kegiatan');
             const rkasIds = button.dataset.rkasIds.split(',').filter(Boolean);
 
@@ -550,7 +570,8 @@
                 return;
             }
 
-            if (!confirm(`Cari rekomendasi ID untuk ${rkasIds.length} komponen kegiatan ini?`)) {
+            const infoPpn = tanpaPpn ? ' tanpa PPN' : ` dengan PPN ${ppn}%`;
+            if (!confirm(`Cari rekomendasi ID untuk ${rkasIds.length} komponen kegiatan ini${infoPpn}?`)) {
                 return;
             }
 

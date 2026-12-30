@@ -162,6 +162,8 @@ class ArkasActivitySelectionTest extends TestCase
             ->assertSee('Cari ID dengan AI')
             ->assertSee('untuk semua komponen')
             ->assertSee('PPN (%)')
+            ->assertSee('Tanpa PPN')
+            ->assertSee('id="tanpa-ppn-kegiatan"', false)
             ->assertSee('data-rkas-ids="'.$rkas->id.','.$rkasKedua->id.'"', false);
 
         $this->actingAs($user)
@@ -187,6 +189,74 @@ class ArkasActivitySelectionTest extends TestCase
             return in_array('BARANG-SESUAI', $candidateIds, true)
                 && ! in_array('BARANG-MAHAL', $candidateIds, true)
                 && ! in_array('BARANG-TAHUN-LAIN', $candidateIds, true);
+        });
+    }
+
+    public function test_ai_barang_search_can_exclude_ppn_from_the_price_limit(): void
+    {
+        $user = User::factory()->create(['sekolah_id' => 17]);
+        $user->givePermissionTo([
+            Permission::findOrCreate('view-anggaran', 'web'),
+            Permission::findOrCreate('kelola-anggaran', 'web'),
+        ]);
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS 2026',
+            'nama_anggaran' => 'BOS Reguler 2026',
+            'is_aktif' => true,
+            'sekolah_id' => 17,
+        ]);
+        Kegiatan::create(['idbl' => '622529', 'namagiat' => 'Kegiatan Aktif']);
+        $rkas = Rkas::create([
+            'idblrinci' => 'RKAS-TANPA-PPN',
+            'idbl' => '622529',
+            'anggaran_id' => $anggaran->id,
+            'namakomponen' => 'Laptop untuk kantor',
+            'spek' => 'Laptop kerja',
+            'satuan' => 'unit',
+            'hargasatuan' => 100000,
+        ]);
+        $this->buatBarang('BARANG-TANPA-PPN', 2026, 'Laptop kantor', 100000);
+        $this->buatBarang('BARANG-LEBIH-BATAS', 2026, 'Laptop kantor premium', 100001);
+
+        config([
+            'services.deepseek.api_key' => 'test-key',
+            'services.deepseek.base_url' => 'https://api.deepseek.com',
+        ]);
+        Http::fake([
+            'api.deepseek.com/*' => Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'id_barang' => 'BARANG-TANPA-PPN',
+                            'alasan' => 'Harga sesuai tanpa PPN.',
+                        ]),
+                    ],
+                ]],
+            ]),
+        ]);
+
+        $this->actingAs($user)
+            ->postJson(route('arkas.cari-id', ['kegiatanId' => '622529', 'id' => $rkas->id]), [
+                'ppn_persen' => 0,
+            ])
+            ->assertOk()
+            ->assertJsonPath('id_barang', 'BARANG-TANPA-PPN')
+            ->assertJsonPath('batas_harga', 100000);
+
+        $this->assertDatabaseHas('arkas_ai_suggestions', [
+            'rkas_id' => $rkas->id,
+            'barang_id' => 'BARANG-TANPA-PPN',
+            'ppn_persen' => 0,
+        ]);
+
+        Http::assertSent(function ($request): bool {
+            $prompt = json_decode($request['messages'][1]['content'], true);
+            $candidateIds = array_column($prompt['kandidat_barang'], 'id_barang');
+
+            return in_array('BARANG-TANPA-PPN', $candidateIds, true)
+                && ! in_array('BARANG-LEBIH-BATAS', $candidateIds, true)
+                && (float) $prompt['batas_harga_maksimal_barang'] === 100000.0;
         });
     }
 
