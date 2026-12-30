@@ -324,6 +324,8 @@ Route::middleware(['permission:kelola-anggaran'])->group(function () {
     Route::post('/arkas/import', [ArkasController::class, 'storeImport'])->name('arkas.import.store');
     Route::post('/arkas/kegiatan/{kegiatanId}/rkas/{id}/cari-id', [ArkasController::class, 'cariIdKomponen'])
         ->name('arkas.cari-id');
+    Route::post('/arkas/kegiatan/{kegiatanId}/simpan-semua-saran', [ArkasController::class, 'simpanSemuaSaranId'])
+        ->name('arkas.simpan-semua-saran');
     Route::post('/arkas/toggle-status/{id}', [ArkasController::class, 'toggleStatusArkas'])->name('arkas.toggle_status');
     Route::post('/arkas/update-idkomponen/{id}', [ArkasController::class, 'updateIdKomponen'])->name('arkas.update_idkomponen');
 

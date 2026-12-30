@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Imports\ArkasImport;
 use App\Models\Arkas;
+use App\Models\ArkasAiSuggestion;
 use App\Models\ArkasChecklist;
 use App\Models\Barang;
 use App\Models\Kegiatan;
@@ -13,6 +14,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ArkasController extends Controller
@@ -264,6 +266,72 @@ class ArkasController extends Controller
         return response()->json([
             'success' => true,
             'idkomponen' => $rkas->idkomponen,
+        ]);
+    }
+
+    public function simpanSemuaSaranId(Request $request, string $kegiatanId)
+    {
+        $anggaran = $request->anggaran_data;
+        abort_unless($anggaran, 404);
+
+        $komponen = Rkas::query()
+            ->where('anggaran_id', $anggaran->id)
+            ->where('idbl', $kegiatanId)
+            ->whereHas('aiSuggestion')
+            ->with('aiSuggestion')
+            ->get();
+        $sudahDisimpan = [];
+        $dilewati = 0;
+
+        DB::transaction(function () use ($komponen, $anggaran, &$sudahDisimpan, &$dilewati): void {
+            foreach ($komponen as $rkas) {
+                $saran = $rkas->aiSuggestion;
+
+                if (filled($rkas->idkomponen) || ! $saran || ! is_numeric($rkas->hargasatuan)) {
+                    $dilewati++;
+
+                    continue;
+                }
+
+                $barang = Barang::query()
+                    ->where('id_barang', $saran->barang_id)
+                    ->where('tahun', $anggaran->tahun)
+                    ->where('tahun', $saran->barang_tahun)
+                    ->first();
+                $batasHarga = (float) $rkas->hargasatuan * (1 + ((float) $saran->ppn_persen / 100));
+
+                if (! $barang || (float) $barang->harga_maksimal > $batasHarga) {
+                    $dilewati++;
+
+                    continue;
+                }
+
+                $updated = Rkas::query()
+                    ->whereKey($rkas->id)
+                    ->where(function ($query): void {
+                        $query->whereNull('idkomponen')
+                            ->orWhere('idkomponen', '');
+                    })
+                    ->update(['idkomponen' => $saran->barang_id]);
+
+                if ($updated === 0) {
+                    $dilewati++;
+
+                    continue;
+                }
+
+                $saran->update(['selected_at' => now()]);
+                $sudahDisimpan[] = [
+                    'rkas_id' => $rkas->id,
+                    'idkomponen' => $saran->barang_id,
+                ];
+            }
+        });
+
+        return response()->json([
+            'updated' => count($sudahDisimpan),
+            'skipped' => $dilewati,
+            'items' => $sudahDisimpan,
         ]);
     }
 

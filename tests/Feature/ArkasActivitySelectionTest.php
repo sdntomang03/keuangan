@@ -58,6 +58,7 @@ class ArkasActivitySelectionTest extends TestCase
         $this->get(route('arkas.index', ['kegiatan_id' => 'KEG-1']))
             ->assertOk()
             ->assertSee('Komponen Kegiatan Pertama')
+            ->assertSee('bg-amber-600')
             ->assertSee('Kegiatan Pertama')
             ->assertSee('Nama Sub')
             ->assertSee('05.09.01. Pengadaan Komputer Desktop/Work-station untuk Pembelajaran, Administrasi dan Perpustakaan')
@@ -161,6 +162,8 @@ class ArkasActivitySelectionTest extends TestCase
             ->assertOk()
             ->assertSee('Cari ID dengan AI')
             ->assertSee('untuk semua komponen')
+            ->assertSee('Simpan ID rekomendasi AI')
+            ->assertSee('Cari ID Barang dengan AI')
             ->assertSee('PPN (%)')
             ->assertSee('Tanpa PPN')
             ->assertSee('id="tanpa-ppn-kegiatan"', false)
@@ -258,6 +261,75 @@ class ArkasActivitySelectionTest extends TestCase
                 && ! in_array('BARANG-LEBIH-BATAS', $candidateIds, true)
                 && (float) $prompt['batas_harga_maksimal_barang'] === 100000.0;
         });
+    }
+
+    public function test_bulk_save_applies_valid_ai_suggestions_only_to_components_without_ids(): void
+    {
+        $user = User::factory()->create(['sekolah_id' => 17]);
+        $user->givePermissionTo([
+            Permission::findOrCreate('view-anggaran', 'web'),
+            Permission::findOrCreate('kelola-anggaran', 'web'),
+        ]);
+        $anggaran = Anggaran::create([
+            'tahun' => '2026',
+            'singkatan' => 'BOS 2026',
+            'nama_anggaran' => 'BOS Reguler 2026',
+            'is_aktif' => true,
+            'sekolah_id' => 17,
+        ]);
+        Kegiatan::create(['idbl' => '622529', 'namagiat' => 'Kegiatan Aktif']);
+        $rkasKosong = Rkas::create([
+            'idblrinci' => 'RKAS-BULK-KOSONG',
+            'idbl' => '622529',
+            'anggaran_id' => $anggaran->id,
+            'namakomponen' => 'Laptop kantor',
+            'hargasatuan' => 100000,
+        ]);
+        $rkasSudahTerisi = Rkas::create([
+            'idblrinci' => 'RKAS-BULK-TERISI',
+            'idbl' => '622529',
+            'anggaran_id' => $anggaran->id,
+            'namakomponen' => 'Monitor kantor',
+            'hargasatuan' => 100000,
+            'idkomponen' => 'ID-MANUAL',
+        ]);
+        $this->buatBarang('ID-REKOMENDASI', 2026, 'Laptop kantor', 100000);
+        $this->buatBarang('ID-REKOMENDASI-MANUAL', 2026, 'Monitor kantor', 100000);
+
+        foreach ([
+            [$rkasKosong, 'ID-REKOMENDASI', 'Laptop kantor'],
+            [$rkasSudahTerisi, 'ID-REKOMENDASI-MANUAL', 'Monitor kantor'],
+        ] as [$rkas, $barangId, $namaBarang]) {
+            ArkasAiSuggestion::create([
+                'rkas_id' => $rkas->id,
+                'barang_id' => $barangId,
+                'barang_tahun' => 2026,
+                'nama_barang' => $namaBarang,
+                'satuan' => 'unit',
+                'harga_maksimal' => 100000,
+                'ppn_persen' => 0,
+                'alasan' => 'Nama sesuai.',
+                'matched_by' => $user->id,
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->postJson(route('arkas.simpan-semua-saran', ['kegiatanId' => '622529']))
+            ->assertOk()
+            ->assertJsonPath('updated', 1)
+            ->assertJsonPath('skipped', 1)
+            ->assertJsonPath('items.0.rkas_id', $rkasKosong->id)
+            ->assertJsonPath('items.0.idkomponen', 'ID-REKOMENDASI');
+
+        $this->assertDatabaseHas('rkas', [
+            'id' => $rkasKosong->id,
+            'idkomponen' => 'ID-REKOMENDASI',
+        ]);
+        $this->assertDatabaseHas('rkas', [
+            'id' => $rkasSudahTerisi->id,
+            'idkomponen' => 'ID-MANUAL',
+        ]);
+        $this->assertNotNull(ArkasAiSuggestion::where('rkas_id', $rkasKosong->id)->value('selected_at'));
     }
 
     public function test_bendahara_can_choose_a_saved_ai_suggestion_from_component_detail(): void

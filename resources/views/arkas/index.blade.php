@@ -49,7 +49,8 @@
                                     class="w-full text-sm border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded-md px-3 py-2">
                             </div>
                             <label class="inline-flex items-center gap-2 pb-2 text-sm text-gray-700 dark:text-gray-200">
-                                <input type="checkbox" id="tanpa-ppn-kegiatan" onchange="togglePpnKegiatan(this)"
+                                <input type="checkbox" id="tanpa-ppn-kegiatan" data-ppn-input="ppn-persen-kegiatan"
+                                    onchange="togglePpnKegiatan(this)"
                                     class="rounded border-gray-300 text-purple-600 shadow-sm focus:ring-purple-500">
                                 Tanpa PPN
                             </label>
@@ -61,9 +62,16 @@
                                 class="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white text-sm font-bold rounded-md">
                                 Cari ID dengan AI untuk semua komponen
                             </button>
+                            <button type="button" id="btn-simpan-semua-saran"
+                                data-url="{{ route('arkas.simpan-semua-saran', ['kegiatanId' => $kegiatanId]) }}"
+                                onclick="simpanSemuaSaranId()"
+                                @disabled($rkasIds === [])
+                                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 text-white text-sm font-bold rounded-md">
+                                Simpan ID rekomendasi AI
+                            </button>
                         </div>
                         <p id="status-cari-id-kegiatan" class="mt-2 text-sm text-gray-600 dark:text-gray-300" aria-live="polite">
-                            Hasil pencarian disimpan sebagai rekomendasi; bendahara dapat memilihnya dari detail komponen.
+                            Rekomendasi dapat dipilih dari rincian komponen atau disimpan massal untuk komponen yang belum memiliki ID.
                         </p>
                     </div>
                     @endcan
@@ -131,9 +139,10 @@
                                         Rp {{ number_format($rkas->totalharga, 0, ',', '.') }}
                                     </td>
                                     <td class="px-4 py-3 text-center align-top">
-                                        {{-- BUTTON TRIGGER --}}
-                                        <button type="button" onclick="openModal('modal-rinci-{{ $rkas->id }}')"
-                                            class="inline-flex items-center px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded shadow transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                        <button type="button" id="btn-rinci-{{ $rkas->id }}"
+                                            onclick="openModal('modal-rinci-{{ $rkas->id }}')"
+                                            title="{{ blank($rkas->idkomponen) ? 'ID barang belum diisi' : 'Lihat rincian' }}"
+                                            class="inline-flex items-center px-3 py-1 {{ blank($rkas->idkomponen) ? 'bg-amber-600 hover:bg-amber-700 focus:ring-amber-500' : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500' }} text-white text-xs font-bold rounded shadow transition focus:outline-none focus:ring-2 focus:ring-offset-2">
                                             <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor"
                                                 viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -190,6 +199,7 @@
     {{-- Perhatikan z-[9999] agar selalu di atas navbar --}}
     <div id="modal-rinci-{{ $rkas->id }}"
         data-saran-url="{{ route('arkas.saran-ai', ['kegiatanId' => $rkas->idbl, 'id' => $rkas->id]) }}"
+        data-cari-url="{{ route('arkas.cari-id', ['kegiatanId' => $rkas->idbl, 'id' => $rkas->id]) }}"
         class="fixed inset-0 z-[9999] hidden overflow-y-auto"
         aria-labelledby="modal-title" role="dialog" aria-modal="true">
 
@@ -301,6 +311,32 @@
                                     </button>
                                     <span id="msg-idkomponen-{{ $rkas->id }}"
                                         class="text-xs font-bold text-green-600 hidden">Tersimpan!</span>
+                                </div>
+                            </div>
+                            @endcan
+                            @can('kelola-anggaran')
+                            <div class="md:col-span-2 rounded-lg border border-purple-200 p-3 dark:border-purple-800">
+                                <div class="flex flex-wrap items-end gap-3">
+                                    <div class="w-28">
+                                        <label for="ppn-persen-modal-{{ $rkas->id }}"
+                                            class="mb-1 block text-xs font-bold uppercase text-gray-600 dark:text-gray-300">
+                                            PPN (%)
+                                        </label>
+                                        <input type="number" id="ppn-persen-modal-{{ $rkas->id }}" value="12" min="0" max="100" step="0.01"
+                                            class="w-full rounded-md border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                                    </div>
+                                    <label class="inline-flex items-center gap-2 pb-2 text-sm text-gray-700 dark:text-gray-200">
+                                        <input type="checkbox" id="tanpa-ppn-modal-{{ $rkas->id }}"
+                                            data-ppn-input="ppn-persen-modal-{{ $rkas->id }}" onchange="togglePpnKegiatan(this)"
+                                            class="rounded border-gray-300 text-purple-600 shadow-sm focus:ring-purple-500">
+                                        Tanpa PPN
+                                    </label>
+                                    <button type="button" id="btn-cari-id-modal-{{ $rkas->id }}"
+                                        onclick="cariIdKomponenModal({{ $rkas->id }})"
+                                        class="rounded bg-purple-600 px-3 py-2 text-xs font-bold text-white hover:bg-purple-700">
+                                        Cari ID Barang dengan AI
+                                    </button>
+                                    <span id="status-cari-id-modal-{{ $rkas->id }}" class="text-xs text-gray-600 dark:text-gray-300" aria-live="polite"></span>
                                 </div>
                             </div>
                             @endcan
@@ -545,7 +581,7 @@
 
     <script>
         function togglePpnKegiatan(checkbox) {
-            const input = document.getElementById('ppn-persen-kegiatan');
+            const input = document.getElementById(checkbox.dataset.ppnInput);
 
             if (checkbox.checked) {
                 input.dataset.previousValue = input.value;
@@ -619,6 +655,106 @@
             status.textContent = `Selesai: ${berhasil} rekomendasi tersimpan, ${tidakDitemukan} tidak ditemukan, ${gagal} gagal. Rekomendasi di halaman ini langsung diperbarui; hasil untuk halaman lain tersimpan dan tampil saat dibuka. ${pesanGagal}`;
         }
 
+        async function cariIdKomponenModal(id) {
+            const modal = document.getElementById('modal-rinci-' + id);
+            const button = document.getElementById('btn-cari-id-modal-' + id);
+            const status = document.getElementById('status-cari-id-modal-' + id);
+            const tanpaPpn = document.getElementById('tanpa-ppn-modal-' + id).checked;
+            const ppn = tanpaPpn ? 0 : Number(document.getElementById('ppn-persen-modal-' + id).value);
+
+            if (!Number.isFinite(ppn) || ppn < 0 || ppn > 100) {
+                status.textContent = 'Masukkan PPN antara 0 sampai 100 persen.';
+                return;
+            }
+
+            button.disabled = true;
+            status.textContent = 'AI sedang mencari rekomendasi...';
+
+            try {
+                const response = await fetch(modal.dataset.cariUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ ppn_persen: ppn })
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Gagal mencari rekomendasi ID barang.');
+                }
+
+                tampilkanSaranIdKomponen(id, data);
+                status.textContent = `Rekomendasi ditemukan${tanpaPpn ? ' tanpa PPN' : ` dengan PPN ${ppn}%`}. Periksa hasil lalu klik Gunakan ID barang ini.`;
+            } catch (error) {
+                status.textContent = error.message || 'Terjadi kesalahan saat mencari ID barang.';
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function simpanSemuaSaranId() {
+            const button = document.getElementById('btn-simpan-semua-saran');
+            const status = document.getElementById('status-cari-id-kegiatan');
+
+            if (!confirm('Simpan rekomendasi AI untuk semua komponen yang ID barangnya masih kosong? ID yang sudah terisi tidak akan ditimpa.')) {
+                return;
+            }
+
+            button.disabled = true;
+
+            try {
+                const response = await fetch(button.dataset.url, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    }
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Gagal menyimpan ID rekomendasi AI.');
+                }
+
+                data.items.forEach(item => {
+                    const id = item.rkas_id;
+                    const input = document.getElementById('input-idkomponen-' + id);
+                    const currentId = document.getElementById('idkomponen-terpilih-' + id);
+                    const selectStatus = document.getElementById('status-pilih-saran-' + id);
+
+                    if (input) input.value = item.idkomponen;
+                    if (currentId) currentId.textContent = `ID komponen saat ini: ${item.idkomponen}`;
+                    if (selectStatus) selectStatus.textContent = 'ID berhasil disimpan.';
+                    updateRincianButton(id, true);
+                });
+
+                status.textContent = `${data.updated} ID rekomendasi berhasil disimpan. ${data.skipped} komponen dilewati (sudah memiliki ID atau rekomendasi tidak lagi valid).`;
+            } catch (error) {
+                status.textContent = error.message || 'Terjadi kesalahan saat menyimpan ID rekomendasi.';
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function updateRincianButton(id, hasId) {
+            const button = document.getElementById('btn-rinci-' + id);
+            if (!button) return;
+
+            button.classList.remove(
+                'bg-amber-600', 'hover:bg-amber-700', 'focus:ring-amber-500',
+                'bg-blue-600', 'hover:bg-blue-700', 'focus:ring-blue-500'
+            );
+            button.classList.add(
+                ...(hasId
+                    ? ['bg-blue-600', 'hover:bg-blue-700', 'focus:ring-blue-500']
+                    : ['bg-amber-600', 'hover:bg-amber-700', 'focus:ring-amber-500'])
+            );
+            button.title = hasId ? 'Lihat rincian' : 'ID barang belum diisi';
+        }
+
         function tampilkanSaranIdKomponen(id, data) {
             const card = document.getElementById('ai-saran-' + id);
             if (!card) return;
@@ -689,6 +825,7 @@
                 currentId.textContent = `ID komponen saat ini: ${data.idkomponen}`;
                 const inputField = document.getElementById('input-idkomponen-' + id);
                 if (inputField) inputField.value = data.idkomponen;
+                updateRincianButton(id, true);
                 status.textContent = 'ID berhasil dipilih.';
             } catch (error) {
                 status.textContent = error.message || 'Terjadi kesalahan saat memilih ID.';
@@ -716,6 +853,7 @@
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
+                    updateRincianButton(id, Boolean(newValue.trim()));
                     msgSpan.classList.remove('hidden');
                     inputField.classList.add('border-green-500', 'bg-green-50');
                     setTimeout(() => {
